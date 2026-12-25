@@ -20,6 +20,31 @@ CapDroid is a small Android phone for macOS. It is built around **apksim**, a hi
 [Android CLI](https://developer.android.com/tools/agents/android-cli) that runs a single Android app as a Mac process. CapDroid adds
 the rest of the phone: a home screen, recent apps, notifications, sharing between apps, and an adb connection.
 
+**How is it different from an AVD?** An Android Virtual Device boots a complete Android system in a virtual machine. CapDroid has no
+virtual machine and no system image: each app is an ordinary Mac process.
+
+| | AVD (Android Emulator) | CapDroid |
+|---|---|---|
+| **Runs** | A full Android system in a virtual machine | Each app as its own macOS process |
+| **Setup** | A system image for each Android version | No system image; apksim comes through the Android CLI |
+| **Memory** | A set amount of RAM for the whole virtual device | About 300 MB on the home screen, plus what each open app uses |
+| **Android version** | The one you choose | Only the one that apksim comes with |
+| **Google Play services** | Google's own, in images that include them | [microG](https://microg.org), a free replacement |
+| **Debugger, `screencap`, `uiautomator`** | Yes | Not in the phone |
+| **Best for** | Final testing, debugging, older Android versions | Trying apps quickly, and how they work together |
+
+**What does it add to plain apksim?** apksim shows one app in a window of its own. CapDroid adds:
+
+- a home screen, recent apps, gestures, notifications, widgets and a Settings app
+- several apps in one phone, which can share, open each other's screens, and use each other's services and broadcasts
+- an app lifecycle as on Android: apps go to the background, are ended and restored, and wake for alarms and jobs
+- permission questions, a file picker, and photos and files that all apps share
+- microG, a browser, a camera and a gallery
+- H.264 and H.265 video, picture-in-picture and splash screens
+- several phones at once, and tablet and desktop sizes
+
+See the [full comparison with apksim](docs/guide.md#compared-with-apksim).
+
 > [!WARNING]
 > CapDroid is unofficial and experimental. It depends on an undocumented part of the Android CLI, and any update of the CLI can break it.
 
@@ -36,10 +61,12 @@ the rest of the phone: a home screen, recent apps, notifications, sharing betwee
 
 ## Demos
 
+Click a preview to watch the whole video.
+
 | | |
 |---|---|
-| [![Meet CapDroid](videos/1-meet-capdroid.jpg)](videos/1-meet-capdroid.mp4)<br>Install and launch apps with adb | [![Four phones, one Mac](videos/2-four-phones.jpg)](videos/2-four-phones.mp4)<br>Several phones at once |
-| [![One phone, every size](videos/3-every-size.jpg)](videos/3-every-size.mp4)<br>Phone, foldable, tablet and desktop | [![Apps that talk to each other](videos/4-apps-talk.jpg)](videos/4-apps-talk.mp4)<br>Sharing, deep links and broadcasts |
+| [![Meet CapDroid](videos/previews/1-meet-capdroid.gif)](videos/1-meet-capdroid.mp4)<br>Install and launch apps with adb | [![Four phones, one Mac](videos/previews/2-four-phones.gif)](videos/2-four-phones.mp4)<br>Several phones at once |
+| [![One phone, every size](videos/previews/3-every-size.gif)](videos/3-every-size.mp4)<br>Phone, foldable, tablet and desktop | [![Apps that talk to each other](videos/previews/4-apps-talk.gif)](videos/4-apps-talk.mp4)<br>Sharing, deep links and broadcasts |
 
 ## Installation
 
@@ -116,7 +143,7 @@ See [Development](docs/development.md) for how CapDroid works, what each folder 
 - CapDroid is not a certified Android device. Do not use it as the only test before a release, or for anything secret.
 - On x86_64 Linux, the commands that run and test single apps should work, but the phone window does not. Linux is not tested.
 
-The guide has the [full list](docs/guide.md#limits) and a [comparison with apksim](docs/guide.md#compared-with-apksim).
+The guide has the [full list](docs/guide.md#limits).
 
 ## Contributing
 
