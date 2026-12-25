@@ -161,4 +161,12 @@ public final class Bridge {
         Permits.ready(null);
         Apps.view(false); // reads the other apps' manifests before this app asks about them
     }
+
+    /** Called by loader.c on the main thread, before the app's providers start: the highest android:initOrder first. apksim takes the manifest's order. */
+    static void order() throws Exception {
+        Class<?> thread = Hidden.type("android.app.ActivityThread");
+        Object bound = Hidden.get(thread, "mBoundApplication", Hidden.run(thread, "currentActivityThread"));
+        java.util.List<android.content.pm.ProviderInfo> all = (java.util.List) Hidden.get(bound.getClass(), "providers", bound);
+        if (all != null) all.sort((a, b) -> Integer.compare(b.initOrder, a.initOrder));
+    }
 }

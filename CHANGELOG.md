@@ -12,6 +12,8 @@ CapDroid.app 1.22, its window still 1.19.
   (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). From 1.22.3 on, all have the same key.
 - Scrolling is smoother, most of all on web pages. apksim threw away pictures that an app had finished a little late. Measured with the
   Wikipedia app on an M4 Mac with a 60 Hz display: a long article went from about 38 to 60 pictures a second, its home feed from 56 to 58.
+- Reddit ended at each start. apksim starts an app's content providers in the wrong order, and Reddit's waited for each other. They now start in
+  Android's order.
 
 ## 24 December 2026, tenth release
 

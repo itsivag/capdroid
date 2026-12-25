@@ -145,6 +145,8 @@ static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t opened = PTHREAD_COND_INITIALIZER;
 static int open_;
 static void (*packageName)(JNIEnv *, jclass, jstring);
+static jclass bridgeClass;
+static jmethodID order; // Bridge.order: the app's providers
 
 static void letGo(JNIEnv *env, jclass c) {
     pthread_mutex_lock(&gate);
@@ -152,6 +154,8 @@ static void letGo(JNIEnv *env, jclass c) {
     pthread_cond_broadcast(&opened);
     pthread_mutex_unlock(&gate);
 }
+
+static int failed(JNIEnv *env, const char *what);
 
 static void waitForBridge(JNIEnv *env, jclass c, jstring name) {
     struct timespec limit;
@@ -161,6 +165,10 @@ static void waitForBridge(JNIEnv *env, jclass c, jstring name) {
     while (!open_ && !pthread_cond_timedwait(&opened, &gate, &limit)) {}
     if (!open_) fprintf(stderr, "apkbox bridge: the app did not wait any longer\n");
     pthread_mutex_unlock(&gate);
+    if (order) {
+        (*env)->CallStaticVoidMethod(env, bridgeClass, order);
+        failed(env, "ordering the providers");
+    }
     packageName(env, c, name);
 }
 
@@ -634,6 +642,9 @@ static void *start(void *bus) {
     if (failed(env, "loading Bridge")) { letGo(env, NULL); return NULL; }
     jmethodID run = (*env)->GetStaticMethodID(env, bridge, "start", "(Ljava/lang/String;)V");
     if (failed(env, "finding start")) { letGo(env, NULL); return NULL; }
+    bridgeClass = (*env)->NewGlobalRef(env, bridge);
+    order = (*env)->GetStaticMethodID(env, bridge, "order", "()V");
+    if (failed(env, "finding order")) order = NULL;
     (*env)->CallStaticVoidMethod(env, bridge, run, (*env)->NewStringUTF(env, bus));
     failed(env, "starting");
     letGo(env, NULL);

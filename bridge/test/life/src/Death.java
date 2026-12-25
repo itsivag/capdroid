@@ -24,7 +24,7 @@ final class Death {
     static void after() {
         try {
             mark().delete();
-            Trace.same("the top activity starts again", "App.attach Prov.create App.create R.create R.start R.restore R.postCreate R.resume R.postResume R.top+", Cases.settle());
+            Trace.same("the top activity starts again", "App.attach First.create Prov.create App.create R.create R.start R.restore R.postCreate R.resume R.postResume R.top+", Cases.settle());
             Trace.same("  with its state", "create7 7 extra", Cases.act("R").saved + " " + Cases.act("R").kept + " " + Cases.act("R").getIntent().getStringExtra("e"));
             Trace.same("  in the app's language", "fr fr", Cases.act("R").getResources().getConfiguration().getLocales().get(0) + " " + Trace.app.getSystemService(android.app.LocaleManager.class).getApplicationLocales().toLanguageTags());
             Trace.expect("  its result goes to the one below", "R.top- R.pause A.create A.start A.restore A.postCreate A.result3,-1,hello A.resume A.postResume A.top+ R.stop R.destroy", Cases.finish("R"));
