@@ -42,6 +42,7 @@ MICROG_PACKAGES = ("com.google.android.gms", "com.android.vending")
 HOME = Path(os.environ.get("APKBOX_HOME", Path.home() / ".apkbox"))
 NUMBER = int(os.environ.get("APKBOX_PHONE", 1))  # more phones can be open: see phone_environment()
 FIRST_HOME = Path(os.environ.get("APKBOX_FIRST", HOME))
+TESTED_CLI = "1.1.17205650"  # the last version of the Android CLI that all tests passed with: bridge/test/cli/check.py
 RUNS = Path(os.environ.get("DROIDSIM_ROOT", Path.home() / ".apksim")) / "run"   # apksim's sandboxes
 CODE = HOME / "code"    # the apps' unpacked program code, for loader.c
 QUIET_SECONDS = 30
@@ -3354,8 +3355,25 @@ def cmd_permissions(o):
         print(f"{name.removeprefix('android.permission.'):32} {module.SHOWN.get(state, 'asks')}")
 
 
+def about_version(said):
+    """What `android --version` said, and how that compares with the version CapDroid was tested with."""
+    found = re.search(r"\d+(\.\d+)+", said)
+    if not found:
+        return f"unknown (CapDroid was tested with {TESTED_CLI})"
+    number = lambda version: [int(each) for each in version.split(".")]
+    mine, tested = number(found[0]), number(TESTED_CLI)
+    if mine == tested:
+        return f"{found[0]}, which CapDroid was tested with"
+    if mine > tested:
+        return f"{found[0]}, NEWER than {TESTED_CLI}, the last one CapDroid was tested with. If something does not work, this may be why."
+    return f"{found[0]}, older than {TESTED_CLI}, which CapDroid was tested with. To update it: android update"
+
+
 def cmd_doctor(o):
-    print("android CLI:", command([])[0])
+    cli = command([])[0]
+    print("android CLI:", cli)
+    said = subprocess.run([cli, "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace").stdout
+    print("version:    ", about_version(said))
     print("runtime:    ", call("version", timeout=600).stdout.strip())
 
 
