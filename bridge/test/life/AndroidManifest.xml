@@ -23,5 +23,6 @@
         <!-- X_ACTIVITY -->
         <service android:name="life.Srv" android:foregroundServiceType="specialUse" />
         <provider android:name="life.Prov" android:authorities="dev.apkbox.lifetest.p" />
+        <provider android:name="life.Prov$First" android:authorities="dev.apkbox.lifetest.first" android:initOrder="9" />
     </application>
 </manifest>

@@ -97,7 +97,7 @@ final class Cases {
     }
 
     private static void all(Intent first) throws Exception {
-        Trace.same("cold start", "App.attach Prov.create App.create " + up("A"), settle());
+        Trace.same("cold start", "App.attach First.create Prov.create App.create " + up("A"), settle());
         Trace.same("intent extras of the start", "v", first.getStringExtra("k"));
         Trace.check("focus after the start", () -> act("A").focus);
 

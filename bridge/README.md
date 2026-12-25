@@ -109,6 +109,7 @@ ANDROID_CLI_APKSIM=1 APKBOX_BUS=~/.apkbox/bus DYLD_INSERT_LIBRARIES="$PWD/bridge
 - `Certs` tells the browser of the relay as its proxy. WebView uses it only a moment after it started, so the first activity waits
   until WebView has loaded a page that the relay answers itself, or 3 s.
 - The app's main thread waits in `VMRuntime.setProcessPackageName` until `Bridge` has put its parts in place (about 20 ms, 3 s at most).
+  There it also sorts the app's content providers by `android:initOrder`, which apksim ignores: some apps, such as Reddit, need one of theirs first.
 - `loader.c` sorts memory faults between the Android runtime (null, end of the stack) and WebView's scripts. In apksim alone, each
   NullPointerException after WebView has started ends the app, and one before, on another thread, can hang all scripts: macOS's
   `sigprocmask` blocks signals in all threads. Test: `test/faults/run.sh`; `test/relay/run.sh` is for the relay and needs no network.
