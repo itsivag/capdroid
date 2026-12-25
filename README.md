@@ -82,10 +82,20 @@ If your terminal does not find it, add `~/.local/bin` to your `PATH`.
 
 ## Quick start
 
-*From the source code: bare-headed to capped in three commands.*
+*From the source code: bare-headed to capped in a few commands.*
 
-You need the Android CLI, Python 3.9 or newer (macOS's own is fine), and an Apple silicon Mac with macOS 14 or newer.
+You need the Android CLI, Python 3.9 or newer (macOS's own is fine), and an Apple silicon Mac with macOS 14 or newer. The repository
+holds only source code, so build the parts first; [Building](#building) says what that takes. If you would rather not, [install](#install) the
+finished app.
+
 On x86_64 Linux, the commands that run and test single apps should work, but the phone window does not; Linux is not tested.
+
+```bash
+git clone https://github.com/itsivag/capdroid.git && cd capdroid
+launcher/build.sh && bridge/build.sh && screen/build.sh && ./make-mac-app.sh
+```
+
+Then:
 
 ```bash
 ./capdroid doctor          # check the setup; downloads apksim on first use
@@ -536,7 +546,7 @@ No file of apksim is changed.
 
 ## Building
 
-Everything is already built. After a change, run what applies, in this order. It takes the Android SDK (platform 36,
+In a fresh clone, run these in this order; after a change, only what applies. It takes the Android SDK (platform 36,
 build-tools 36.0.0 and an NDK), a JDK (Android Studio's is found by itself) and Xcode's command line tools.
 
 ```bash
