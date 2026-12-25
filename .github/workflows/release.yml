@@ -1,11 +1,9 @@
-# Every push to main builds the disk image from source and publishes it as a release of its own.
+# Builds the disk image from the main branch and publishes it as a release. It starts only by hand: a push does not publish anything.
+# Start it with "Run workflow" on the Actions page, or with: gh workflow run release.yml
 # The version is the one in make-mac-app.sh plus the number of this workflow's run, for example 1.22.7.
 name: Release
 
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["**.md", "videos/**", "demo/**"]   # none of these is in the disk image
   workflow_dispatch:
 
 permissions:

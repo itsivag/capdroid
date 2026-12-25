@@ -28,8 +28,8 @@ screen/build.sh        # the window
 ./make-dmg.sh          # out/CapDroid-VERSION.dmg, to publish; it runs make-mac-app.sh first
 ```
 
-On GitHub, every push to `main` that changes more than texts, videos or the demo does all this and publishes the disk image as a release
-(`.github/workflows/release.yml`). The version is the one in `make-mac-app.sh` and the number of the run, for example 1.22.7.
+On GitHub, `gh workflow run release.yml` does all this with the `main` branch and publishes the disk image as a release
+(`.github/workflows/release.yml`). A push does not publish anything. The version is the one in `make-mac-app.sh` and the number of the run, for example 1.22.7.
 
 `icon/build.sh` compiles `icon/AppIcon.icon`; open it in Icon Composer to change the icon.
 
