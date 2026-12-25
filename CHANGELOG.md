@@ -8,6 +8,8 @@ CapDroid.app 1.22, its window still 1.19.
 
 - Ending `capdroid home` from outside, with `kill` or by closing its terminal window, left its apps and helpers running. Now everything ends
   with it, as with Ctrl-C, and a recording is saved.
+- The releases 1.22.1 and 1.22.2 were each signed with a key of their own, so that a phone from another version did not start with them
+  (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). From 1.22.3 on, all have the same key.
 
 ## 24 December 2026, tenth release
 

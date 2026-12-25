@@ -32,12 +32,29 @@ jobs:
           echo "CAPDROID_VERSION=$base.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
 
+      # Android updates an app only if the new one has the same signature. With another key, phones that are there already would not start.
+      - name: Get the key of the home screen and the Settings app
+        env:
+          KEYSTORE: ${{ secrets.LAUNCHER_KEYSTORE }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "::error::the secret LAUNCHER_KEYSTORE is missing"; exit 1; }
+          (umask 077; printenv KEYSTORE | base64 --decode > launcher/debug.keystore)
+
       - name: Build the home screen and the library
         run: |
           launcher/build.sh & launcher=$!
           bridge/build.sh & bridge=$!
           wait $launcher
           wait $bridge
+
+      - name: Check their signature
+        run: |
+          for apk in launcher.apk launcher/settings.apk; do
+            is=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 30 --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p')
+            [ "$is" = "$SIGNATURE" ] || { echo "::error::$apk has another signature: $is"; exit 1; }
+          done
+        env:
+          SIGNATURE: e2061996291ee48d75c31aefeb5e0d85d1c054dfbe84c892a5a4ef15527ac7fd
 
       - name: Build the window
         run: screen/build.sh
