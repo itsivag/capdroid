@@ -75,6 +75,7 @@ android.app.ActivityTaskManager getTasks (IZZI)Ljava/util/List;
 android.app.ActivityTaskManager sInstance Landroid/util/Singleton;
 android.app.ActivityThread
 android.app.ActivityThread acquireProvider (Landroid/content/Context;Ljava/lang/String;IZ)Landroid/content/IContentProvider;
+android.app.ActivityThread currentActivityThread ()Landroid/app/ActivityThread;
 android.app.ActivityThread getActivity (Landroid/os/IBinder;)Landroid/app/Activity;
 android.app.ActivityThread getApplicationThread ()Landroid/app/ActivityThread$ApplicationThread;
 android.app.ActivityThread getPackageInfo (Landroid/content/pm/ApplicationInfo;Landroid/content/res/CompatibilityInfo;I)Landroid/app/LoadedApk;
