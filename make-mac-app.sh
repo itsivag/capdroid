@@ -7,6 +7,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Replace the files instead of overwriting them: macOS stops a signed program whose file changed in place.
 rm -rf "$APP/Contents/Resources/"{capdroid,launcher.apk,CapDroid.app} "$APP/Contents/MacOS/"*
 cp -R LICENSE NOTICE capdroid launcher.apk CapDroid.app icon/built/AppIcon.icns icon/built/Assets.car "$APP/Contents/Resources/"
+for library in libvulkan.so libcamera2ndk.so; do   # Android does not load them if they are writable
+  file="$APP/Contents/Resources/CapDroid.app/Contents/Resources/bridge/$library"
+  [ -f "$file" ] && [ -z "$(find "$file" -perm +222)" ] || { echo "$file is missing or writable; run bridge/build.sh and screen/build.sh" >&2; exit 1; }
+done
 cat > "$APP/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

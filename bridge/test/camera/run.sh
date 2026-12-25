@@ -67,6 +67,7 @@ for i in $ALL; do
   grep -o 'CAMERATEST *: .*' "$B/$i.txt" | sed "s/^CAMERATEST *: //" | grep -v "^done" | sed -E "s/^(ok|FAIL) +/&$i: /" || true
   [[ $i = crash* ]] || grep -q 'CAMERATEST *: done' "$B/$i.txt" && ! grep -q 'CAMERATEST *: FAIL' "$B/$i.txt" || { echo "FAIL  $i did not finish well"; tail -15 "$B/$i.txt" | cut -c1-300; bad=1; }
 done
+if grep "writable file" "$B"/*.txt; then echo "FAIL  Android refused a library"; bad=1; fi
 sleep 0.3
 for i in $WITH; do
   o=$(grep -c '^open' "$B/$i/log" || true); c=$(grep -c '^close' "$B/$i/log" || true)

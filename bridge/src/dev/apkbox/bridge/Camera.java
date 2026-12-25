@@ -80,11 +80,10 @@ final class Camera {
     private static final int DENIED = 1, WRONG = 3;
 
     /** An app's own code finds no camera, instead of a list that is not there. The library that is loaded first is the one for all. */
-    static void withoutNdk() {
+    static void withoutNdk(String folder) {
         try {
-            String jar = Camera.class.getClassLoader().toString();
-            System.load(jar.substring(jar.indexOf("zip file \"") + 10, jar.indexOf("bridge.jar\"")) + "libcamera2ndk.so");
-        } catch (LinkageError | RuntimeException e) {
+            Bridge.load(folder, "libcamera2ndk.so");
+        } catch (LinkageError | RuntimeException | java.io.IOException e) {
             Bridge.log("there is no camera library for apps' own code", e);
         }
     }
