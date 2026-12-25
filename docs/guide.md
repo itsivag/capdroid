@@ -358,9 +358,13 @@ are in `~/.apkbox`. `capdroid COMMAND --help` lists the options of a command.
 
 ## Compared with apksim
 
-apksim describes itself as "No home screen, no system UI: just the app". CapDroid adds the rest:
+This compares CapDroid with the `apksim` command in Google's Android CLI, which CapDroid is built on. The open source project
+[aglose/apksim](https://github.com/aglose/apksim) is a separate program with the same name, and is not part of this comparison. Everywhere
+else in this guide, "apksim" means Google's.
 
-| | apksim | CapDroid |
+Google's apksim describes itself as "No home screen, no system UI: just the app". CapDroid adds the rest:
+
+| | Google's apksim | CapDroid |
 |---|---|---|
 | **What you see** | One app in a window of its own | A phone with a home screen; apps open in the same window |
 | **While an app starts** | No splash screen | Its own splash screen, as on Android 12 and later |
@@ -402,7 +406,7 @@ apksim describes itself as "No home screen, no system UI: just the app". CapDroi
 | **Smoothness** | Draws straight to its window | The phone window shows each picture the app draws, up to 120 a second if the Mac's display does |
 | **Java debugger** | `--debug` | With `capdroid run app.apk -- --debug`; not in the phone window |
 
-**Use apksim, or `capdroid run`,** for one app by itself, for games, or to attach a debugger.
+**Use Google's apksim, or `capdroid run`,** for one app by itself, for games, or to attach a debugger.
 **Use the phone** when it matters how an app behaves among others: sharing, links, notifications, being sent to the
 background, or work it does while closed.
 

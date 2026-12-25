@@ -16,9 +16,13 @@
 
 </div>
 
-CapDroid is a small Android phone for macOS. It is built around **apksim**, a hidden, experimental feature of Google's
-[Android CLI](https://developer.android.com/tools/agents/android-cli) that runs a single Android app as a Mac process. CapDroid adds
-the rest of the phone: a home screen, recent apps, notifications, sharing between apps, and an adb connection.
+CapDroid is a small Android phone for macOS. It is built on the `apksim` command in Google's
+[Android CLI](https://developer.android.com/tools/agents/android-cli), a hidden, experimental feature that runs a single Android app as
+a Mac process. CapDroid adds the rest of the phone: a home screen, recent apps, notifications, sharing between apps, and an adb connection.
+
+**Two programs are called apksim.** The open source project [aglose/apksim](https://github.com/aglose/apksim) is a separate program with
+the same name, and CapDroid does not use it. Everywhere else on this page and in the guide, "apksim" means
+Google's command.
 
 **How is it different from an AVD?** An Android Virtual Device boots a complete Android system in a virtual machine. CapDroid has no
 virtual machine and no system image: each app is an ordinary Mac process.
@@ -33,7 +37,7 @@ virtual machine and no system image: each app is an ordinary Mac process.
 | **Debugger, `screencap`, `uiautomator`** | Yes | Not in the phone |
 | **Best for** | Final testing, debugging, older Android versions | Trying apps quickly, and how they work together |
 
-**What does it add to plain apksim?** apksim shows one app in a window of its own. CapDroid adds:
+**What does it add to Google's apksim?** Google's `apksim` command shows one app in a window of its own. CapDroid adds:
 
 - a home screen, recent apps, gestures, notifications, widgets and a Settings app
 - several apps in one phone, which can share, open each other's screens, and use each other's services and broadcasts
@@ -43,7 +47,7 @@ virtual machine and no system image: each app is an ordinary Mac process.
 - H.264 and H.265 video, picture-in-picture and splash screens
 - several phones at once, and tablet and desktop sizes
 
-See the [full comparison with apksim](docs/guide.md#compared-with-apksim).
+See the [full comparison with Google's apksim](docs/guide.md#compared-with-apksim).
 
 > [!WARNING]
 > CapDroid is unofficial and experimental. It depends on an undocumented part of the Android CLI, and any update of the CLI can break it.
@@ -67,6 +71,10 @@ Click a preview to watch the whole video.
 |---|---|
 | [![Meet CapDroid](videos/previews/1-meet-capdroid.gif)](videos/1-meet-capdroid.mp4)<br>Install and launch apps with adb | [![Four phones, one Mac](videos/previews/2-four-phones.gif)](videos/2-four-phones.mp4)<br>Several phones at once |
 | [![One phone, every size](videos/previews/3-every-size.gif)](videos/3-every-size.mp4)<br>Phone, foldable, tablet and desktop | [![Apps that talk to each other](videos/previews/4-apps-talk.gif)](videos/4-apps-talk.mp4)<br>Sharing, deep links and broadcasts |
+
+microG answers apps that ask for Google Play services. Here, a demo app gets a location, an advertising ID and the install referrer from it:
+
+<img src="videos/5-microg.jpg" width="320" alt="A demo app in a CapDroid window. Google Play services are reported as available, and the app shows a location, an advertising ID of zeros and an install referrer.">
 
 ## Installation
 
