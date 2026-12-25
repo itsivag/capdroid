@@ -1,5 +1,14 @@
 # Changelog
 
+## 25 December 2026
+
+CapDroid.app 1.22, its window still 1.19.
+
+**Fixed**
+
+- Ending `capdroid home` from outside, with `kill` or by closing its terminal window, left its apps and helpers running. Now everything ends
+  with it, as with Ctrl-C, and a recording is saved.
+
 ## 24 December 2026, tenth release
 
 CapDroid.app 1.22, its window still 1.19.

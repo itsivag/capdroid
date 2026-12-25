@@ -167,6 +167,11 @@ try:
         locks.append(open(HOME / f".apkbox/{n}/open.lock", "w")); fcntl.flock(locks[-1], fcntl.LOCK_EX)
     said = capdroid("new", "--headless")
     check("a tenth is refused", "nine phones are open" in said, said)
+    before, window_pid = videos(), pid(HOME / ".apkbox")
+    window("press", "Record Screen")
+    time.sleep(1.5)
+    os.kill(int(subprocess.run(["ps", "-o", "ppid=", "-p", str(window_pid)], capture_output=True, text=True).stdout), 15)   # capdroid, not the window
+    check("ending capdroid from outside saves a recording too", soon(lambda: not lives(window_pid), 25) and len(videos() - before) == 1, videos() - before)
     check("no phone crashed", "crashed" not in "".join(f.read_text() for f in B.glob("*.log")))
 finally:
     close_desk()

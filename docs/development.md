@@ -66,5 +66,6 @@ bridge/test/resize/run.sh   # the window's size while an edge or corner is dragg
 bridge/test/home/run.sh     # shortcuts and widgets
 bridge/test/desktop/run.sh  # windows, taskbar and mouse on the desktop
 bridge/test/phones/run.sh   # the buttons beside the phone, recording, and a second phone
+bridge/test/ending/run.sh   # nothing stays when a phone is ended from outside
 bridge/test/bars/run.sh     # status bar, navigation bar and volume, for older and newer apps
 ```

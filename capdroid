@@ -3024,6 +3024,7 @@ class Home:
             print(f"capdroid: not available in adb: {e}", file=sys.stderr, flush=True)
 
     def run(self):
+        self.signals = Signals()
         here = Path(__file__).resolve().parent
         apk, viewer = here / "launcher.apk", here / "CapDroid.app/Contents/MacOS/capdroid-screen"
         if not apk.is_file():
@@ -3083,6 +3084,7 @@ class Home:
         process = launch([apk, "--instance", HOME_INSTANCE, *look, "--", "--es", "catalog", self.catalog, "--es", "icons", self.icons, *room], log,
                          self.settings_for(HOME_INSTANCE))
         try:
+            self.signals.allow()
             code = wait_until_drawn(process, HOME_INSTANCE, 60)
             if code is None:
                 self.tell(home=HOME_INSTANCE)
@@ -3100,6 +3102,7 @@ class Home:
                     self.publish()
                     time.sleep(0.2)
         finally:
+            self.signals.allowed = False
             # Like switching off an emulator: everything it started ends with it.
             (HOME / "open.lock").write_text(CLOSING)
             if self.adb:
@@ -3120,13 +3123,40 @@ class Home:
                 list(pool.map(lambda e: self.stop(*e), ending))
             if self.screen:
                 if self.screen.poll() is None:
-                    self.screen.terminate()
+                    try:
+                        with contextlib.suppress(OSError, ValueError):
+                            self.screen.stdin.close()   # it saves a recording, and quits
+                        self.screen.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        self.screen.terminate()
                 (self.folder / "window.pid").unlink(missing_ok=True)
         if code:
             if log.exists() and "library load disallowed by system policy" in log.read_text(errors="replace"):
                 raise Error("macOS blocked a part of CapDroid, because it was downloaded and is not registered with Apple. Allow it in "
                             "System Settings > Privacy & Security, with Open Anyway")
             raise Error(f"home screen {OUTCOMES.get(code, f'exit {code}')}: {failure_reason(log)}")
+
+
+class Signals:
+    """Lets a signal that ends the phone (kill, or the terminal's window closes) close everything it started, as Ctrl-C does. Python would
+    end at once, and leave the apps running. One that comes while the phone still starts waits until there is something to close."""
+
+    def __init__(self):
+        self.allowed, self.came = False, None
+        for number in (signal.SIGTERM, signal.SIGHUP):
+            if signal.getsignal(number) == signal.SIG_DFL:  # with nohup, SIGHUP is ignored
+                signal.signal(number, self.take)
+
+    def take(self, number, frame):
+        if self.came is None:   # another one does not stop the closing
+            self.came = number
+            if self.allowed:
+                raise SystemExit(128 + number)
+
+    def allow(self):
+        self.allowed = True
+        if self.came:
+            raise SystemExit(128 + self.came)
 
 
 CLOSING = "closing"     # in the file of a phone that is about to be closed
