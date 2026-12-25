@@ -766,6 +766,37 @@ static int protectMemory(void *at, size_t size, int how) {
 }
 __attribute__((used, section("__DATA,__interpose"))) static const struct { const void *ours, *theirs; } protect = {protectMemory, mprotect};
 
+// apksim's compositor takes over what an app has drawn once in each period of the display, at a fixed moment halfway. An app that is done
+// around that moment has two pictures ready in one period and none in the next, and the first of the two is never seen. Web pages often
+// are, as apksim draws them without the graphics card: of 60 pictures a second, 35 to 40 were left. So each picture is taken as soon as
+// it is there. On average there still are no more than the display shows: one can come up to three quarters of a period early, for apps
+// that are late now and then. If a new version of apksim does this in another way, it sleeps as before.
+static int sleepLess(const struct timespec *asked, struct timespec *left) {
+    static void *_Atomic place;     // in apksim's compositor, which sleeps there only for this
+    static void (*period)(long long *, long long *);
+    static int64_t turn;            // when the next picture is due; only the compositor's thread uses it
+    void *caller = __builtin_return_address(0);
+    if (!place) {
+        Dl_info info;
+        if (!dladdr(caller, &info) || !info.dli_sname || strcmp(info.dli_sname, "_ZN8droidsim7surface2os21sleepUntilMonotonicNsEx")) return nanosleep(asked, left);
+        period = dlsym(RTLD_DEFAULT, "_ZN8droidsim7surface9vsyncGridEPxS1_");
+        place = caller;
+    }
+    if (caller != place || !period) return nanosleep(asked, left);
+    long long start = 0, length = 0;
+    period(&start, &length);
+    if (length <= 0) return nanosleep(asked, left);
+    int64_t now = clock_gettime_nsec_np(CLOCK_MONOTONIC), at = turn - length * 3 / 4;
+    if (at > now) {
+        struct timespec wait = {(at - now) / 1000000000, (at - now) % 1000000000};
+        if (nanosleep(&wait, left)) return -1;
+        now = at;
+    }
+    turn = (turn > now ? turn : now) + length;
+    return 0;
+}
+__attribute__((used, section("__DATA,__interpose"))) static const struct { const void *ours, *theirs; } sleeps = {sleepLess, nanosleep};
+
 __attribute__((constructor)) static void loaded(void) {
     const char *bus = getenv("APKBOX_BUS");
     if (!bus || strcmp(getprogname(), "apksim_engine")) return; // the command line tools load this too

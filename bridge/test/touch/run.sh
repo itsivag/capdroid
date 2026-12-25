@@ -13,7 +13,7 @@ javac -nowarn --release 17 -cp "$JAR" -d "$B/c" src/*.java && find "$B/c" -name 
 [ -f "$B/touch.apk" ] || exit 1
 echo '{"name":"touch","width":720,"height":1560,"densityDpi":280,"systemBars":true,"statusBarHeight":36,"navigationBarHeight":24,"apiLevel":37,"locale":"en-US","night":false,"fontScale":1.0,"refreshRate":120}' > "$B/phone.json"
 APKBOX_BUS="$B/bus" APKBOX_INSTANCE="$NAME" DYLD_INSERT_LIBRARIES="$PWD/../../bridge.dylib" \
-  android apksim -- run "$B/touch.apk" --instance "$NAME" --fresh --headless --timeout 55 --profile "$B/phone.json" >"$B/log" 2>&1 &
+  android apksim -- run "$B/touch.apk" --instance "$NAME" --fresh --headless --timeout 70 --profile "$B/phone.json" >"$B/log" 2>&1 &
 for _ in $(seq 150); do [ -S "$B/bus/$NAME.screen" ] && grep -q "resumed component" "$B/log" && break; sleep .1; done; sleep .5
 python3 check.py "$B/bus" "$NAME" "$B/log"; RESULT=$?
 android apksim -- ctl "$NAME" quit >/dev/null 2>&1; wait

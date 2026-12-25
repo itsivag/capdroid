@@ -63,8 +63,24 @@ def ctl(command):
     s = socket.socket(socket.AF_UNIX)
     s.connect(os.path.expanduser(f"~/.apksim/run/{instance}/control.sock"))
     s.sendall((command + "\n").encode())
-    s.makefile("rb").readline()
+    reply = s.makefile("rb")
+    words = reply.readline().split()
+    text = reply.read(int(words[1])).decode() if words[0] == b"OK" else ""
     s.close()
+    return text
+
+
+def drawn(key, how):
+    """How many pictures the app draws in the two seconds after this key, and how many of them come to the display."""
+    def shown(): return int(re.search(r"latches=(\d+)", ctl("gpu"))[1])
+    before = shown()
+    ctl("input key " + key)
+    for _ in range(80):
+        time.sleep(0.05)
+        done = [re.search(how + r" drew (\d+)", each) for each in logged()]
+        if any(done):
+            return int(next(filter(None, done))[1]), shown() - before
+    return 0, 0
 
 
 def logged():
@@ -150,6 +166,10 @@ line.touch(DOWN, 400, 700)
 line.touch(UP, 400, 700)
 line.rest()
 check("one that leaves in the middle does no harm", abs(line.dark(700) - 400) < 4, line.dark(700))
+n, shown = drawn("W", "work")
+check("no picture gets lost when the app needs a while for each", n > 160 and shown > 0.93 * n, f"{shown} of {n} in 2 seconds, at 120 Hz")
+n, shown = drawn("F", "fast")
+check("an app that draws without a pause gets no more on the display than it shows", 200 < shown < 280, f"{shown} of {n} in 2 seconds, at 120 Hz")
 line.socket.close()
 time.sleep(0.3)
 line = Line()

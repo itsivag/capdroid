@@ -14,7 +14,7 @@ bridge/test/apps/run.sh   # three apps that open each other, share and send broa
 bridge/test/certs/run.sh  # who trusts an authority that the user added, 4 checks
 bridge/test/install/run.sh  # apps that install, update and remove others and themselves, and the sheets for it, 98 checks
 bridge/test/install/alone.py V1.apk V2.apk   # installer.py by itself, with any app in two versions
-bridge/test/touch/run.sh  # touches and pictures between an app and the window, 15 checks
+bridge/test/touch/run.sh  # touches and pictures between an app and the window, 17 checks
 bridge/test/bars/run.sh   # system bars and volume, for apps that target Android 14 and 16, with gestures and buttons
 bridge/test/camera/run.sh   # both camera interfaces with a picture as the camera, 437 checks
 bridge/test/photos/run.sh   # four apps that share photos, 38 checks
@@ -155,6 +155,8 @@ picture as a PNG; a drag through it shows about 30 pictures a second. `Screen.ja
 `INSTANCE.screen` in the bus folder. Touches go straight into apksim's queue, with the time they had. When apksim's counters say
 that something was drawn, the display is copied to memory that the window shares. A picture follows the finger by about
 13 ms, and nothing runs while nothing changes. The window (`screen/direct.swift`) uses the control socket for apps without it.
+apksim's compositor takes over what an app has drawn only once in each period of the display, halfway through, and loses pictures that
+are done around that moment. `sleepLess` in `loader.c` wakes it as soon as there is one, but on average no more often than the display.
 
 **Home screen** (`HomeScreen`, `Shortcuts`, `Launchers`, `Pins`, `PinSheet`, `Widgets`). Each app keeps its own shortcuts, and the
 home screen reads them through `LauncherApps`. The widget service runs in the launcher's process and keeps its state in
