@@ -319,7 +319,7 @@ only one you trust. Apps that are open notice a change the next time they start.
 
 ## Memory
 
-The phone uses about 300 MB on the home screen.
+The phone uses about 300 to 420 MB on the home screen.
 
 ```bash
 capdroid memory         # what each part of the open phone uses

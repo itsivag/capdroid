@@ -27,7 +27,7 @@ virtual machine and no system image: each app is an ordinary Mac process.
 |---|---|---|
 | **Runs** | A full Android system in a virtual machine | Each app as its own macOS process |
 | **Setup** | A system image for each Android version | No system image; apksim comes through the Android CLI |
-| **Memory** | A set amount of RAM for the whole virtual device | About 300 MB on the home screen, plus what each open app uses |
+| **Memory** | A set amount of RAM for the whole virtual device | About 300 to 420 MB on the home screen, plus what each open app uses |
 | **Android version** | The one you choose | Only the one that apksim comes with |
 | **Google Play services** | Google's own, in images that include them | [microG](https://microg.org), a free replacement |
 | **Debugger, `screencap`, `uiautomator`** | Yes | Not in the phone |
