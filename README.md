@@ -87,8 +87,13 @@ microG answers apps that ask for Google Play services. Here, a demo app gets a l
 ### Install
 
 1. Download the DMG from the [latest release](https://github.com/itsivag/capdroid/releases/latest), open it and drag CapDroid to Applications.
-2. Open CapDroid. macOS blocks it, because the app is not notarized by Apple. Close the message.
-3. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+2. Open CapDroid. macOS blocks it, because the app is not notarized by Apple. Click **Done**, not **Move to Trash**.
+3. Go to **System Settings > Privacy & Security**, scroll down to **Security** and click **Open Anyway**.
+   macOS warns you once more and asks for your Mac's password.
+
+   <img src="docs/open-anyway.png" width="482" alt="The Security section of System Settings. It says that CapDroid was blocked to protect your Mac, with an Open Anyway button beside it.">
+
+If the button is not there, open CapDroid once more and look again; macOS shows it only for about an hour.
 
 macOS asks this once for each version. The release notes list the SHA-256 of the DMG, so you can check your download first with
 `shasum -a 256`.
