@@ -145,7 +145,9 @@ ANDROID_CLI_APKSIM=1 APKBOX_BUS=~/.apkbox/bus DYLD_INSERT_LIBRARIES="$PWD/bridge
 - `Mouse.java`: secondary clicks and hovering, which apksim does not have, sent to the app's window as Android would (touch kinds 5 to 7).
 - `stubs/` has hidden Android classes that some parts extend, only to compile against.
 - `vulkan/` is an empty `libvulkan.so`. It has all of Vulkan 1.3's names, but no graphics chip, so an app that is linked with it starts, and can
-  turn to OpenGL. Android's features do not list Vulkan. The file must not be writable, or Android refuses to load it.
+  turn to OpenGL. Android's features do not list Vulkan. Android refuses to load a
+  writable file, and in an app from the disk image all files are writable, as macOS cannot mark read-only ones as allowed. `Bridge.load`
+  then loads a read-only copy from the bus folder. The same goes for `libcamera2ndk.so`.
 - `Bridge.start` runs next to the app's own start. What the app needs first comes first, and `Uri` is loaded before anything else:
   two threads that load it and one of its subclasses at the same time wait for each other for ever. It also sets the time zone: the
   system property, and what `RuntimeInit` does on a phone and apksim leaves out, telling Java to read it.

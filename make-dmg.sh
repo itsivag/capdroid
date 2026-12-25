@@ -11,7 +11,7 @@ mkdir "$WORK/disk"
 cp -R "$APP" "dmg/Read Me First.txt" "$WORK/disk/"
 cp dmg/DS_Store "$WORK/disk/.DS_Store"      # the size of the window and the places of the icons, made by dmg/layout.py
 ln -s /Applications "$WORK/disk/Applications"
-chmod -R u+w "$WORK/disk"                   # macOS cannot mark a file as allowed that is read-only
+chmod -R u+w "$WORK/disk"                   # macOS cannot mark a file as allowed that is read-only. Bridge.load copes with that
 xattr -cr "$WORK/disk"
 codesign --verify --deep --strict "$WORK/disk/CapDroid.app"
 if grep -rlE "/Users/[A-Za-z]" "$WORK/disk"; then echo "these files contain a path of this Mac" >&2; exit 1; fi

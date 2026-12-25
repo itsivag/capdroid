@@ -41,6 +41,30 @@ public final class Bridge {
     }
 
     /**
+     * Loads a library that is next to bridge.jar. Android refuses one that is writable, which it is in an app from the disk image: macOS
+     * cannot mark a read-only file as allowed. Then a read-only copy in the phone's folder is loaded.
+     */
+    static void load(String folder, String name) throws java.io.IOException {
+        String jar = Bridge.class.getClassLoader().toString();
+        java.io.File file = new java.io.File(jar.substring(jar.indexOf("zip file \"") + 10, jar.indexOf("bridge.jar\"")), name);
+        if (file.canWrite()) {
+            byte[] bytes = java.nio.file.Files.readAllBytes(file.toPath());
+            java.io.File copy = new java.io.File(folder, name);
+            if (!copy.isFile() || copy.canWrite() || !java.util.Arrays.equals(bytes, java.nio.file.Files.readAllBytes(copy.toPath()))) {
+                java.io.File part = java.io.File.createTempFile(name, ".part", new java.io.File(folder)); // other apps may be starting too
+                try {
+                    java.nio.file.Files.write(part.toPath(), bytes);
+                    if (!part.setReadOnly() || !part.renameTo(copy)) throw new java.io.IOException("no read-only copy of " + name);
+                } finally {
+                    part.delete();
+                }
+            }
+            file = copy;
+        }
+        System.load(file.getPath());
+    }
+
+    /**
      * Called by loader.c on a thread of its own, before the app's code runs. APKBOX_INSTANCE asks for the app's
      * notifications under that name; APKBOX_ALONE keeps the app apart from the others. For APKBOX_CERTS see Certs.
      */
@@ -127,12 +151,11 @@ public final class Bridge {
         }
         try {
             // An empty Vulkan, which apksim has not even the name of. Whatever asks for libvulkan.so later gets the one that is loaded.
-            String jar = Bridge.class.getClassLoader().toString();
-            System.load(jar.substring(jar.indexOf("zip file \"") + 10, jar.indexOf("bridge.jar\"")) + "libvulkan.so");
-        } catch (LinkageError | RuntimeException e) {
+            load(folder, "libvulkan.so");
+        } catch (LinkageError | RuntimeException | java.io.IOException e) {
             log("there is no empty Vulkan", e);
         }
-        Camera.withoutNdk(); // apksim's own library for that crashes apps
+        Camera.withoutNdk(folder); // apksim's own library for that crashes apps
         if (tray != null || !alone) Screen.watch(folder, tray != null ? tray : instance);
         if (tray != null) {
             Notes.watch(folder, tray);

@@ -10,6 +10,8 @@ CapDroid.app 1.22, its window still 1.19.
   with it, as with Ctrl-C, and a recording is saved.
 - The releases 1.22.1 and 1.22.2 were each signed with a key of their own, so that a phone from another version did not start with them
   (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). From 1.22.3 on, all have the same key.
+- In CapDroid from the disk image, Android refused to load two of CapDroid's libraries, as their files were writable
+  (`Attempt to load writable file`). So apps that use Vulkan, or the camera from their own native code, could fail to start or crash.
 - Scrolling is smoother, most of all on web pages. apksim threw away pictures that an app had finished a little late. Measured with the
   Wikipedia app on an M4 Mac with a 60 Hz display: a long article went from about 38 to 60 pictures a second, its home feed from 56 to 58.
 
