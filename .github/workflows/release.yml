@@ -1,0 +1,78 @@
+# Every push to main builds the disk image from source and publishes it as a release of its own.
+# The version is the one in make-mac-app.sh plus the number of this workflow's run, for example 1.22.7.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "videos/**", "demo/**"]   # none of these is in the disk image
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to create the release
+
+concurrency:
+  group: release    # one at a time, and never stop one halfway
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26   # Apple silicon, with Xcode, a JDK and the Android SDK and NDK
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Choose the version
+        run: |
+          base=$(sed -n 's/.*CFBundleShortVersionString<\/key><string>\([0-9.]*\)<.*/\1/p' make-mac-app.sh)
+          [[ "$base" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "::error::no version found in make-mac-app.sh"; exit 1; }
+          echo "CAPDROID_VERSION=$base.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+
+      - name: Build the home screen and the library
+        run: |
+          launcher/build.sh & launcher=$!
+          bridge/build.sh & bridge=$!
+          wait $launcher
+          wait $bridge
+
+      - name: Build the window
+        run: screen/build.sh
+
+      - name: Run the tests that do not need apksim
+        run: |
+          bridge/test/relay/run.sh & relay=$!
+          bridge/test/resize/run.sh & resize=$!
+          wait $relay
+          wait $resize
+
+      - name: Build the disk image
+        run: ./make-dmg.sh
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$CAPDROID_VERSION"
+          dmg="out/CapDroid-$CAPDROID_VERSION.dmg"
+          sum=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          Needs an Apple silicon Mac with macOS 14 or newer and Google's [Android CLI](https://developer.android.com/tools/agents/android-cli/download).
+          Open the disk image, drag CapDroid to Applications and follow *Read Me First*.
+
+          SHA-256 of \`CapDroid-$CAPDROID_VERSION.dmg\`:
+
+          \`\`\`
+          $sum
+          \`\`\`
+          NOTES
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then   # this run was started again
+            gh release upload "$tag" "$dmg" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$tag" "$dmg" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "CapDroid $CAPDROID_VERSION" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --latest
+          fi

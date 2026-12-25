@@ -547,6 +547,9 @@ screen/build.sh        # the window
 ./make-dmg.sh          # out/CapDroid-VERSION.dmg, to publish; it runs make-mac-app.sh first
 ```
 
+On GitHub, every push to `main` that changes more than texts, videos or the demo does all this and publishes the disk image as a release
+(`.github/workflows/release.yml`). The version is the one in `make-mac-app.sh` and the number of the run, for example 1.22.7.
+
 `icon/build.sh` compiles `icon/AppIcon.icon`; open that in Icon Composer to try on another cap. The tests start their own apps and leave your phone
 alone; run them after an update of the Android CLI:
 
