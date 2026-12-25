@@ -68,4 +68,27 @@ bridge/test/desktop/run.sh  # windows, taskbar and mouse on the desktop
 bridge/test/phones/run.sh   # the buttons beside the phone, recording, and a second phone
 bridge/test/ending/run.sh   # nothing stays when a phone is ended from outside
 bridge/test/bars/run.sh     # status bar, navigation bar and volume, for older and newer apps
+bridge/test/cli/run.sh      # the check below, with a made-up version of apksim
 ```
+
+## When Google updates the Android CLI
+
+```bash
+bridge/test/cli/check.py
+```
+
+This asks Google which Android CLI is the newest. If CapDroid was not tested with it, it asks before downloading that version (about 350 MB)
+into a folder in `/tmp`, and tries it there. Your installed CLI and your phone stay as they are. It
+
+1. looks up the names of Google's internal classes, methods and fields that the bridge uses, and lists what is gone or has changed, and
+   where the bridge uses it;
+2. runs four of the tests above, `run.sh`, `apps`, `life` and `install`. One that fails gets a second try.
+
+It takes a few minutes and is not complete: a method can keep its name and do something else, and it does not try adb. So if it passes, run
+`android update` and all the tests above. If they pass too, `check.py save` notes the version in `capdroid`, for `capdroid doctor`, and the
+names in `bridge/test/cli/names.txt`. Change the version in `README.md` and `docs/guide.md` as well. Also run `check.py save` when the
+bridge uses other names than before; `check.py installed` tells you.
+
+`check.py installed` does the same with a copy of the version on this Mac, without a download.
+
+On GitHub, `.github/workflows/android-cli.yml` compares only the version numbers, once a day. It fails when there is a new one.

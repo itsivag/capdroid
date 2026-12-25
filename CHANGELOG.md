@@ -4,6 +4,11 @@
 
 CapDroid.app 1.22, its window still 1.19.
 
+**New**
+
+- `capdroid doctor` shows the version of the Android CLI, and says so when it is newer than the last one CapDroid was tested with.
+- For developers: `bridge/test/cli/check.py` tells whether CapDroid works with the newest Android CLI. See `docs/development.md`.
+
 **Fixed**
 
 - Ending `capdroid home` from outside, with `kill` or by closing its terminal window, left its apps and helpers running. Now everything ends

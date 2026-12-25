@@ -1,0 +1,21 @@
+# Asks Google once a day whether there is an Android CLI that CapDroid was not tested with. If so, this run fails, and GitHub sends an email.
+# It downloads only a version number, no Google software. Trying the new version is for a Mac: bridge/test/cli/check.py
+name: Android CLI
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 bridge/test/cli/check.py

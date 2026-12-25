@@ -1,0 +1,2250 @@
+android.app.Activity attachBaseContext (Landroid/content/Context;)V
+android.app.Activity enterPictureInPictureMode ()V
+android.app.Activity enterPictureInPictureMode (Landroid/app/PictureInPictureParams;)Z
+android.app.Activity finishActivity (I)V
+android.app.Activity finishAffinity ()V
+android.app.Activity finishAndRemoveTask ()V
+android.app.Activity getActivityInfo ()Landroid/content/pm/ActivityInfo;
+android.app.Activity getActivityToken ()Landroid/os/IBinder;
+android.app.Activity getTitle ()Ljava/lang/CharSequence;
+android.app.Activity isTopOfTask ()Z
+android.app.Activity mFinished Z
+android.app.Activity mHandler Landroid/os/Handler;
+android.app.Activity mResultCode I
+android.app.Activity mResumed Z
+android.app.Activity mTitle Ljava/lang/CharSequence;
+android.app.Activity onBackPressed ()V
+android.app.Activity setPictureInPictureParams (Landroid/app/PictureInPictureParams;)V
+android.app.Activity setTaskDescription (Landroid/app/ActivityManager$TaskDescription;)V
+android.app.Activity setVisible (Z)V
+android.app.Activity shouldShowRequestPermissionRationale (Ljava/lang/String;)Z
+android.app.Activity shouldShowRequestPermissionRationale (Ljava/lang/String;I)Z
+android.app.Activity startActivities ([Landroid/content/Intent;)V
+android.app.Activity startActivities ([Landroid/content/Intent;Landroid/os/Bundle;)V
+android.app.Activity startActivity (Landroid/content/Intent;)V
+android.app.Activity startActivity (Landroid/content/Intent;Landroid/os/Bundle;)V
+android.app.Activity startActivityAsUser (Landroid/content/Intent;Landroid/os/Bundle;Landroid/os/UserHandle;)V
+android.app.Activity startActivityAsUser (Landroid/content/Intent;Landroid/os/UserHandle;)V
+android.app.Activity startNextMatchingActivity (Landroid/content/Intent;)Z
+android.app.Activity startNextMatchingActivity (Landroid/content/Intent;Landroid/os/Bundle;)Z
+android.app.ActivityClient
+android.app.ActivityClient INTERFACE_SINGLETON Landroid/app/ActivityClient$ActivityClientControllerSingleton;
+android.app.ActivityClient activityPaused (Landroid/os/IBinder;)V
+android.app.ActivityClient enterPictureInPictureMode (Landroid/os/IBinder;Landroid/app/PictureInPictureParams;)Z
+android.app.ActivityClient finishActivity (Landroid/os/IBinder;ILandroid/content/Intent;I)Z
+android.app.ActivityClient finishActivityAffinity (Landroid/os/IBinder;)Z
+android.app.ActivityClient getInstance ()Landroid/app/ActivityClient;
+android.app.ActivityClient getTaskForActivity (Landroid/os/IBinder;Z)I
+android.app.ActivityClient isTopOfTask (Landroid/os/IBinder;)Z
+android.app.ActivityClient moveActivityTaskToBack (Landroid/os/IBinder;Z)Z
+android.app.ActivityClient onBackPressed (Landroid/os/IBinder;Landroid/app/IRequestFinishCallback;)V
+android.app.ActivityClient sInstance Landroid/util/Singleton;
+android.app.ActivityClient setPictureInPictureParams (Landroid/os/IBinder;Landroid/app/PictureInPictureParams;)V
+android.app.ActivityClient setTaskDescription (Landroid/os/IBinder;Landroid/app/ActivityManager$TaskDescription;)V
+android.app.ActivityClient$ActivityClientControllerSingleton mKnownInstance Landroid/app/IActivityClientController;
+android.app.ActivityManager
+android.app.ActivityManager IActivityManagerSingleton Landroid/util/Singleton;
+android.app.ActivityManager START_ABORTED I
+android.app.ActivityManager getAppTasks ()Ljava/util/List;
+android.app.ActivityManager getMyMemoryState (Landroid/app/ActivityManager$RunningAppProcessInfo;)V
+android.app.ActivityManager getRecentTasks (II)Ljava/util/List;
+android.app.ActivityManager getRunningAppProcesses ()Ljava/util/List;
+android.app.ActivityManager getService ()Landroid/app/IActivityManager;
+android.app.ActivityManager moveTaskToFront (II)V
+android.app.ActivityManager moveTaskToFront (IILandroid/os/Bundle;)V
+android.app.ActivityManager$PendingIntentInfo
+android.app.ActivityManager$PendingIntentInfo getIntentSenderType ()I
+android.app.ActivityManager$PendingIntentInfo isImmutable ()Z
+android.app.ActivityManager$RecentTaskInfo persistentId I
+android.app.ActivityManager$RunningAppProcessInfo flags I
+android.app.ActivityManager$RunningAppProcessInfo processName Ljava/lang/String;
+android.app.ActivityManager$RunningServiceInfo clientPackage Ljava/lang/String;
+android.app.ActivityManager$RunningServiceInfo flags I
+android.app.ActivityOptions getPackageName ()Ljava/lang/String;
+android.app.ActivityOptions$SceneTransitionInfo
+android.app.ActivityOptions$SceneTransitionInfo mResultCode I
+android.app.ActivityTaskManager
+android.app.ActivityTaskManager IActivityTaskManagerSingleton Landroid/util/Singleton;
+android.app.ActivityTaskManager getInstance ()Landroid/app/ActivityTaskManager;
+android.app.ActivityTaskManager getRecentTasks (III)Ljava/util/List;
+android.app.ActivityTaskManager getService ()Landroid/app/IActivityTaskManager;
+android.app.ActivityTaskManager getTasks (I)Ljava/util/List;
+android.app.ActivityTaskManager getTasks (IZ)Ljava/util/List;
+android.app.ActivityTaskManager getTasks (IZZ)Ljava/util/List;
+android.app.ActivityTaskManager getTasks (IZZI)Ljava/util/List;
+android.app.ActivityTaskManager sInstance Landroid/util/Singleton;
+android.app.ActivityThread
+android.app.ActivityThread acquireProvider (Landroid/content/Context;Ljava/lang/String;IZ)Landroid/content/IContentProvider;
+android.app.ActivityThread getActivity (Landroid/os/IBinder;)Landroid/app/Activity;
+android.app.ActivityThread getApplicationThread ()Landroid/app/ActivityThread$ApplicationThread;
+android.app.ActivityThread getPackageInfo (Landroid/content/pm/ApplicationInfo;Landroid/content/res/CompatibilityInfo;I)Landroid/app/LoadedApk;
+android.app.ActivityThread getPackageInfo (Landroid/content/pm/ApplicationInfo;Landroid/content/res/CompatibilityInfo;Ljava/lang/ClassLoader;ZZZ)Landroid/app/LoadedApk;
+android.app.ActivityThread getPackageInfo (Landroid/content/pm/ApplicationInfo;Landroid/content/res/CompatibilityInfo;Ljava/lang/ClassLoader;ZZZZ)Landroid/app/LoadedApk;
+android.app.ActivityThread getPackageInfo (Ljava/lang/String;Landroid/content/res/CompatibilityInfo;I)Landroid/app/LoadedApk;
+android.app.ActivityThread getPackageInfo (Ljava/lang/String;Landroid/content/res/CompatibilityInfo;II)Landroid/app/LoadedApk;
+android.app.ActivityThread getPackageManager ()Landroid/content/pm/IPackageManager;
+android.app.ActivityThread getSystemContext ()Landroid/app/ContextImpl;
+android.app.ActivityThread mActivities Landroid/util/ArrayMap;
+android.app.ActivityThread mBoundApplication Landroid/app/ActivityThread$AppBindData;
+android.app.ActivityThread mConfiguration Landroid/content/res/Configuration;
+android.app.ActivityThread mH Landroid/app/ActivityThread$H;
+android.app.ActivityThread mInitialApplication Landroid/app/Application;
+android.app.ActivityThread mPackages Landroid/util/ArrayMap;
+android.app.ActivityThread mResourcePackages Landroid/util/ArrayMap;
+android.app.ActivityThread mResourcesManager Landroid/app/ResourcesManager;
+android.app.ActivityThread mServices Landroid/util/ArrayMap;
+android.app.ActivityThread main ([Ljava/lang/String;)V
+android.app.ActivityThread sCurrentActivityThread Landroid/app/ActivityThread;
+android.app.ActivityThread sPackageManager Landroid/content/pm/IPackageManager;
+android.app.ActivityThread sPermissionManager Landroid/permission/IPermissionManager;
+android.app.ActivityThread$ActivityClientRecord stopped Z
+android.app.AlarmManager cancel (Landroid/app/AlarmManager$OnAlarmListener;)V
+android.app.AlarmManager cancel (Landroid/app/PendingIntent;)V
+android.app.AlarmManager set (IJJJLandroid/app/AlarmManager$OnAlarmListener;Landroid/os/Handler;Landroid/os/WorkSource;)V
+android.app.AlarmManager set (IJJJLandroid/app/PendingIntent;Landroid/os/WorkSource;)V
+android.app.AlarmManager set (IJJJLjava/lang/String;Landroid/app/AlarmManager$OnAlarmListener;Landroid/os/Handler;Landroid/os/WorkSource;)V
+android.app.AlarmManager set (IJLandroid/app/PendingIntent;)V
+android.app.AlarmManager set (IJLjava/lang/String;Landroid/app/AlarmManager$OnAlarmListener;Landroid/os/Handler;)V
+android.app.AppOpsManager checkPackage (ILjava/lang/String;)V
+android.app.AppOpsManager getService ()Lcom/android/internal/app/IAppOpsService;
+android.app.AppOpsManager opToPermission (I)Ljava/lang/String;
+android.app.AppOpsManager opToPermission (Ljava/lang/String;)Ljava/lang/String;
+android.app.AppOpsManager permissionToOpCode (Ljava/lang/String;)I
+android.app.AppOpsManager sLock Ljava/lang/Object;
+android.app.AppOpsManager sService Lcom/android/internal/app/IAppOpsService;
+android.app.ClientTransactionHandler getActivity (Landroid/os/IBinder;)Landroid/app/Activity;
+android.app.ClientTransactionHandler scheduleTransaction (Landroid/app/servertransaction/ClientTransaction;)V
+android.app.ContentProviderHolder
+android.app.ContentProviderHolder info Landroid/content/pm/ProviderInfo;
+android.app.ContentProviderHolder noReleaseNeeded Z
+android.app.ContentProviderHolder provider Landroid/content/IContentProvider;
+android.app.Dialog cancel ()V
+android.app.Dialog mHandler Landroid/os/Handler;
+android.app.IActivityClientController
+android.app.IActivityClientController activityPaused (Landroid/os/IBinder;)V
+android.app.IActivityClientController enterPictureInPictureMode (Landroid/os/IBinder;Landroid/app/PictureInPictureParams;)Z
+android.app.IActivityClientController finishActivity (Landroid/os/IBinder;ILandroid/content/Intent;I)Z
+android.app.IActivityClientController finishActivityAffinity (Landroid/os/IBinder;)Z
+android.app.IActivityClientController getTaskForActivity (Landroid/os/IBinder;Z)I
+android.app.IActivityClientController isTopOfTask (Landroid/os/IBinder;)Z
+android.app.IActivityClientController moveActivityTaskToBack (Landroid/os/IBinder;Z)Z
+android.app.IActivityClientController onBackPressed (Landroid/os/IBinder;Landroid/app/IRequestFinishCallback;)V
+android.app.IActivityClientController setPictureInPictureParams (Landroid/os/IBinder;Landroid/app/PictureInPictureParams;)V
+android.app.IActivityClientController setTaskDescription (Landroid/os/IBinder;Landroid/app/ActivityManager$TaskDescription;)V
+android.app.IActivityClientController setTaskDescriptionOneWay (Landroid/os/IBinder;Landroid/app/ActivityManager$TaskDescription;)V
+android.app.IActivityClientController$Stub
+android.app.IActivityClientController$Stub asBinder ()Landroid/os/IBinder;
+android.app.IActivityClientController$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IActivityClientController;
+android.app.IActivityManager
+android.app.IActivityManager bindService (Landroid/app/IApplicationThread;Landroid/os/IBinder;Landroid/content/Intent;Ljava/lang/String;Landroid/app/IServiceConnection;JLjava/lang/String;I)I
+android.app.IActivityManager bindServiceInstance (Landroid/app/IApplicationThread;Landroid/os/IBinder;Landroid/content/Intent;Ljava/lang/String;Landroid/app/IServiceConnection;JLjava/lang/String;Ljava/lang/String;I)I
+android.app.IActivityManager broadcastIntent (Landroid/app/IApplicationThread;Landroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;ILjava/lang/String;Landroid/os/Bundle;[Ljava/lang/String;ILandroid/os/Bundle;ZZI)I
+android.app.IActivityManager broadcastIntentWithFeature (Landroid/app/IApplicationThread;Ljava/lang/String;Landroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;ILjava/lang/String;Landroid/os/Bundle;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;ILandroid/os/Bundle;ZZI)I
+android.app.IActivityManager checkContentUriPermissionFull (Landroid/net/Uri;IIII)I
+android.app.IActivityManager checkPermission (Ljava/lang/String;II)I
+android.app.IActivityManager checkPermissionForDevice (Ljava/lang/String;III)I
+android.app.IActivityManager checkUriPermission (Landroid/net/Uri;IIIILandroid/os/IBinder;)I
+android.app.IActivityManager checkUriPermissions (Ljava/util/List;IIIILandroid/os/IBinder;)[I
+android.app.IActivityManager finishActivity (Landroid/os/IBinder;ILandroid/content/Intent;I)Z
+android.app.IActivityManager finishAttachApplication (JJ)V
+android.app.IActivityManager getContentProvider (Landroid/app/IApplicationThread;Ljava/lang/String;Ljava/lang/String;IZ)Landroid/app/ContentProviderHolder;
+android.app.IActivityManager getInfoForIntentSender (Landroid/content/IIntentSender;)Landroid/app/ActivityManager$PendingIntentInfo;
+android.app.IActivityManager getIntentSender (ILjava/lang/String;Landroid/os/IBinder;Ljava/lang/String;I[Landroid/content/Intent;[Ljava/lang/String;ILandroid/os/Bundle;I)Landroid/content/IIntentSender;
+android.app.IActivityManager getMyMemoryState (Landroid/app/ActivityManager$RunningAppProcessInfo;)V
+android.app.IActivityManager getRecentTasks (III)Landroid/content/pm/ParceledListSlice;
+android.app.IActivityManager getRunningAppProcesses ()Ljava/util/List;
+android.app.IActivityManager getServices (II)Ljava/util/List;
+android.app.IActivityManager getTaskForActivity (Landroid/os/IBinder;Z)I
+android.app.IActivityManager getTasks (I)Ljava/util/List;
+android.app.IActivityManager grantUriPermission (Landroid/app/IApplicationThread;Ljava/lang/String;Landroid/net/Uri;II)V
+android.app.IActivityManager isTopOfTask (Landroid/os/IBinder;)Z
+android.app.IActivityManager moveActivityTaskToBack (Landroid/os/IBinder;Z)Z
+android.app.IActivityManager moveTaskToFront (Landroid/app/IApplicationThread;Ljava/lang/String;IILandroid/os/Bundle;)V
+android.app.IActivityManager revokeUriPermission (Landroid/app/IApplicationThread;Ljava/lang/String;Landroid/net/Uri;II)V
+android.app.IActivityManager sendIntentSender (Landroid/app/IApplicationThread;Landroid/content/IIntentSender;Landroid/os/IBinder;ILandroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;Ljava/lang/String;Landroid/os/Bundle;)I
+android.app.IActivityManager startActivity (Landroid/app/IApplicationThread;Ljava/lang/String;Landroid/content/Intent;Ljava/lang/String;Landroid/os/IBinder;Ljava/lang/String;IILandroid/app/ProfilerInfo;Landroid/os/Bundle;)I
+android.app.IActivityManager startActivityAsUser (Landroid/app/IApplicationThread;Ljava/lang/String;Landroid/content/Intent;Ljava/lang/String;Landroid/os/IBinder;Ljava/lang/String;IILandroid/app/ProfilerInfo;Landroid/os/Bundle;I)I
+android.app.IActivityManager startService (Landroid/app/IApplicationThread;Landroid/content/Intent;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;I)Landroid/content/ComponentName;
+android.app.IActivityManager stopService (Landroid/app/IApplicationThread;Landroid/content/Intent;Ljava/lang/String;I)I
+android.app.IActivityManager unbindService (Landroid/app/IServiceConnection;)Z
+android.app.IActivityManager$Stub
+android.app.IActivityManager$Stub asBinder ()Landroid/os/IBinder;
+android.app.IActivityManager$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IActivityManager;
+android.app.IActivityTaskManager
+android.app.IActivityTaskManager getAppTasks (Ljava/lang/String;)Ljava/util/List;
+android.app.IActivityTaskManager getRecentTasks (III)Landroid/content/pm/ParceledListSlice;
+android.app.IActivityTaskManager getTasks (IZZI)Ljava/util/List;
+android.app.IActivityTaskManager moveTaskToFront (Landroid/app/IApplicationThread;Ljava/lang/String;IILandroid/os/Bundle;)V
+android.app.IActivityTaskManager startActivities (Landroid/app/IApplicationThread;Ljava/lang/String;Ljava/lang/String;[Landroid/content/Intent;[Ljava/lang/String;Landroid/os/IBinder;Landroid/os/Bundle;I)I
+android.app.IActivityTaskManager startActivity (Landroid/app/IApplicationThread;Ljava/lang/String;Ljava/lang/String;Landroid/content/Intent;Ljava/lang/String;Landroid/os/IBinder;Ljava/lang/String;IILandroid/app/ProfilerInfo;Landroid/os/Bundle;)I
+android.app.IActivityTaskManager startActivityAsUser (Landroid/app/IApplicationThread;Ljava/lang/String;Ljava/lang/String;Landroid/content/Intent;Ljava/lang/String;Landroid/os/IBinder;Ljava/lang/String;IILandroid/app/ProfilerInfo;Landroid/os/Bundle;I)I
+android.app.IActivityTaskManager startActivityIntentSender (Landroid/app/IApplicationThread;Landroid/content/IIntentSender;Landroid/os/IBinder;Landroid/content/Intent;Ljava/lang/String;Landroid/os/IBinder;Ljava/lang/String;IIILandroid/os/Bundle;)I
+android.app.IActivityTaskManager startNextMatchingActivity (Landroid/os/IBinder;Landroid/content/Intent;Landroid/os/Bundle;)Z
+android.app.IActivityTaskManager$Stub
+android.app.IActivityTaskManager$Stub asBinder ()Landroid/os/IBinder;
+android.app.IActivityTaskManager$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IActivityTaskManager;
+android.app.IAlarmListener
+android.app.IAlarmListener$Stub
+android.app.IAlarmListener$Stub asBinder ()Landroid/os/IBinder;
+android.app.IAlarmListener$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IAlarmListener;
+android.app.IAlarmManager
+android.app.IAlarmManager canScheduleExactAlarms (Ljava/lang/String;)Z
+android.app.IAlarmManager remove (Landroid/app/PendingIntent;Landroid/app/IAlarmListener;)V
+android.app.IAlarmManager set (Ljava/lang/String;IJJJILandroid/app/PendingIntent;Landroid/app/IAlarmListener;Ljava/lang/String;Landroid/os/WorkSource;Landroid/app/AlarmManager$AlarmClockInfo;)V
+android.app.IAlarmManager$Stub
+android.app.IAlarmManager$Stub asBinder ()Landroid/os/IBinder;
+android.app.IAlarmManager$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IAlarmManager;
+android.app.IAppTask
+android.app.IAppTask finishAndRemoveTask ()V
+android.app.IAppTask getTaskInfo ()Landroid/app/ActivityManager$RecentTaskInfo;
+android.app.IAppTask moveToFront (Landroid/app/IApplicationThread;Ljava/lang/String;)V
+android.app.IAppTask setExcludeFromRecents (Z)V
+android.app.IAppTask startActivity (Landroid/os/IBinder;Ljava/lang/String;Ljava/lang/String;Landroid/content/Intent;Ljava/lang/String;Landroid/os/Bundle;)I
+android.app.IAppTask$Stub
+android.app.IAppTask$Stub asBinder ()Landroid/os/IBinder;
+android.app.IAppTask$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IAppTask;
+android.app.IApplicationThread
+android.app.IApplicationThread scheduleRegisteredReceiver (Landroid/content/IIntentReceiver;Landroid/content/Intent;ILjava/lang/String;Landroid/os/Bundle;ZZZIIILjava/lang/String;)V
+android.app.IApplicationThread scheduleTransaction (Landroid/app/servertransaction/ClientTransaction;)V
+android.app.IApplicationThread scheduleTrimMemory (I)V
+android.app.IApplicationThread$Stub
+android.app.IApplicationThread$Stub asBinder ()Landroid/os/IBinder;
+android.app.IApplicationThread$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IApplicationThread;
+android.app.ILocaleManager
+android.app.ILocaleManager setApplicationLocales (Ljava/lang/String;ILandroid/os/LocaleList;Z)V
+android.app.ILocaleManager$Stub
+android.app.ILocaleManager$Stub asBinder ()Landroid/os/IBinder;
+android.app.ILocaleManager$Stub asInterface (Landroid/os/IBinder;)Landroid/app/ILocaleManager;
+android.app.INotificationManager
+android.app.INotificationManager cancelAllNotifications (Ljava/lang/String;I)V
+android.app.INotificationManager cancelNotificationWithTag (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)V
+android.app.INotificationManager$Stub
+android.app.INotificationManager$Stub asBinder ()Landroid/os/IBinder;
+android.app.INotificationManager$Stub asInterface (Landroid/os/IBinder;)Landroid/app/INotificationManager;
+android.app.IServiceConnection
+android.app.IServiceConnection connected (Landroid/content/ComponentName;Landroid/os/IBinder;Landroid/app/IBinderSession;Z)V
+android.app.IServiceConnection$Stub
+android.app.IServiceConnection$Stub asBinder ()Landroid/os/IBinder;
+android.app.IServiceConnection$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IServiceConnection;
+android.app.IUriGrantsManager
+android.app.IUriGrantsManager getUriPermissions (Ljava/lang/String;ZZ)Landroid/content/pm/ParceledListSlice;
+android.app.IUriGrantsManager releasePersistableUriPermission (Landroid/net/Uri;ILjava/lang/String;I)V
+android.app.IUriGrantsManager takePersistableUriPermission (Landroid/net/Uri;ILjava/lang/String;I)V
+android.app.IUriGrantsManager$Stub
+android.app.IUriGrantsManager$Stub asBinder ()Landroid/os/IBinder;
+android.app.IUriGrantsManager$Stub asInterface (Landroid/os/IBinder;)Landroid/app/IUriGrantsManager;
+android.app.Notification clone ()Landroid/app/Notification;
+android.app.Notification clone ()Ljava/lang/Object;
+android.app.Notification flags I
+android.app.NotificationChannel getId ()Ljava/lang/String;
+android.app.NotificationManager cancel (I)V
+android.app.NotificationManager cancel (Ljava/lang/String;I)V
+android.app.NotificationManager from (Landroid/content/Context;)Landroid/app/NotificationManager;
+android.app.NotificationManager getService ()Landroid/app/INotificationManager;
+android.app.NotificationManager sService Landroid/app/INotificationManager;
+android.app.NotificationRule$Filter getShortcutIds ()Ljava/util/List;
+android.app.PendingIntent cancel ()V
+android.app.PendingIntent getActivity (Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
+android.app.PendingIntent getActivity (Landroid/content/Context;ILandroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/PendingIntent;
+android.app.PendingIntent getIntentSender ()Landroid/content/IntentSender;
+android.app.PendingIntent getService (Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
+android.app.PendingIntent getTarget ()Landroid/content/IIntentSender;
+android.app.PendingIntent isImmutable ()Z
+android.app.PendingIntent send ()V
+android.app.PendingIntent send (I)V
+android.app.PendingIntent send (ILandroid/app/PendingIntent$OnFinished;Landroid/os/Handler;)V
+android.app.PendingIntent send (Landroid/content/Context;ILandroid/content/Intent;)V
+android.app.PendingIntent send (Landroid/content/Context;ILandroid/content/Intent;Landroid/app/PendingIntent$OnFinished;Landroid/os/Handler;)V
+android.app.PendingIntent send (Landroid/content/Context;ILandroid/content/Intent;Landroid/app/PendingIntent$OnFinished;Landroid/os/Handler;Ljava/lang/String;)V
+android.app.PendingIntent send (Landroid/content/Context;ILandroid/content/Intent;Landroid/app/PendingIntent$OnFinished;Landroid/os/Handler;Ljava/lang/String;Landroid/os/Bundle;)V
+android.app.PendingIntent send (Landroid/os/Bundle;)V
+android.app.PendingIntent setOnMarshaledListener (Landroid/app/PendingIntent$OnMarshaledListener;)V
+android.app.PendingIntent$OnMarshaledListener
+android.app.PendingIntent$OnMarshaledListener onMarshaled (Landroid/app/PendingIntent;Landroid/os/Parcel;I)V
+android.app.Person getIcon ()Landroid/graphics/drawable/Icon;
+android.app.PictureInPictureParams copyOnlySet (Landroid/app/PictureInPictureParams;)V
+android.app.PictureInPictureUiState$Builder
+android.app.PictureInPictureUiState$Builder build ()Landroid/app/PictureInPictureUiState;
+android.app.PictureInPictureUiState$Builder setTransitioningToPip (Z)Landroid/app/PictureInPictureUiState$Builder;
+android.app.RemoteAction clone ()Landroid/app/RemoteAction;
+android.app.RemoteAction clone ()Ljava/lang/Object;
+android.app.RemoteAction getIcon ()Landroid/graphics/drawable/Icon;
+android.app.RemoteAction setEnabled (Z)V
+android.app.ResultInfo
+android.app.ResultInfo equals (Ljava/lang/Object;)Z
+android.app.ResultInfo hashCode ()I
+android.app.ResultInfo mData Landroid/content/Intent;
+android.app.ResultInfo mResultCode I
+android.app.Service attachBaseContext (Landroid/content/Context;)V
+android.app.Service mThread Landroid/app/ActivityThread;
+android.app.TaskInfo
+android.app.TaskInfo baseActivity Landroid/content/ComponentName;
+android.app.TaskInfo baseIntent Landroid/content/Intent;
+android.app.TaskInfo displayId I
+android.app.TaskInfo isFocused Z
+android.app.TaskInfo isRunning Z
+android.app.TaskInfo isVisible ()Z
+android.app.TaskInfo isVisible Z
+android.app.TaskInfo lastActiveTime J
+android.app.TaskInfo numActivities I
+android.app.TaskInfo origActivity Landroid/content/ComponentName;
+android.app.TaskInfo realActivity Landroid/content/ComponentName;
+android.app.TaskInfo requestedVisibleTypes I
+android.app.TaskInfo taskDescription Landroid/app/ActivityManager$TaskDescription;
+android.app.TaskInfo taskId I
+android.app.TaskInfo token Landroid/window/WindowContainerToken;
+android.app.TaskInfo topActivity Landroid/content/ComponentName;
+android.app.TaskInfo topActivityInfo Landroid/content/pm/ActivityInfo;
+android.app.job.IJobScheduler
+android.app.job.IJobScheduler cancel (Ljava/lang/String;I)V
+android.app.job.IJobScheduler enqueue (Ljava/lang/String;Landroid/app/job/JobInfo;Landroid/app/job/JobWorkItem;)I
+android.app.job.IJobScheduler schedule (Ljava/lang/String;Landroid/app/job/JobInfo;)I
+android.app.job.IJobScheduler$Stub
+android.app.job.IJobScheduler$Stub asBinder ()Landroid/os/IBinder;
+android.app.job.IJobScheduler$Stub asInterface (Landroid/os/IBinder;)Landroid/app/job/IJobScheduler;
+android.app.job.JobInfo flags I
+android.app.job.JobInfo getFlags ()I
+android.app.job.JobInfo getId ()I
+android.app.job.JobInfo getService ()Landroid/content/ComponentName;
+android.app.servertransaction.ActivityConfigurationChangeItem
+android.app.servertransaction.ActivityConfigurationChangeItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.ActivityConfigurationChangeItem hashCode ()I
+android.app.servertransaction.ActivityConfigurationChangeItem mConfiguration Landroid/content/res/Configuration;
+android.app.servertransaction.ActivityRelaunchItem
+android.app.servertransaction.ActivityRelaunchItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.ActivityRelaunchItem hashCode ()I
+android.app.servertransaction.ActivityTransactionItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.ActivityTransactionItem getActivityToken ()Landroid/os/IBinder;
+android.app.servertransaction.ActivityTransactionItem hashCode ()I
+android.app.servertransaction.ClientTransaction getTransactionItems ()Ljava/util/List;
+android.app.servertransaction.ClientTransactionItem
+android.app.servertransaction.ClientTransactionItem getActivityToken ()Landroid/os/IBinder;
+android.app.servertransaction.ConfigurationChangeItem
+android.app.servertransaction.ConfigurationChangeItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.ConfigurationChangeItem hashCode ()I
+android.app.servertransaction.ConfigurationChangeItem mConfiguration Landroid/content/res/Configuration;
+android.app.servertransaction.LaunchActivityItem
+android.app.servertransaction.LaunchActivityItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.LaunchActivityItem getActivityToken ()Landroid/os/IBinder;
+android.app.servertransaction.LaunchActivityItem hashCode ()I
+android.app.servertransaction.PauseActivityItem
+android.app.servertransaction.PauseActivityItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.PauseActivityItem hashCode ()I
+android.app.servertransaction.PauseActivityItem mFinished Z
+android.app.servertransaction.PauseActivityItem mUserLeaving Z
+android.app.servertransaction.PipStateTransactionItem
+android.app.servertransaction.PipStateTransactionItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.PipStateTransactionItem hashCode ()I
+android.app.servertransaction.ResumeActivityItem
+android.app.servertransaction.ResumeActivityItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.ResumeActivityItem hashCode ()I
+android.app.servertransaction.StartActivityItem
+android.app.servertransaction.StartActivityItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.StartActivityItem hashCode ()I
+android.app.servertransaction.StopActivityItem
+android.app.servertransaction.WindowStateResizeItem
+android.app.servertransaction.WindowStateResizeItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.WindowStateResizeItem hashCode ()I
+android.app.servertransaction.WindowStateTransactionItem equals (Ljava/lang/Object;)Z
+android.app.servertransaction.WindowStateTransactionItem hashCode ()I
+android.app.trust.ITrustManager
+android.app.trust.ITrustManager isDeviceSecure (II)Z
+android.app.trust.ITrustManager$Stub
+android.app.trust.ITrustManager$Stub asBinder ()Landroid/os/IBinder;
+android.app.trust.ITrustManager$Stub asInterface (Landroid/os/IBinder;)Landroid/app/trust/ITrustManager;
+android.appwidget.AppWidgetHost$Callbacks providersChanged ()V
+android.appwidget.AppWidgetManager getInstance (Landroid/content/Context;)Landroid/appwidget/AppWidgetManager;
+android.appwidget.AppWidgetManager updateAppWidget (ILandroid/widget/RemoteViews;)V
+android.appwidget.AppWidgetManager updateAppWidget (Landroid/content/ComponentName;Landroid/widget/RemoteViews;)V
+android.appwidget.AppWidgetManager updateAppWidget ([ILandroid/widget/RemoteViews;)V
+android.appwidget.AppWidgetProviderInfo clone ()Landroid/appwidget/AppWidgetProviderInfo;
+android.appwidget.AppWidgetProviderInfo clone ()Ljava/lang/Object;
+android.appwidget.AppWidgetProviderInfo configure Landroid/content/ComponentName;
+android.appwidget.AppWidgetProviderInfo providerInfo Landroid/content/pm/ActivityInfo;
+android.appwidget.AppWidgetProviderInfo updateDimensions (Landroid/util/DisplayMetrics;)V
+android.appwidget.PendingHostUpdate
+android.appwidget.PendingHostUpdate appWidgetRemoved (I)Landroid/appwidget/PendingHostUpdate;
+android.appwidget.PendingHostUpdate providerChanged (ILandroid/appwidget/AppWidgetProviderInfo;)Landroid/appwidget/PendingHostUpdate;
+android.appwidget.PendingHostUpdate type I
+android.appwidget.PendingHostUpdate updateAppWidget (ILandroid/widget/RemoteViews;)Landroid/appwidget/PendingHostUpdate;
+android.appwidget.PendingHostUpdate viewDataChanged (II)Landroid/appwidget/PendingHostUpdate;
+android.content.ClipData getIcon ()Landroid/graphics/Bitmap;
+android.content.ClipboardManager mHandler Landroid/os/Handler;
+android.content.ComponentName clone ()Landroid/content/ComponentName;
+android.content.ComponentName clone ()Ljava/lang/Object;
+android.content.ComponentName getPackageName ()Ljava/lang/String;
+android.content.ContentProvider coerceToLocalContentProvider (Landroid/content/IContentProvider;)Landroid/content/ContentProvider;
+android.content.ContentProvider getIContentProvider ()Landroid/content/IContentProvider;
+android.content.ContentProvider getType (Landroid/net/Uri;)Ljava/lang/String;
+android.content.ContentProvider getUriWithoutUserId (Landroid/net/Uri;)Landroid/net/Uri;
+android.content.ContentProvider query (Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/CancellationSignal;)Landroid/database/Cursor;
+android.content.ContentProvider query (Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+android.content.ContentProvider query (Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/database/Cursor;
+android.content.ContentProviderNative
+android.content.ContentProviderNative asBinder ()Landroid/os/IBinder;
+android.content.ContentProviderNative asInterface (Landroid/os/IBinder;)Landroid/content/IContentProvider;
+android.content.ContentResolver acquireProvider (Landroid/content/Context;Ljava/lang/String;)Landroid/content/IContentProvider;
+android.content.ContentResolver acquireProvider (Landroid/net/Uri;)Landroid/content/IContentProvider;
+android.content.ContentResolver acquireProvider (Ljava/lang/String;)Landroid/content/IContentProvider;
+android.content.ContentResolver getPackageName ()Ljava/lang/String;
+android.content.ContentResolver getTargetSdkVersion ()I
+android.content.ContentResolver getType (Landroid/net/Uri;)Ljava/lang/String;
+android.content.ContentResolver query (Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/CancellationSignal;)Landroid/database/Cursor;
+android.content.ContentResolver query (Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+android.content.ContentResolver query (Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/database/Cursor;
+android.content.ContentResolver sContentService Landroid/content/IContentService;
+android.content.ContentValues get (Ljava/lang/String;)Ljava/lang/Object;
+android.content.Context bindService (Landroid/content/Intent;ILjava/util/concurrent/Executor;Landroid/content/ServiceConnection;)Z
+android.content.Context bindService (Landroid/content/Intent;Landroid/content/Context$BindServiceFlags;Ljava/util/concurrent/Executor;Landroid/content/ServiceConnection;)Z
+android.content.Context bindService (Landroid/content/Intent;Landroid/content/ServiceConnection;I)Z
+android.content.Context bindService (Landroid/content/Intent;Landroid/content/ServiceConnection;Landroid/content/Context$BindServiceFlags;)Z
+android.content.Context checkContentUriPermissionFull (Landroid/net/Uri;III)I
+android.content.Context checkPermission (Ljava/lang/String;II)I
+android.content.Context checkPermission (Ljava/lang/String;IILandroid/os/IBinder;)I
+android.content.Context checkUriPermission (Landroid/net/Uri;III)I
+android.content.Context checkUriPermission (Landroid/net/Uri;IIILandroid/os/IBinder;)I
+android.content.Context checkUriPermission (Landroid/net/Uri;Ljava/lang/String;Ljava/lang/String;III)I
+android.content.Context checkUriPermissions (Ljava/util/List;III)[I
+android.content.Context getActivityToken ()Landroid/os/IBinder;
+android.content.Context getApplicationInfo ()Landroid/content/pm/ApplicationInfo;
+android.content.Context getPackageManager ()Landroid/content/pm/PackageManager;
+android.content.Context getPackageName ()Ljava/lang/String;
+android.content.Context getPermissionRequestState (Ljava/lang/String;)I
+android.content.Context getText (I)Ljava/lang/CharSequence;
+android.content.Context grantUriPermission (Ljava/lang/String;Landroid/net/Uri;I)V
+android.content.Context revokeUriPermission (Landroid/net/Uri;I)V
+android.content.Context revokeUriPermission (Ljava/lang/String;Landroid/net/Uri;I)V
+android.content.Context shouldShowRequestPermissionRationale (Ljava/lang/String;)Z
+android.content.Context startActivities ([Landroid/content/Intent;)V
+android.content.Context startActivities ([Landroid/content/Intent;Landroid/os/Bundle;)V
+android.content.Context startActivity (Landroid/content/Intent;)V
+android.content.Context startActivity (Landroid/content/Intent;Landroid/os/Bundle;)V
+android.content.Context startActivityAsUser (Landroid/content/Intent;Landroid/os/Bundle;Landroid/os/UserHandle;)V
+android.content.Context startActivityAsUser (Landroid/content/Intent;Landroid/os/UserHandle;)V
+android.content.Context startService (Landroid/content/Intent;)Landroid/content/ComponentName;
+android.content.Context stopService (Landroid/content/Intent;)Z
+android.content.Context unbindService (Landroid/content/ServiceConnection;)V
+android.content.ContextWrapper attachBaseContext (Landroid/content/Context;)V
+android.content.ContextWrapper bindService (Landroid/content/Intent;ILjava/util/concurrent/Executor;Landroid/content/ServiceConnection;)Z
+android.content.ContextWrapper bindService (Landroid/content/Intent;Landroid/content/Context$BindServiceFlags;Ljava/util/concurrent/Executor;Landroid/content/ServiceConnection;)Z
+android.content.ContextWrapper bindService (Landroid/content/Intent;Landroid/content/ServiceConnection;I)Z
+android.content.ContextWrapper bindService (Landroid/content/Intent;Landroid/content/ServiceConnection;Landroid/content/Context$BindServiceFlags;)Z
+android.content.ContextWrapper checkContentUriPermissionFull (Landroid/net/Uri;III)I
+android.content.ContextWrapper checkPermission (Ljava/lang/String;II)I
+android.content.ContextWrapper checkPermission (Ljava/lang/String;IILandroid/os/IBinder;)I
+android.content.ContextWrapper checkUriPermission (Landroid/net/Uri;III)I
+android.content.ContextWrapper checkUriPermission (Landroid/net/Uri;IIILandroid/os/IBinder;)I
+android.content.ContextWrapper checkUriPermission (Landroid/net/Uri;Ljava/lang/String;Ljava/lang/String;III)I
+android.content.ContextWrapper checkUriPermissions (Ljava/util/List;III)[I
+android.content.ContextWrapper getActivityToken ()Landroid/os/IBinder;
+android.content.ContextWrapper getApplicationInfo ()Landroid/content/pm/ApplicationInfo;
+android.content.ContextWrapper getPackageManager ()Landroid/content/pm/PackageManager;
+android.content.ContextWrapper getPackageName ()Ljava/lang/String;
+android.content.ContextWrapper getPermissionRequestState (Ljava/lang/String;)I
+android.content.ContextWrapper grantUriPermission (Ljava/lang/String;Landroid/net/Uri;I)V
+android.content.ContextWrapper mLock Ljava/lang/Object;
+android.content.ContextWrapper revokeUriPermission (Landroid/net/Uri;I)V
+android.content.ContextWrapper revokeUriPermission (Ljava/lang/String;Landroid/net/Uri;I)V
+android.content.ContextWrapper shouldShowRequestPermissionRationale (Ljava/lang/String;)Z
+android.content.ContextWrapper startActivities ([Landroid/content/Intent;)V
+android.content.ContextWrapper startActivities ([Landroid/content/Intent;Landroid/os/Bundle;)V
+android.content.ContextWrapper startActivity (Landroid/content/Intent;)V
+android.content.ContextWrapper startActivity (Landroid/content/Intent;Landroid/os/Bundle;)V
+android.content.ContextWrapper startActivityAsUser (Landroid/content/Intent;Landroid/os/Bundle;Landroid/os/UserHandle;)V
+android.content.ContextWrapper startActivityAsUser (Landroid/content/Intent;Landroid/os/UserHandle;)V
+android.content.ContextWrapper startService (Landroid/content/Intent;)Landroid/content/ComponentName;
+android.content.ContextWrapper stopService (Landroid/content/Intent;)Z
+android.content.ContextWrapper unbindService (Landroid/content/ServiceConnection;)V
+android.content.IContentProvider
+android.content.IContentProvider bulkInsert (Landroid/content/AttributionSource;Landroid/net/Uri;[Landroid/content/ContentValues;)I
+android.content.IContentProvider bulkInsert (Ljava/lang/String;Landroid/net/Uri;[Landroid/content/ContentValues;)I
+android.content.IContentProvider call (Landroid/content/AttributionSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/os/Bundle;)Landroid/os/Bundle;
+android.content.IContentProvider call (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/os/Bundle;)Landroid/os/Bundle;
+android.content.IContentProvider canonicalizeAsync (Landroid/content/AttributionSource;Landroid/net/Uri;Landroid/os/RemoteCallback;)V
+android.content.IContentProvider checkUriPermission (Landroid/content/AttributionSource;Landroid/net/Uri;II)I
+android.content.IContentProvider createCancellationSignal ()Landroid/os/ICancellationSignal;
+android.content.IContentProvider delete (Landroid/content/AttributionSource;Landroid/net/Uri;Landroid/os/Bundle;)I
+android.content.IContentProvider delete (Ljava/lang/String;Landroid/net/Uri;Ljava/lang/String;[Ljava/lang/String;)I
+android.content.IContentProvider getType (Landroid/content/AttributionSource;Landroid/net/Uri;)Ljava/lang/String;
+android.content.IContentProvider getType (Landroid/net/Uri;)Ljava/lang/String;
+android.content.IContentProvider getTypeAsync (Landroid/content/AttributionSource;Landroid/net/Uri;Landroid/os/RemoteCallback;)V
+android.content.IContentProvider getTypeAsync (Landroid/net/Uri;Landroid/os/RemoteCallback;)V
+android.content.IContentProvider insert (Landroid/content/AttributionSource;Landroid/net/Uri;Landroid/content/ContentValues;Landroid/os/Bundle;)Landroid/net/Uri;
+android.content.IContentProvider insert (Ljava/lang/String;Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;
+android.content.IContentProvider openAssetFile (Landroid/content/AttributionSource;Landroid/net/Uri;Ljava/lang/String;Landroid/os/ICancellationSignal;)Landroid/content/res/AssetFileDescriptor;
+android.content.IContentProvider openFile (Landroid/content/AttributionSource;Landroid/net/Uri;Ljava/lang/String;Landroid/os/ICancellationSignal;)Landroid/os/ParcelFileDescriptor;
+android.content.IContentProvider query (Landroid/content/AttributionSource;Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/ICancellationSignal;)Landroid/database/Cursor;
+android.content.IContentProvider uncanonicalizeAsync (Landroid/content/AttributionSource;Landroid/net/Uri;Landroid/os/RemoteCallback;)V
+android.content.IContentProvider update (Landroid/content/AttributionSource;Landroid/net/Uri;Landroid/content/ContentValues;Landroid/os/Bundle;)I
+android.content.IContentProvider update (Ljava/lang/String;Landroid/net/Uri;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I
+android.content.IContentService
+android.content.IContentService cancelRequest (Landroid/content/SyncRequest;)V
+android.content.IContentService notifyChange ([Landroid/net/Uri;Landroid/database/IContentObserver;ZIIILjava/lang/String;)V
+android.content.IContentService registerContentObserver (Landroid/net/Uri;ZLandroid/database/IContentObserver;II)V
+android.content.IContentService$Stub
+android.content.IContentService$Stub asBinder ()Landroid/os/IBinder;
+android.content.IContentService$Stub asInterface (Landroid/os/IBinder;)Landroid/content/IContentService;
+android.content.IIntentReceiver
+android.content.IIntentReceiver performReceive (Landroid/content/Intent;ILjava/lang/String;Landroid/os/Bundle;ZZI)V
+android.content.IIntentReceiver$Stub
+android.content.IIntentReceiver$Stub asBinder ()Landroid/os/IBinder;
+android.content.IIntentReceiver$Stub asInterface (Landroid/os/IBinder;)Landroid/content/IIntentReceiver;
+android.content.IIntentSender
+android.content.IIntentSender send (ILandroid/content/Intent;Ljava/lang/String;Landroid/os/IBinder;Landroid/content/IIntentReceiver;Ljava/lang/String;Landroid/os/Bundle;)V
+android.content.IIntentSender$Stub
+android.content.IIntentSender$Stub asBinder ()Landroid/os/IBinder;
+android.content.IIntentSender$Stub asInterface (Landroid/os/IBinder;)Landroid/content/IIntentSender;
+android.content.Intent addFlags (I)Landroid/content/Intent;
+android.content.Intent clone ()Ljava/lang/Object;
+android.content.Intent getFlags ()I
+android.content.Intent getPackage ()Ljava/lang/String;
+android.content.Intent getType ()Ljava/lang/String;
+android.content.Intent mData Landroid/net/Uri;
+android.content.Intent migrateExtraStreamToClipData ()Z
+android.content.Intent migrateExtraStreamToClipData (Landroid/content/Context;)Z
+android.content.Intent resolveActivity (Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+android.content.Intent setFlags (I)Landroid/content/Intent;
+android.content.IntentFilter handleAllWebDataURI ()Z
+android.content.IntentSender getTarget ()Landroid/content/IIntentSender;
+android.content.IntentSender isImmutable ()Z
+android.content.LocusId getId ()Ljava/lang/String;
+android.content.pm.ActivityInfo flags I
+android.content.pm.ApplicationInfo flags I
+android.content.pm.ApplicationInfo processName Ljava/lang/String;
+android.content.pm.BaseParceledListSlice getList ()Ljava/util/List;
+android.content.pm.ComponentInfo applicationInfo Landroid/content/pm/ApplicationInfo;
+android.content.pm.ComponentInfo exported Z
+android.content.pm.ComponentInfo processName Ljava/lang/String;
+android.content.pm.FeatureInfo flags I
+android.content.pm.FeatureInfo name Ljava/lang/String;
+android.content.pm.ILauncherApps
+android.content.pm.ILauncherApps addOnAppsChangedListener (Ljava/lang/String;Landroid/content/pm/IOnAppsChangedListener;)V
+android.content.pm.ILauncherApps getAllSessions (Ljava/lang/String;)Landroid/content/pm/ParceledListSlice;
+android.content.pm.ILauncherApps getApplicationInfo (Ljava/lang/String;Ljava/lang/String;ILandroid/os/UserHandle;)Landroid/content/pm/ApplicationInfo;
+android.content.pm.ILauncherApps getLauncherActivities (Ljava/lang/String;Ljava/lang/String;Landroid/os/UserHandle;)Landroid/content/pm/ParceledListSlice;
+android.content.pm.ILauncherApps getShortcutIconFd (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Landroid/os/ParcelFileDescriptor;
+android.content.pm.ILauncherApps getShortcutIconResId (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)I
+android.content.pm.ILauncherApps getShortcuts (Ljava/lang/String;Landroid/content/pm/ShortcutQueryWrapper;Landroid/os/UserHandle;)Landroid/content/pm/ParceledListSlice;
+android.content.pm.ILauncherApps getUserProfiles ()Ljava/util/List;
+android.content.pm.ILauncherApps hasShortcutHostPermission (Ljava/lang/String;)Z
+android.content.pm.ILauncherApps isActivityEnabled (Ljava/lang/String;Landroid/content/ComponentName;Landroid/os/UserHandle;)Z
+android.content.pm.ILauncherApps isPackageEnabled (Ljava/lang/String;Ljava/lang/String;Landroid/os/UserHandle;)Z
+android.content.pm.ILauncherApps pinShortcuts (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Landroid/os/UserHandle;)V
+android.content.pm.ILauncherApps removeOnAppsChangedListener (Landroid/content/pm/IOnAppsChangedListener;)V
+android.content.pm.ILauncherApps resolveLauncherActivityInternal (Ljava/lang/String;Landroid/content/ComponentName;Landroid/os/UserHandle;)Landroid/content/pm/LauncherActivityInfoInternal;
+android.content.pm.ILauncherApps showAppDetailsAsUser (Landroid/os/IBinder;Landroid/app/IApplicationThread;Ljava/lang/String;Ljava/lang/String;Landroid/content/ComponentName;Landroid/graphics/Rect;Landroid/os/Bundle;Landroid/os/UserHandle;)V
+android.content.pm.ILauncherApps startActivityAsUser (Landroid/os/IBinder;Landroid/app/IApplicationThread;Ljava/lang/String;Ljava/lang/String;Landroid/content/ComponentName;Landroid/graphics/Rect;Landroid/os/Bundle;Landroid/os/UserHandle;)V
+android.content.pm.ILauncherApps startShortcut (Landroid/os/IBinder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/graphics/Rect;Landroid/os/Bundle;I)Z
+android.content.pm.ILauncherApps$Stub
+android.content.pm.ILauncherApps$Stub asBinder ()Landroid/os/IBinder;
+android.content.pm.ILauncherApps$Stub asInterface (Landroid/os/IBinder;)Landroid/content/pm/ILauncherApps;
+android.content.pm.IOnAppsChangedListener onShortcutChanged (Landroid/os/UserHandle;Ljava/lang/String;Landroid/content/pm/ParceledListSlice;)V
+android.content.pm.IOnAppsChangedListener$Default onShortcutChanged (Landroid/os/UserHandle;Ljava/lang/String;Landroid/content/pm/ParceledListSlice;)V
+android.content.pm.IOnAppsChangedListener$Stub$Proxy onShortcutChanged (Landroid/os/UserHandle;Ljava/lang/String;Landroid/content/pm/ParceledListSlice;)V
+android.content.pm.IPackageInstaller
+android.content.pm.IPackageInstaller abandonSession (I)V
+android.content.pm.IPackageInstaller createSession (Landroid/content/pm/PackageInstaller$SessionParams;Ljava/lang/String;Ljava/lang/String;I)I
+android.content.pm.IPackageInstaller getAllSessions (I)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageInstaller getMySessions (Ljava/lang/String;I)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageInstaller getSessionInfo (I)Landroid/content/pm/PackageInstaller$SessionInfo;
+android.content.pm.IPackageInstaller getStagedSessions ()Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageInstaller installExistingPackage (Ljava/lang/String;IILandroid/content/IntentSender;ILjava/util/List;)V
+android.content.pm.IPackageInstaller installPackageArchived (Landroid/content/pm/ArchivedPackageParcel;Landroid/content/pm/PackageInstaller$SessionParams;Landroid/content/IntentSender;Ljava/lang/String;Landroid/os/UserHandle;)V
+android.content.pm.IPackageInstaller openSession (I)Landroid/content/pm/IPackageInstallerSession;
+android.content.pm.IPackageInstaller registerCallback (Landroid/content/pm/IPackageInstallerCallback;I)V
+android.content.pm.IPackageInstaller requestArchive (Ljava/lang/String;Ljava/lang/String;ILandroid/content/IntentSender;Landroid/os/UserHandle;)V
+android.content.pm.IPackageInstaller requestUnarchive (Ljava/lang/String;Ljava/lang/String;Landroid/content/IntentSender;Landroid/os/UserHandle;)V
+android.content.pm.IPackageInstaller uninstall (Landroid/content/pm/VersionedPackage;Ljava/lang/String;ILandroid/content/IntentSender;I)V
+android.content.pm.IPackageInstaller uninstallExistingPackage (Landroid/content/pm/VersionedPackage;Ljava/lang/String;Landroid/content/IntentSender;I)V
+android.content.pm.IPackageInstaller unregisterCallback (Landroid/content/pm/IPackageInstallerCallback;)V
+android.content.pm.IPackageInstaller updateSessionAppIcon (ILandroid/graphics/Bitmap;)V
+android.content.pm.IPackageInstaller updateSessionAppLabel (ILjava/lang/String;)V
+android.content.pm.IPackageInstaller$Stub
+android.content.pm.IPackageInstaller$Stub asBinder ()Landroid/os/IBinder;
+android.content.pm.IPackageInstaller$Stub asInterface (Landroid/os/IBinder;)Landroid/content/pm/IPackageInstaller;
+android.content.pm.IPackageInstallerSession
+android.content.pm.IPackageInstallerSession abandon ()V
+android.content.pm.IPackageInstallerSession addChildSessionId (I)V
+android.content.pm.IPackageInstallerSession addClientProgress (F)V
+android.content.pm.IPackageInstallerSession close ()V
+android.content.pm.IPackageInstallerSession commit (Landroid/content/IntentSender;Z)V
+android.content.pm.IPackageInstallerSession fetchPackageNames ()Ljava/util/List;
+android.content.pm.IPackageInstallerSession getChildSessionIds ()[I
+android.content.pm.IPackageInstallerSession getNames ()[Ljava/lang/String;
+android.content.pm.IPackageInstallerSession getParentSessionId ()I
+android.content.pm.IPackageInstallerSession isMultiPackage ()Z
+android.content.pm.IPackageInstallerSession isStaged ()Z
+android.content.pm.IPackageInstallerSession openRead (Ljava/lang/String;)Landroid/os/ParcelFileDescriptor;
+android.content.pm.IPackageInstallerSession openWrite (Ljava/lang/String;JJ)Landroid/os/ParcelFileDescriptor;
+android.content.pm.IPackageInstallerSession openWriteAppMetadata ()Landroid/os/ParcelFileDescriptor;
+android.content.pm.IPackageInstallerSession removeSplit (Ljava/lang/String;)V
+android.content.pm.IPackageInstallerSession requestUserPreapproval (Landroid/content/pm/PackageInstaller$PreapprovalDetails;Landroid/content/IntentSender;)V
+android.content.pm.IPackageInstallerSession seal ()V
+android.content.pm.IPackageInstallerSession setClientProgress (F)V
+android.content.pm.IPackageInstallerSession stageViaHardLink (Ljava/lang/String;)V
+android.content.pm.IPackageInstallerSession transfer (Ljava/lang/String;)V
+android.content.pm.IPackageInstallerSession write (Ljava/lang/String;JJLandroid/os/ParcelFileDescriptor;)V
+android.content.pm.IPackageInstallerSession$Stub
+android.content.pm.IPackageInstallerSession$Stub asBinder ()Landroid/os/IBinder;
+android.content.pm.IPackageInstallerSession$Stub asInterface (Landroid/os/IBinder;)Landroid/content/pm/IPackageInstallerSession;
+android.content.pm.IPackageManager
+android.content.pm.IPackageManager canRequestPackageInstalls (Ljava/lang/String;I)Z
+android.content.pm.IPackageManager checkPermission (Ljava/lang/String;Ljava/lang/String;I)I
+android.content.pm.IPackageManager checkSignatures (Ljava/lang/String;Ljava/lang/String;I)I
+android.content.pm.IPackageManager getActivityInfo (Landroid/content/ComponentName;JI)Landroid/content/pm/ActivityInfo;
+android.content.pm.IPackageManager getApplicationEnabledSetting (Ljava/lang/String;I)I
+android.content.pm.IPackageManager getApplicationInfo (Ljava/lang/String;JI)Landroid/content/pm/ApplicationInfo;
+android.content.pm.IPackageManager getComponentEnabledSetting (Landroid/content/ComponentName;I)I
+android.content.pm.IPackageManager getInstalledApplications (JI)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageManager getInstalledPackages (JI)Landroid/content/pm/PackageInfoList;
+android.content.pm.IPackageManager getNameForUid (I)Ljava/lang/String;
+android.content.pm.IPackageManager getPackageInfo (Ljava/lang/String;JI)Landroid/content/pm/PackageInfo;
+android.content.pm.IPackageManager getPackageInstaller ()Landroid/content/pm/IPackageInstaller;
+android.content.pm.IPackageManager getPackageUid (Ljava/lang/String;JI)I
+android.content.pm.IPackageManager getPackagesForUid (I)[Ljava/lang/String;
+android.content.pm.IPackageManager getProviderInfo (Landroid/content/ComponentName;JI)Landroid/content/pm/ProviderInfo;
+android.content.pm.IPackageManager getReceiverInfo (Landroid/content/ComponentName;JI)Landroid/content/pm/ActivityInfo;
+android.content.pm.IPackageManager getServiceInfo (Landroid/content/ComponentName;JI)Landroid/content/pm/ServiceInfo;
+android.content.pm.IPackageManager getSystemAvailableFeatures ()Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageManager getTargetSdkVersion (Ljava/lang/String;)I
+android.content.pm.IPackageManager grantRuntimePermission (Ljava/lang/String;Ljava/lang/String;I)V
+android.content.pm.IPackageManager hasSigningCertificate (Ljava/lang/String;[BI)Z
+android.content.pm.IPackageManager hasSystemFeature (Ljava/lang/String;I)Z
+android.content.pm.IPackageManager isPackageAvailable (Ljava/lang/String;I)Z
+android.content.pm.IPackageManager queryContentProviders (Ljava/lang/String;IJLjava/lang/String;)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageManager queryIntentActivities (Landroid/content/Intent;Ljava/lang/String;JI)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageManager queryIntentContentProviders (Landroid/content/Intent;Ljava/lang/String;JI)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageManager queryIntentReceivers (Landroid/content/Intent;Ljava/lang/String;JI)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageManager queryIntentServices (Landroid/content/Intent;Ljava/lang/String;JI)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IPackageManager resolveContentProvider (Ljava/lang/String;JI)Landroid/content/pm/ProviderInfo;
+android.content.pm.IPackageManager resolveIntent (Landroid/content/Intent;Ljava/lang/String;JI)Landroid/content/pm/ResolveInfo;
+android.content.pm.IPackageManager resolveService (Landroid/content/Intent;Ljava/lang/String;JI)Landroid/content/pm/ResolveInfo;
+android.content.pm.IPackageManager$Stub
+android.content.pm.IPackageManager$Stub asBinder ()Landroid/os/IBinder;
+android.content.pm.IPackageManager$Stub asInterface (Landroid/os/IBinder;)Landroid/content/pm/IPackageManager;
+android.content.pm.IShortcutService
+android.content.pm.IShortcutService addDynamicShortcuts (Ljava/lang/String;Landroid/content/pm/ParceledListSlice;I)Z
+android.content.pm.IShortcutService disableShortcuts (Ljava/lang/String;Ljava/util/List;Ljava/lang/CharSequence;II)V
+android.content.pm.IShortcutService enableShortcuts (Ljava/lang/String;Ljava/util/List;I)V
+android.content.pm.IShortcutService getMaxShortcutCountPerActivity (Ljava/lang/String;I)I
+android.content.pm.IShortcutService getShortcuts (Ljava/lang/String;II)Landroid/content/pm/ParceledListSlice;
+android.content.pm.IShortcutService isRequestPinItemSupported (Ljava/lang/String;II)Z
+android.content.pm.IShortcutService pushDynamicShortcut (Ljava/lang/String;Landroid/content/pm/ShortcutInfo;I)V
+android.content.pm.IShortcutService removeAllDynamicShortcuts (Ljava/lang/String;I)V
+android.content.pm.IShortcutService removeDynamicShortcuts (Ljava/lang/String;Ljava/util/List;I)V
+android.content.pm.IShortcutService removeLongLivedShortcuts (Ljava/lang/String;Ljava/util/List;I)V
+android.content.pm.IShortcutService reportShortcutUsed (Ljava/lang/String;Ljava/lang/String;I)V
+android.content.pm.IShortcutService requestPinShortcut (Ljava/lang/String;Landroid/content/pm/ShortcutInfo;Landroid/content/IntentSender;I)Z
+android.content.pm.IShortcutService setDynamicShortcuts (Ljava/lang/String;Landroid/content/pm/ParceledListSlice;I)Z
+android.content.pm.IShortcutService updateShortcuts (Ljava/lang/String;Landroid/content/pm/ParceledListSlice;I)Z
+android.content.pm.IShortcutService$Stub
+android.content.pm.IShortcutService$Stub asBinder ()Landroid/os/IBinder;
+android.content.pm.IShortcutService$Stub asInterface (Landroid/os/IBinder;)Landroid/content/pm/IShortcutService;
+android.content.pm.IncrementalStatesInfo
+android.content.pm.InstantAppInfo getRequestedPermissions ()[Ljava/lang/String;
+android.content.pm.LauncherActivityInfoInternal
+android.content.pm.LauncherActivityInfoInternal getActivityInfo ()Landroid/content/pm/ActivityInfo;
+android.content.pm.LauncherApps resolveActivity (Landroid/content/Intent;Landroid/os/UserHandle;)Landroid/content/pm/LauncherActivityInfo;
+android.content.pm.LauncherApps$1 onShortcutChanged (Landroid/os/UserHandle;Ljava/lang/String;Landroid/content/pm/ParceledListSlice;)V
+android.content.pm.PackageInfo activities [Landroid/content/pm/ActivityInfo;
+android.content.pm.PackageInfo applicationInfo Landroid/content/pm/ApplicationInfo;
+android.content.pm.PackageInfo providers [Landroid/content/pm/ProviderInfo;
+android.content.pm.PackageInfoList
+android.content.pm.PackageInstaller$SessionInfo appIcon Landroid/graphics/Bitmap;
+android.content.pm.PackageInstaller$SessionInfo appPackageName Ljava/lang/String;
+android.content.pm.PackageInstaller$SessionInfo installReason I
+android.content.pm.PackageInstaller$SessionInfo sizeBytes J
+android.content.pm.PackageInstaller$SessionParams appIcon Landroid/graphics/Bitmap;
+android.content.pm.PackageInstaller$SessionParams appPackageName Ljava/lang/String;
+android.content.pm.PackageInstaller$SessionParams installReason I
+android.content.pm.PackageInstaller$SessionParams sizeBytes J
+android.content.pm.PackageItemInfo name Ljava/lang/String;
+android.content.pm.PackageManager disableApplicationInfoCache ()V
+android.content.pm.PackageManager disablePackageInfoCache ()V
+android.content.pm.PackageManager getPackageInfo (Landroid/content/pm/VersionedPackage;I)Landroid/content/pm/PackageInfo;
+android.content.pm.PackageManager getPackageInfo (Landroid/content/pm/VersionedPackage;Landroid/content/pm/PackageManager$PackageInfoFlags;)Landroid/content/pm/PackageInfo;
+android.content.pm.PackageManager getPackageInfo (Ljava/lang/String;I)Landroid/content/pm/PackageInfo;
+android.content.pm.PackageManager getPackageInfo (Ljava/lang/String;Landroid/content/pm/PackageManager$PackageInfoFlags;)Landroid/content/pm/PackageInfo;
+android.content.pm.PackageManager getServiceInfo (Landroid/content/ComponentName;I)Landroid/content/pm/ServiceInfo;
+android.content.pm.PackageManager getServiceInfo (Landroid/content/ComponentName;Landroid/content/pm/PackageManager$ComponentInfoFlags;)Landroid/content/pm/ServiceInfo;
+android.content.pm.PackageManager getTargetSdkVersion (Ljava/lang/String;)I
+android.content.pm.PackageManager maybeGetSdkFeatureIndex (Ljava/lang/String;)I
+android.content.pm.PackageManager resolveActivity (Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo;
+android.content.pm.PackageManager resolveActivity (Landroid/content/Intent;Landroid/content/pm/PackageManager$ResolveInfoFlags;)Landroid/content/pm/ResolveInfo;
+android.content.pm.ParceledListSlice
+android.content.pm.ParceledListSlice getList ()Ljava/util/List;
+android.content.pm.PermissionInfo flags I
+android.content.pm.PermissionInfo isRuntime ()Z
+android.content.pm.ProviderInfo flags I
+android.content.pm.ResolveInfo filter Landroid/content/IntentFilter;
+android.content.pm.ResolveInfo handleAllWebDataURI Z
+android.content.pm.ResolveInfo providerInfo Landroid/content/pm/ProviderInfo;
+android.content.pm.ServiceInfo flags I
+android.content.pm.ShortcutInfo addFlags (I)V
+android.content.pm.ShortcutInfo clearFlags (I)V
+android.content.pm.ShortcutInfo clearImplicitRankAndRankChangedFlag ()V
+android.content.pm.ShortcutInfo clone (I)Landroid/content/pm/ShortcutInfo;
+android.content.pm.ShortcutInfo copyNonNullFieldsFrom (Landroid/content/pm/ShortcutInfo;)V
+android.content.pm.ShortcutInfo enforceMandatoryFields (Z)V
+android.content.pm.ShortcutInfo getActivity ()Landroid/content/ComponentName;
+android.content.pm.ShortcutInfo getFlags ()I
+android.content.pm.ShortcutInfo getIcon ()Landroid/graphics/drawable/Icon;
+android.content.pm.ShortcutInfo getIconResourceId ()I
+android.content.pm.ShortcutInfo getId ()Ljava/lang/String;
+android.content.pm.ShortcutInfo getImplicitRank ()I
+android.content.pm.ShortcutInfo getIntentPersistableExtrases ()[Landroid/os/PersistableBundle;
+android.content.pm.ShortcutInfo getIntentsNoExtras ()[Landroid/content/Intent;
+android.content.pm.ShortcutInfo getPackage ()Ljava/lang/String;
+android.content.pm.ShortcutInfo hasAdaptiveBitmap ()Z
+android.content.pm.ShortcutInfo hasAnyResources ()Z
+android.content.pm.ShortcutInfo hasRank ()Z
+android.content.pm.ShortcutInfo hasStringResources ()Z
+android.content.pm.ShortcutInfo isImmutable ()Z
+android.content.pm.ShortcutInfo isRankChanged ()Z
+android.content.pm.ShortcutInfo lookupAndFillInResourceIds (Landroid/content/res/Resources;)V
+android.content.pm.ShortcutInfo lookupAndFillInResourceNames (Landroid/content/res/Resources;)V
+android.content.pm.ShortcutInfo mExcludedSurfaces I
+android.content.pm.ShortcutInfo replaceFlags (I)V
+android.content.pm.ShortcutInfo resolveResourceStrings (Landroid/content/res/Resources;)V
+android.content.pm.ShortcutInfo setActivity (Landroid/content/ComponentName;)V
+android.content.pm.ShortcutInfo setDisabledReason (I)V
+android.content.pm.ShortcutInfo setImplicitRank (I)V
+android.content.pm.ShortcutInfo setRank (I)V
+android.content.pm.ShortcutInfo setRankChanged ()V
+android.content.pm.ShortcutInfo setReturnedByServer ()V
+android.content.pm.ShortcutInfo updateTimestamp ()V
+android.content.pm.ShortcutInfo validateIcon (Landroid/graphics/drawable/Icon;)Landroid/graphics/drawable/Icon;
+android.content.pm.ShortcutQueryWrapper getChangedSince ()J
+android.content.pm.ShortcutQueryWrapper getLocusIds ()Ljava/util/List;
+android.content.pm.ShortcutQueryWrapper getQueryFlags ()I
+android.content.pm.ShortcutQueryWrapper getShortcutIds ()Ljava/util/List;
+android.content.pm.ShortcutServiceInternal$ShortcutChangeListener onShortcutChanged (Ljava/lang/String;I)V
+android.content.pm.Signature getFlags ()I
+android.content.pm.Signature setFlags (I)V
+android.content.pm.SystemFeaturesCache
+android.content.pm.SystemFeaturesCache getInstance ()Landroid/content/pm/SystemFeaturesCache;
+android.content.pm.SystemFeaturesCache hasInstance ()Z
+android.content.pm.SystemFeaturesCache mSdkFeatureVersions [I
+android.content.pm.SystemFeaturesCache sInstance Landroid/content/pm/SystemFeaturesCache;
+android.content.res.ColorStateList sCache Landroid/util/SparseArray;
+android.content.res.Configuration fontScale F
+android.content.res.Configuration seq I
+android.content.res.Configuration windowConfiguration Landroid/app/WindowConfiguration;
+android.content.res.TypedArray getType (I)I
+android.content.res.TypedArray mData [I
+android.credentials.ICredentialManager
+android.credentials.ICredentialManager clearCredentialState (Landroid/credentials/ClearCredentialStateRequest;Landroid/credentials/IClearCredentialStateCallback;Ljava/lang/String;)Landroid/os/ICancellationSignal;
+android.credentials.ICredentialManager executeCreateCredential (Landroid/credentials/CreateCredentialRequest;Landroid/credentials/ICreateCredentialCallback;Ljava/lang/String;)Landroid/os/ICancellationSignal;
+android.credentials.ICredentialManager executeGetCredential (Landroid/credentials/GetCredentialRequest;Landroid/credentials/IGetCredentialCallback;Ljava/lang/String;)Landroid/os/ICancellationSignal;
+android.credentials.ICredentialManager executePrepareGetCredential (Landroid/credentials/GetCredentialRequest;Landroid/credentials/IPrepareGetCredentialCallback;Landroid/credentials/IGetCredentialCallback;Ljava/lang/String;)Landroid/os/ICancellationSignal;
+android.credentials.ICredentialManager getCandidateCredentials (Landroid/credentials/GetCredentialRequest;Landroid/credentials/IGetCandidateCredentialsCallback;Landroid/os/IBinder;Ljava/lang/String;)Landroid/os/ICancellationSignal;
+android.credentials.ICredentialManager$Stub
+android.credentials.ICredentialManager$Stub asBinder ()Landroid/os/IBinder;
+android.credentials.ICredentialManager$Stub asInterface (Landroid/os/IBinder;)Landroid/credentials/ICredentialManager;
+android.database.AbstractCursor getType (I)I
+android.database.Cursor getType (I)I
+android.database.MatrixCursor get (I)Ljava/lang/Object;
+android.database.MatrixCursor getType (I)I
+android.database.sqlite.SQLiteDatabase mLock Ljava/lang/Object;
+android.database.sqlite.SQLiteDatabase query (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+android.database.sqlite.SQLiteDatabase query (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+android.database.sqlite.SQLiteDatabase query (ZLjava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+android.database.sqlite.SQLiteDatabase query (ZLjava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/database/Cursor;
+android.graphics.Insets add (Landroid/graphics/Insets;Landroid/graphics/Insets;)Landroid/graphics/Insets;
+android.graphics.Matrix set (Landroid/graphics/Matrix;)V
+android.graphics.Outline set (Landroid/graphics/Outline;)V
+android.graphics.Outline setPath (Landroid/graphics/Path;)V
+android.graphics.Paint getFlags ()I
+android.graphics.Paint set (Landroid/graphics/Paint;)V
+android.graphics.Paint setFlags (I)V
+android.graphics.Path set (Landroid/graphics/Path;)V
+android.graphics.Point set (II)V
+android.graphics.Point set (Landroid/graphics/Point;)V
+android.graphics.Rect set (IIII)V
+android.graphics.Rect set (Landroid/graphics/Rect;)V
+android.graphics.RectF set (FFFF)V
+android.graphics.RectF set (Landroid/graphics/Rect;)V
+android.graphics.RectF set (Landroid/graphics/RectF;)V
+android.graphics.Region set (IIII)Z
+android.graphics.Region set (Landroid/graphics/Rect;)Z
+android.graphics.Region set (Landroid/graphics/Region;)Z
+android.graphics.Region setPath (Landroid/graphics/Path;Landroid/graphics/Region;)Z
+android.graphics.SurfaceTexture postEventFromNative (Ljava/lang/ref/WeakReference;)V
+android.graphics.drawable.AdaptiveIconDrawable setVisible (ZZ)Z
+android.graphics.drawable.BitmapDrawable getBitmap ()Landroid/graphics/Bitmap;
+android.graphics.drawable.Drawable mCallback Ljava/lang/ref/WeakReference;
+android.graphics.drawable.Drawable setState ([I)Z
+android.graphics.drawable.Drawable setVisible (ZZ)Z
+android.graphics.drawable.Icon getBitmap ()Landroid/graphics/Bitmap;
+android.graphics.drawable.Icon getType ()I
+android.graphics.drawable.LayerDrawable getId (I)I
+android.graphics.drawable.LayerDrawable setVisible (ZZ)Z
+android.graphics.drawable.RippleDrawable setVisible (ZZ)Z
+android.graphics.pdf.models.FormWidgetInfo getListItems ()Ljava/util/List;
+android.hardware.Camera
+android.hardware.Camera getCameraInfo (ILandroid/content/Context;Landroid/content/res/CameraCompatibilityInfo;Landroid/hardware/Camera$CameraInfo;)V
+android.hardware.Camera getCameraInfo (ILandroid/hardware/Camera$CameraInfo;)V
+android.hardware.Camera getNumberOfCameras ()I
+android.hardware.Camera getNumberOfCameras (Landroid/content/Context;)I
+android.hardware.Camera lock ()V
+android.hardware.Camera mNativeContext J
+android.hardware.Camera open ()Landroid/hardware/Camera;
+android.hardware.Camera open (I)Landroid/hardware/Camera;
+android.hardware.Camera open (ILandroid/content/Context;Landroid/content/res/CameraCompatibilityInfo;)Landroid/hardware/Camera;
+android.hardware.Camera postEventFromNative (Ljava/lang/Object;IIILjava/lang/Object;)V
+android.hardware.Camera release ()V
+android.hardware.CameraStatus
+android.hardware.CameraStatus cameraId Ljava/lang/String;
+android.hardware.CameraStatus clientPackage Ljava/lang/String;
+android.hardware.CameraStatus status I
+android.hardware.CameraStatus unavailablePhysicalCameras [Ljava/lang/String;
+android.hardware.ICameraService
+android.hardware.ICameraService addListener (Landroid/hardware/ICameraServiceListener;)[Landroid/hardware/CameraStatus;
+android.hardware.ICameraService connect (Landroid/hardware/ICameraClient;IILandroid/content/res/CameraCompatibilityInfo;ZLandroid/content/AttributionSourceState;I)Landroid/hardware/ICamera;
+android.hardware.ICameraService connectDevice (Landroid/hardware/camera2/ICameraDeviceCallbacks;Ljava/lang/String;IILandroid/content/res/CameraCompatibilityInfo;Landroid/content/AttributionSourceState;IZ)Landroid/hardware/camera2/ICameraDeviceUser;
+android.hardware.ICameraService createDefaultRequest (Ljava/lang/String;ILandroid/content/AttributionSourceState;I)Landroid/hardware/camera2/impl/CameraMetadataNative;
+android.hardware.ICameraService getCameraCharacteristics (Ljava/lang/String;ILandroid/content/res/CameraCompatibilityInfo;Landroid/content/AttributionSourceState;I)Landroid/hardware/camera2/impl/CameraMetadataNative;
+android.hardware.ICameraService getCameraInfo (ILandroid/content/res/CameraCompatibilityInfo;Landroid/content/AttributionSourceState;I)Landroid/hardware/CameraInfo;
+android.hardware.ICameraService getCameraVendorTagCache ()Landroid/hardware/camera2/params/VendorTagDescriptorCache;
+android.hardware.ICameraService getCameraVendorTagDescriptor ()Landroid/hardware/camera2/params/VendorTagDescriptor;
+android.hardware.ICameraService getConcurrentCameraIds ()[Landroid/hardware/camera2/utils/ConcurrentCameraIdCombination;
+android.hardware.ICameraService getNumberOfCameras (ILandroid/content/AttributionSourceState;I)I
+android.hardware.ICameraService getSessionCharacteristics (Ljava/lang/String;ILandroid/content/res/CameraCompatibilityInfo;Landroid/hardware/camera2/params/SessionConfiguration;Landroid/content/AttributionSourceState;I)Landroid/hardware/camera2/impl/CameraMetadataNative;
+android.hardware.ICameraService getTorchStrengthLevel (Ljava/lang/String;Landroid/content/AttributionSourceState;I)I
+android.hardware.ICameraService isSessionConfigurationWithParametersSupported (Ljava/lang/String;ILandroid/hardware/camera2/params/SessionConfiguration;Landroid/content/AttributionSourceState;I)Z
+android.hardware.ICameraService setTorchMode (Ljava/lang/String;ZLandroid/os/IBinder;Landroid/content/AttributionSourceState;I)V
+android.hardware.ICameraService turnOnTorchWithStrengthLevel (Ljava/lang/String;ILandroid/os/IBinder;Landroid/content/AttributionSourceState;I)V
+android.hardware.ICameraService$Stub
+android.hardware.ICameraService$Stub asBinder ()Landroid/os/IBinder;
+android.hardware.ICameraService$Stub asInterface (Landroid/os/IBinder;)Landroid/hardware/ICameraService;
+android.hardware.ICameraServiceListener$Stub asBinder ()Landroid/os/IBinder;
+android.hardware.ICameraServiceListener$Stub asInterface (Landroid/os/IBinder;)Landroid/hardware/ICameraServiceListener;
+android.hardware.biometrics.BiometricPrompt getFallbackOptions ()Ljava/util/List;
+android.hardware.biometrics.IAuthService
+android.hardware.biometrics.IAuthService authenticate (Landroid/os/IBinder;JILandroid/hardware/biometrics/IBiometricServiceReceiver;Ljava/lang/String;Landroid/hardware/biometrics/PromptInfo;)J
+android.hardware.biometrics.IAuthService canAuthenticate (Ljava/lang/String;III)I
+android.hardware.biometrics.IAuthService cancelAuthentication (Landroid/os/IBinder;Ljava/lang/String;J)V
+android.hardware.biometrics.IAuthService getButtonLabel (ILjava/lang/String;II)Ljava/lang/CharSequence;
+android.hardware.biometrics.IAuthService getLastAuthenticationTime (II)J
+android.hardware.biometrics.IAuthService getPromptMessage (ILjava/lang/String;II)Ljava/lang/CharSequence;
+android.hardware.biometrics.IAuthService getSensorProperties (Ljava/lang/String;)Ljava/util/List;
+android.hardware.biometrics.IAuthService getSettingName (ILjava/lang/String;I)Ljava/lang/CharSequence;
+android.hardware.biometrics.IAuthService hasEnrolledBiometrics (ILjava/lang/String;)Z
+android.hardware.biometrics.IAuthService$Stub
+android.hardware.biometrics.IAuthService$Stub asBinder ()Landroid/os/IBinder;
+android.hardware.biometrics.IAuthService$Stub asInterface (Landroid/os/IBinder;)Landroid/hardware/biometrics/IAuthService;
+android.hardware.biometrics.PromptInfo getAuthenticators ()I
+android.hardware.biometrics.PromptInfo getFallbackOptions ()Ljava/util/List;
+android.hardware.biometrics.PromptInfo isDeviceCredentialAllowed ()Z
+android.hardware.biometrics.PromptInfo isUseDefaultSubtitle ()Z
+android.hardware.biometrics.PromptInfo isUseDefaultTitle ()Z
+android.hardware.biometrics.PromptVerticalListContentView getListItems ()Ljava/util/List;
+android.hardware.biometrics.SensorProperties
+android.hardware.biometrics.SensorProperties from (Landroid/hardware/biometrics/SensorPropertiesInternal;)Landroid/hardware/biometrics/SensorProperties;
+android.hardware.biometrics.SensorPropertiesInternal from (Landroid/hardware/biometrics/SensorPropertiesInternal;)Landroid/hardware/biometrics/SensorPropertiesInternal;
+android.hardware.camera2.CameraDevice close ()V
+android.hardware.camera2.CameraDevice getId ()Ljava/lang/String;
+android.hardware.camera2.CameraDevice isSessionConfigurationSupported (Landroid/hardware/camera2/params/SessionConfiguration;)Z
+android.hardware.camera2.CameraManager mLock Ljava/lang/Object;
+android.hardware.camera2.CameraManager$CameraManagerGlobal
+android.hardware.camera2.CameraManager$CameraManagerGlobal asBinder ()Landroid/os/IBinder;
+android.hardware.camera2.CameraManager$CameraManagerGlobal get ()Landroid/hardware/camera2/CameraManager$CameraManagerGlobal;
+android.hardware.camera2.CameraManager$CameraManagerGlobal getConcurrentCameraIds (II)Ljava/util/Set;
+android.hardware.camera2.CameraManager$CameraManagerGlobal getTorchStrengthLevel (Ljava/lang/String;Landroid/content/AttributionSourceState;I)I
+android.hardware.camera2.CameraManager$CameraManagerGlobal mLock Ljava/lang/Object;
+android.hardware.camera2.CameraManager$CameraManagerGlobal sCameraServiceDisabled Z
+android.hardware.camera2.CameraManager$CameraManagerGlobal setTorchMode (Ljava/lang/String;ZLandroid/content/AttributionSourceState;I)V
+android.hardware.camera2.CameraManager$CameraManagerGlobal turnOnTorchWithStrengthLevel (Ljava/lang/String;ILandroid/content/AttributionSourceState;I)V
+android.hardware.camera2.CameraMetadataInfo
+android.hardware.camera2.CameraMetadataInfo metadata (Landroid/hardware/camera2/impl/CameraMetadataNative;)Landroid/hardware/camera2/CameraMetadataInfo;
+android.hardware.camera2.CameraMetadataInfo metadata I
+android.hardware.camera2.CaptureRequest get (Landroid/hardware/camera2/CaptureRequest$Key;)Ljava/lang/Object;
+android.hardware.camera2.CaptureRequest getNativeCopy ()Landroid/hardware/camera2/impl/CameraMetadataNative;
+android.hardware.camera2.CaptureRequest mStreamIdxArray [I
+android.hardware.camera2.CaptureRequest mSurfaceIdxArray [I
+android.hardware.camera2.ICameraDeviceUser
+android.hardware.camera2.ICameraDeviceUser cancelRequest (I)J
+android.hardware.camera2.ICameraDeviceUser configureStreams (Landroid/hardware/camera2/utils/SessionConfigurationAndStreamIds;)Landroid/hardware/camera2/utils/OutputAndInputStreamIds;
+android.hardware.camera2.ICameraDeviceUser createDefaultRequest (I)Landroid/hardware/camera2/impl/CameraMetadataNative;
+android.hardware.camera2.ICameraDeviceUser createStream (Landroid/hardware/camera2/params/OutputConfiguration;)I
+android.hardware.camera2.ICameraDeviceUser deleteStream (I)V
+android.hardware.camera2.ICameraDeviceUser disconnect ()V
+android.hardware.camera2.ICameraDeviceUser endConfigure (ILandroid/hardware/camera2/impl/CameraMetadataNative;J)[I
+android.hardware.camera2.ICameraDeviceUser finalizeOutputConfigurations (ILandroid/hardware/camera2/params/OutputConfiguration;)V
+android.hardware.camera2.ICameraDeviceUser flush ()J
+android.hardware.camera2.ICameraDeviceUser getCameraInfo ()Landroid/hardware/camera2/impl/CameraMetadataNative;
+android.hardware.camera2.ICameraDeviceUser getCaptureResultMetadataQueue ()Landroid/hardware/common/fmq/MQDescriptor;
+android.hardware.camera2.ICameraDeviceUser isPrimaryClient ()Z
+android.hardware.camera2.ICameraDeviceUser isSessionConfigurationSupported (Landroid/hardware/camera2/params/SessionConfiguration;)Z
+android.hardware.camera2.ICameraDeviceUser prepare (I)V
+android.hardware.camera2.ICameraDeviceUser prepare2 (II)V
+android.hardware.camera2.ICameraDeviceUser submitRequest (Landroid/hardware/camera2/CaptureRequest;Z)Landroid/hardware/camera2/utils/SubmitInfo;
+android.hardware.camera2.ICameraDeviceUser submitRequestList ([Landroid/hardware/camera2/CaptureRequest;Z)Landroid/hardware/camera2/utils/SubmitInfo;
+android.hardware.camera2.ICameraDeviceUser updateOutputConfiguration (ILandroid/hardware/camera2/params/OutputConfiguration;)V
+android.hardware.camera2.ICameraDeviceUser waitUntilIdle ()V
+android.hardware.camera2.ICameraDeviceUser$Stub
+android.hardware.camera2.ICameraDeviceUser$Stub asBinder ()Landroid/os/IBinder;
+android.hardware.camera2.ICameraDeviceUser$Stub asInterface (Landroid/os/IBinder;)Landroid/hardware/camera2/ICameraDeviceUser;
+android.hardware.camera2.impl.CameraDeviceImpl
+android.hardware.camera2.impl.CameraDeviceImpl capture (Landroid/hardware/camera2/CaptureRequest;Landroid/hardware/camera2/impl/CaptureCallback;Ljava/util/concurrent/Executor;)I
+android.hardware.camera2.impl.CameraDeviceImpl close ()V
+android.hardware.camera2.impl.CameraDeviceImpl flush ()V
+android.hardware.camera2.impl.CameraDeviceImpl getId ()Ljava/lang/String;
+android.hardware.camera2.impl.CameraDeviceImpl isPrimaryClient ()Z
+android.hardware.camera2.impl.CameraDeviceImpl isSessionConfigurationSupported (Landroid/hardware/camera2/params/SessionConfiguration;)Z
+android.hardware.camera2.impl.CameraDeviceImpl nativeClose (J)V
+android.hardware.camera2.impl.CameraDeviceImpl nativeCreateFMQReader (Landroid/os/Parcel;)J
+android.hardware.camera2.impl.CameraDeviceImpl nativeReadResultMetadata (JJ)J
+android.hardware.camera2.impl.CameraDeviceImpl onDeviceError (ILandroid/hardware/camera2/impl/CaptureResultExtras;)V
+android.hardware.camera2.impl.CameraDeviceImpl onDeviceIdle ()V
+android.hardware.camera2.impl.CameraDeviceImpl prepare (ILandroid/view/Surface;)V
+android.hardware.camera2.impl.CameraDeviceImpl prepare (Landroid/view/Surface;)V
+android.hardware.camera2.impl.CameraDeviceImpl updateOutputConfiguration (Landroid/hardware/camera2/params/OutputConfiguration;)V
+android.hardware.camera2.impl.CameraDeviceImpl waitUntilIdle ()V
+android.hardware.camera2.impl.CameraMetadataNative
+android.hardware.camera2.impl.CameraMetadataNative close ()V
+android.hardware.camera2.impl.CameraMetadataNative get (Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;
+android.hardware.camera2.impl.CameraMetadataNative get (Landroid/hardware/camera2/CaptureRequest$Key;)Ljava/lang/Object;
+android.hardware.camera2.impl.CameraMetadataNative get (Landroid/hardware/camera2/CaptureResult$Key;)Ljava/lang/Object;
+android.hardware.camera2.impl.CameraMetadataNative get (Landroid/hardware/camera2/impl/CameraMetadataNative$Key;)Ljava/lang/Object;
+android.hardware.camera2.impl.CameraMetadataNative isEmpty ()Z
+android.hardware.camera2.impl.CameraMetadataNative mMetadataPtr J
+android.hardware.camera2.impl.CameraMetadataNative nativeAllocate ()J
+android.hardware.camera2.impl.CameraMetadataNative nativeAllocateCopy (J)J
+android.hardware.camera2.impl.CameraMetadataNative nativeClose (J)V
+android.hardware.camera2.impl.CameraMetadataNative nativeDump (J)V
+android.hardware.camera2.impl.CameraMetadataNative nativeGetAllVendorKeys (JLjava/lang/Class;)Ljava/util/ArrayList;
+android.hardware.camera2.impl.CameraMetadataNative nativeGetBufferSize (J)J
+android.hardware.camera2.impl.CameraMetadataNative nativeGetEntryCount (J)I
+android.hardware.camera2.impl.CameraMetadataNative nativeGetTagFromKey (Ljava/lang/String;J)I
+android.hardware.camera2.impl.CameraMetadataNative nativeGetTagFromKeyLocal (JLjava/lang/String;)I
+android.hardware.camera2.impl.CameraMetadataNative nativeGetTypeFromTag (IJ)I
+android.hardware.camera2.impl.CameraMetadataNative nativeGetTypeFromTagLocal (JI)I
+android.hardware.camera2.impl.CameraMetadataNative nativeIsEmpty (J)Z
+android.hardware.camera2.impl.CameraMetadataNative nativeReadFromParcel (Landroid/os/Parcel;J)V
+android.hardware.camera2.impl.CameraMetadataNative nativeReadValues (IJ)[B
+android.hardware.camera2.impl.CameraMetadataNative nativeSetVendorId (JJ)V
+android.hardware.camera2.impl.CameraMetadataNative nativeSetupGlobalVendorTagDescriptor ()I
+android.hardware.camera2.impl.CameraMetadataNative nativeSwap (JJ)V
+android.hardware.camera2.impl.CameraMetadataNative nativeUpdate (JJ)V
+android.hardware.camera2.impl.CameraMetadataNative nativeWriteToParcel (Landroid/os/Parcel;J)V
+android.hardware.camera2.impl.CameraMetadataNative nativeWriteValues (I[BJ)V
+android.hardware.camera2.impl.CameraMetadataNative set (Landroid/hardware/camera2/CameraCharacteristics$Key;Ljava/lang/Object;)V
+android.hardware.camera2.impl.CameraMetadataNative set (Landroid/hardware/camera2/CaptureRequest$Key;Ljava/lang/Object;)V
+android.hardware.camera2.impl.CameraMetadataNative set (Landroid/hardware/camera2/CaptureResult$Key;Ljava/lang/Object;)V
+android.hardware.camera2.impl.CameraMetadataNative set (Landroid/hardware/camera2/impl/CameraMetadataNative$Key;Ljava/lang/Object;)V
+android.hardware.camera2.impl.CameraMetadataNative swap (Landroid/hardware/camera2/impl/CameraMetadataNative;)V
+android.hardware.camera2.impl.CameraMetadataNative update (Landroid/hardware/camera2/impl/CameraMetadataNative;Landroid/hardware/camera2/impl/CameraMetadataNative;)V
+android.hardware.camera2.impl.CaptureResultExtras
+android.hardware.camera2.impl.CaptureResultExtras multiResConcurrentReadersStartInfo [Landroid/hardware/camera2/impl/MultiResConcurrentReadersStartInfo;
+android.hardware.camera2.impl.MultiResConcurrentReadersStartInfo
+android.hardware.camera2.impl.PhysicalCaptureResultInfo
+android.hardware.camera2.impl.PhysicalCaptureResultInfo cameraId Ljava/lang/String;
+android.hardware.camera2.params.ExtensionSessionConfiguration getOutputConfigurations ()Ljava/util/List;
+android.hardware.camera2.params.OutputConfiguration getSurfaces ()Ljava/util/List;
+android.hardware.camera2.params.SessionConfiguration getOutputConfigurations ()Ljava/util/List;
+android.hardware.camera2.params.VendorTagDescriptor
+android.hardware.camera2.params.VendorTagDescriptorCache
+android.hardware.camera2.utils.ConcurrentCameraIdCombination
+android.hardware.camera2.utils.OutputAndInputStreamIds
+android.hardware.camera2.utils.OutputAndInputStreamIds inputStreamId I
+android.hardware.camera2.utils.OutputAndInputStreamIds offlineStreamIds [I
+android.hardware.camera2.utils.OutputAndInputStreamIds outputStreamIds [I
+android.hardware.camera2.utils.SessionConfigurationAndStreamIds deletedStreamIds [I
+android.hardware.camera2.utils.SessionConfigurationAndStreamIds sessionConfigurationDelta Landroid/hardware/camera2/params/SessionConfiguration;
+android.hardware.camera2.utils.SubmitInfo
+android.hardware.camera2.utils.SurfaceUtils
+android.hardware.camera2.utils.SurfaceUtils getSurfaceId (Landroid/view/Surface;)J
+android.hardware.camera2.utils.SurfaceUtils getSurfaceSize (Landroid/view/Surface;)Landroid/util/Size;
+android.hardware.camera2.utils.SurfaceUtils nativeDetectSurfaceDataspace (Landroid/view/Surface;)I
+android.hardware.camera2.utils.SurfaceUtils nativeDetectSurfaceDimens (Landroid/view/Surface;[I)I
+android.hardware.camera2.utils.SurfaceUtils nativeDetectSurfaceType (Landroid/view/Surface;)I
+android.hardware.camera2.utils.SurfaceUtils nativeDetectSurfaceUsageFlags (Landroid/view/Surface;)J
+android.hardware.camera2.utils.SurfaceUtils nativeGetSurfaceId (Landroid/view/Surface;)J
+android.hardware.camera2.utils.SurfaceUtils nativeGetSurfaceUniqueId (Landroid/view/Surface;)J
+android.hardware.common.fmq.MQDescriptor
+android.hardware.common.fmq.MQDescriptor flags I
+android.hardware.contexthub.SharedDataRegion sizeBytes J
+android.hardware.contexthub.SharedDataRegion$DataFlowVariableSizeElementHeader sizeBytes I
+android.hardware.contexthub.SharedDataRegionRequirements sizeBytes J
+android.hardware.display.DisplayManager mLock Ljava/lang/Object;
+android.hardware.display.DisplayManagerGlobal
+android.hardware.display.DisplayManagerGlobal getDisplayInfo (I)Landroid/view/DisplayInfo;
+android.hardware.display.DisplayManagerGlobal getInstance ()Landroid/hardware/display/DisplayManagerGlobal;
+android.hardware.display.DisplayManagerGlobal mCallback Landroid/hardware/display/DisplayManagerGlobal$DisplayManagerCallback;
+android.hardware.display.DisplayManagerGlobal mDm Landroid/hardware/display/IDisplayManager;
+android.hardware.display.DisplayManagerGlobal mLock Ljava/lang/Object;
+android.hardware.display.DisplayManagerGlobal sInstance Landroid/hardware/display/DisplayManagerGlobal;
+android.hardware.display.IDisplayManager
+android.hardware.display.IDisplayManager getDisplayInfo (I)Landroid/view/DisplayInfo;
+android.hardware.display.IDisplayManager registerCallback (Landroid/hardware/display/IDisplayManagerCallback;)V
+android.hardware.display.IDisplayManager$Stub
+android.hardware.display.IDisplayManager$Stub asBinder ()Landroid/os/IBinder;
+android.hardware.display.IDisplayManager$Stub asInterface (Landroid/os/IBinder;)Landroid/hardware/display/IDisplayManager;
+android.hardware.fingerprint.Fingerprint
+android.hardware.fingerprint.FingerprintSensorPropertiesInternal
+android.hardware.fingerprint.IFingerprintService
+android.hardware.fingerprint.IFingerprintService authenticate (Landroid/os/IBinder;JLandroid/hardware/fingerprint/IFingerprintServiceReceiver;Landroid/hardware/fingerprint/FingerprintAuthenticateOptions;)J
+android.hardware.fingerprint.IFingerprintService cancelAuthentication (Landroid/os/IBinder;Ljava/lang/String;Ljava/lang/String;J)V
+android.hardware.fingerprint.IFingerprintService getEnrolledFingerprints (ILjava/lang/String;Ljava/lang/String;)Ljava/util/List;
+android.hardware.fingerprint.IFingerprintService getSensorProperties (ILjava/lang/String;)Landroid/hardware/fingerprint/FingerprintSensorPropertiesInternal;
+android.hardware.fingerprint.IFingerprintService getSensorPropertiesInternal (Ljava/lang/String;)Ljava/util/List;
+android.hardware.fingerprint.IFingerprintService hasEnrolledFingerprints (IILjava/lang/String;)Z
+android.hardware.fingerprint.IFingerprintService hasEnrolledFingerprintsDeprecated (ILjava/lang/String;Ljava/lang/String;)Z
+android.hardware.fingerprint.IFingerprintService isHardwareDetected (ILjava/lang/String;)Z
+android.hardware.fingerprint.IFingerprintService isHardwareDetectedDeprecated (Ljava/lang/String;Ljava/lang/String;)Z
+android.hardware.fingerprint.IFingerprintService remove (Landroid/os/IBinder;IILandroid/hardware/fingerprint/IFingerprintServiceReceiver;Ljava/lang/String;)V
+android.hardware.fingerprint.IFingerprintService$Stub
+android.hardware.fingerprint.IFingerprintService$Stub asBinder ()Landroid/os/IBinder;
+android.hardware.fingerprint.IFingerprintService$Stub asInterface (Landroid/os/IBinder;)Landroid/hardware/fingerprint/IFingerprintService;
+android.hardware.input.InputDeviceVibrator$OnVibratorStateChangedListenerDelegate onVibrating (Z)V
+android.icu.util.MeasureUnit getSubtype ()Ljava/lang/String;
+android.location.ILocationManager
+android.location.ILocationManager forwardGeocode (Landroid/location/provider/ForwardGeocodeRequest;Landroid/location/provider/IGeocodeCallback;)V
+android.location.ILocationManager$Stub
+android.location.ILocationManager$Stub asBinder ()Landroid/os/IBinder;
+android.location.ILocationManager$Stub asInterface (Landroid/os/IBinder;)Landroid/location/ILocationManager;
+android.location.provider.IGeocodeCallback
+android.location.provider.IGeocodeCallback onError (Ljava/lang/String;)V
+android.location.provider.IGeocodeCallback$Stub
+android.location.provider.IGeocodeCallback$Stub asBinder ()Landroid/os/IBinder;
+android.location.provider.IGeocodeCallback$Stub asInterface (Landroid/os/IBinder;)Landroid/location/provider/IGeocodeCallback;
+android.media.AudioAttributes getFlags ()I
+android.media.AudioManager getService ()Landroid/media/IAudioService;
+android.media.AudioManager getStreamMaxVolume (I)I
+android.media.AudioManager getStreamVolume (I)I
+android.media.AudioManager sService Landroid/media/IAudioService;
+android.media.AudioTrack postEventFromNative (Ljava/lang/Object;IIILjava/lang/Object;)V
+android.media.AudioTrack setState (I)V
+android.media.CamcorderProfile
+android.media.CamcorderProfile duration I
+android.media.CamcorderProfile get (I)Landroid/media/CamcorderProfile;
+android.media.CamcorderProfile get (II)Landroid/media/CamcorderProfile;
+android.media.CamcorderProfile native_get_camcorder_profile (II)Landroid/media/CamcorderProfile;
+android.media.CamcorderProfile native_get_camcorder_profiles (IIZ)Landroid/media/EncoderProfiles;
+android.media.CamcorderProfile native_has_camcorder_profile (II)Z
+android.media.CamcorderProfile native_init ()V
+android.media.ExifInterface getDateTime ()J
+android.media.ExifInterface getDateTimeOriginal ()J
+android.media.ExifInterface mAttributes [Ljava/util/HashMap;
+android.media.IAudioService
+android.media.IAudioService adjustStreamVolume (IIILjava/lang/String;)V
+android.media.IAudioService adjustSuggestedStreamVolume (III)V
+android.media.IAudioService getStreamMaxVolume (I)I
+android.media.IAudioService getStreamVolume (I)I
+android.media.IAudioService setStreamVolume (IIILjava/lang/String;)V
+android.media.IAudioService$Stub
+android.media.IAudioService$Stub asBinder ()Landroid/os/IBinder;
+android.media.IAudioService$Stub asInterface (Landroid/os/IBinder;)Landroid/media/IAudioService;
+android.media.Image close ()V
+android.media.ImageReader
+android.media.ImageReader close ()V
+android.media.ImageReader mNativeContext J
+android.media.ImageReader nativeClose ()V
+android.media.ImageReader nativeDetachImage (Landroid/media/Image;Z)I
+android.media.ImageReader nativeGetSurface ()Landroid/view/Surface;
+android.media.ImageReader nativeImageSetup (Landroid/media/Image;)I
+android.media.ImageReader nativeReleaseImage (Landroid/media/Image;)V
+android.media.ImageReader postEventFromNative (Ljava/lang/Object;)V
+android.media.ImageReader$SurfaceImage
+android.media.ImageReader$SurfaceImage close ()V
+android.media.ImageReader$SurfaceImage mNativeBuffer J
+android.media.ImageReader$SurfaceImage mTimestamp J
+android.media.ImageReader$SurfaceImage nativeCreatePlanes (IIJ)[Landroid/media/ImageReader$SurfaceImage$SurfacePlane;
+android.media.ImageReader$SurfaceImage nativeGetFenceFd ()I
+android.media.ImageReader$SurfaceImage nativeGetFormat (I)I
+android.media.ImageReader$SurfaceImage nativeGetHardwareBuffer ()Landroid/hardware/HardwareBuffer;
+android.media.ImageReader$SurfaceImage nativeGetHeight ()I
+android.media.ImageReader$SurfaceImage nativeGetWidth ()I
+android.media.ImageReader$SurfaceImage this$0 Landroid/media/ImageReader;
+android.media.ImageReader$SurfaceImage$SurfacePlane
+android.media.MediaCodec configure (Landroid/media/MediaFormat;Landroid/view/Surface;ILandroid/media/MediaDescrambler;)V
+android.media.MediaCodec configure (Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+android.media.MediaCodec configure (Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;Landroid/os/IHwBinder;I)V
+android.media.MediaCodec mCallback Landroid/media/MediaCodec$Callback;
+android.media.MediaCodec mCallbackHandler Landroid/media/MediaCodec$EventHandler;
+android.media.MediaCodec mNativeContext J
+android.media.MediaCodec postEventFromNative (IIILjava/lang/Object;)V
+android.media.MediaCodec$CryptoInfo key [B
+android.media.MediaCodec$CryptoInfo mode I
+android.media.MediaCodec$CryptoInfo set (I[I[I[B[BI)V
+android.media.MediaCodec$MediaImage
+android.media.MediaCodec$MediaImage close ()V
+android.media.MediaCodec$MediaImage mTimestamp J
+android.media.MediaCodecInfo$CodecCapabilities$CodecCapsLegacyImpl
+android.media.MediaCodecList getInfoFor (Ljava/lang/String;)Landroid/media/MediaCodecInfo;
+android.media.MediaCodecList native_getCodecCount ()I
+android.media.MediaCrypto mNativeContext J
+android.media.MediaExtractor
+android.media.MediaExtractor mNativeContext J
+android.media.MediaExtractor native_init ()V
+android.media.MediaExtractor release ()V
+android.media.MediaFormat setLong (Ljava/lang/String;J)V
+android.media.MediaMetadataRetriever
+android.media.MediaMetadataRetriever close ()V
+android.media.MediaMetadataRetriever mNativeContext J
+android.media.MediaMetadataRetriever native_init ()V
+android.media.MediaMetadataRetriever release ()V
+android.media.MediaMetadataRetriever$BitmapParams outActualConfig Landroid/graphics/Bitmap$Config;
+android.media.MediaPlayer
+android.media.MediaPlayer create (Landroid/content/Context;I)Landroid/media/MediaPlayer;
+android.media.MediaPlayer create (Landroid/content/Context;ILandroid/media/AudioAttributes;I)Landroid/media/MediaPlayer;
+android.media.MediaPlayer create (Landroid/content/Context;Landroid/net/Uri;)Landroid/media/MediaPlayer;
+android.media.MediaPlayer create (Landroid/content/Context;Landroid/net/Uri;Landroid/view/SurfaceHolder;)Landroid/media/MediaPlayer;
+android.media.MediaPlayer create (Landroid/content/Context;Landroid/net/Uri;Landroid/view/SurfaceHolder;Landroid/media/AudioAttributes;I)Landroid/media/MediaPlayer;
+android.media.MediaPlayer getDuration ()I
+android.media.MediaPlayer mNativeContext J
+android.media.MediaPlayer mNativeSurfaceTexture J
+android.media.MediaPlayer native_init ()V
+android.media.MediaPlayer postEventFromNative (Ljava/lang/Object;IIILjava/lang/Object;)V
+android.media.MediaPlayer prepare ()V
+android.media.MediaPlayer release ()V
+android.media.MediaPlayer start ()V
+android.media.PlayerBase
+android.media.PlayerBase getService ()Landroid/media/IAudioService;
+android.media.PlayerBase mAttributes Landroid/media/AudioAttributes;
+android.media.PlayerBase mLock Ljava/lang/Object;
+android.media.PlayerBase sService Landroid/media/IAudioService;
+android.media.session.ISessionManager
+android.media.session.ISessionManager createSession (Ljava/lang/String;Ljava/lang/String;Landroid/media/session/ISessionCallback;Ljava/lang/String;Landroid/os/Bundle;I)Landroid/media/session/ISession;
+android.media.session.ISessionManager dispatchAdjustVolume (Ljava/lang/String;Ljava/lang/String;III)V
+android.media.session.ISessionManager dispatchVolumeKeyEvent (Ljava/lang/String;Ljava/lang/String;ZLandroid/view/KeyEvent;IZ)V
+android.media.session.ISessionManager$Stub
+android.media.session.ISessionManager$Stub asBinder ()Landroid/os/IBinder;
+android.media.session.ISessionManager$Stub asInterface (Landroid/os/IBinder;)Landroid/media/session/ISessionManager;
+android.metrics.LogMaker getSubtype ()I
+android.net.ConnectivityManager from (Landroid/content/Context;)Landroid/net/ConnectivityManager;
+android.net.ConnectivityManager getInstance ()Landroid/net/ConnectivityManager;
+android.net.ConnectivityManager sInstance Landroid/net/ConnectivityManager;
+android.net.IConnectivityManager
+android.net.IConnectivityManager getProxyForNetwork (Landroid/net/Network;)Landroid/net/ProxyInfo;
+android.net.IConnectivityManager$Stub
+android.net.IConnectivityManager$Stub asBinder ()Landroid/os/IBinder;
+android.net.IConnectivityManager$Stub asInterface (Landroid/os/IBinder;)Landroid/net/IConnectivityManager;
+android.net.NetworkInfo getSubtype ()I
+android.net.Proxy setHttpProxyConfiguration (Landroid/net/ProxyInfo;)V
+android.net.Proxy setHttpProxyConfiguration (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;)V
+android.net.Uri isPathPrefixMatch (Landroid/net/Uri;)Z
+android.net.connectivity.android.net.nsd.INsdManagerCallback onDiscoverServicesFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onDiscoverServicesStarted (ILandroid/net/nsd/DiscoveryRequest;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onRegisterServiceFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onRegisterServiceSucceeded (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onResolveServiceSucceeded (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onServiceFound (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onServiceInfoCallbackRegistered (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onServiceInfoCallbackRegistrationFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onServiceInfoCallbackUnregistered (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onServiceUpdated (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onServiceUpdatedLost (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onStopDiscoverySucceeded (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onStopResolutionSucceeded (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback onUnregisterServiceSucceeded (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onDiscoverServicesFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onDiscoverServicesStarted (ILandroid/net/nsd/DiscoveryRequest;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onRegisterServiceFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onRegisterServiceSucceeded (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onResolveServiceSucceeded (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onServiceFound (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onServiceInfoCallbackRegistered (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onServiceInfoCallbackRegistrationFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onServiceInfoCallbackUnregistered (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onServiceUpdated (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onServiceUpdatedLost (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onStopDiscoverySucceeded (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onStopResolutionSucceeded (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Default onUnregisterServiceSucceeded (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onDiscoverServicesFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onDiscoverServicesStarted (ILandroid/net/nsd/DiscoveryRequest;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onRegisterServiceFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onRegisterServiceSucceeded (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onResolveServiceSucceeded (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onServiceFound (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onServiceInfoCallbackRegistered (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onServiceInfoCallbackRegistrationFailed (II)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onServiceInfoCallbackUnregistered (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onServiceUpdated (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onServiceUpdatedLost (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onStopDiscoverySucceeded (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onStopResolutionSucceeded (I)V
+android.net.connectivity.android.net.nsd.INsdManagerCallback$Stub$Proxy onUnregisterServiceSucceeded (I)V
+android.net.nsd.DiscoveryRequest getAttributeFilters ()Ljava/util/Map;
+android.net.nsd.DiscoveryRequest getServiceNameFilter ()Landroid/os/PatternMatcher;
+android.net.nsd.DiscoveryRequest getSubtype ()Ljava/lang/String;
+android.net.nsd.INsdManager
+android.net.nsd.INsdManager connect (Landroid/net/connectivity/android/net/nsd/INsdManagerCallback;ZLjava/lang/String;)Landroid/net/connectivity/android/net/nsd/INsdServiceConnector;
+android.net.nsd.INsdManager$Stub
+android.net.nsd.INsdManager$Stub asBinder ()Landroid/os/IBinder;
+android.net.nsd.INsdManager$Stub asInterface (Landroid/os/IBinder;)Landroid/net/nsd/INsdManager;
+android.net.nsd.NsdManager$DiscoveryListener onServiceFound (Landroid/net/nsd/NsdServiceInfo;)V
+android.net.nsd.NsdManager$NsdCallbackImpl onDiscoverServicesFailed (II)V
+android.net.nsd.NsdManager$NsdCallbackImpl onDiscoverServicesStarted (ILandroid/net/nsd/DiscoveryRequest;)V
+android.net.nsd.NsdManager$NsdCallbackImpl onRegisterServiceFailed (II)V
+android.net.nsd.NsdManager$NsdCallbackImpl onRegisterServiceSucceeded (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.nsd.NsdManager$NsdCallbackImpl onResolveServiceSucceeded (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.nsd.NsdManager$NsdCallbackImpl onServiceFound (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.nsd.NsdManager$NsdCallbackImpl onServiceInfoCallbackRegistered (I)V
+android.net.nsd.NsdManager$NsdCallbackImpl onServiceInfoCallbackRegistrationFailed (II)V
+android.net.nsd.NsdManager$NsdCallbackImpl onServiceInfoCallbackUnregistered (I)V
+android.net.nsd.NsdManager$NsdCallbackImpl onServiceUpdated (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.nsd.NsdManager$NsdCallbackImpl onServiceUpdatedLost (ILandroid/net/nsd/NsdServiceInfo;)V
+android.net.nsd.NsdManager$NsdCallbackImpl onStopDiscoverySucceeded (I)V
+android.net.nsd.NsdManager$NsdCallbackImpl onStopResolutionSucceeded (I)V
+android.net.nsd.NsdManager$NsdCallbackImpl onUnregisterServiceSucceeded (I)V
+android.net.nsd.NsdManager$PerNetworkDiscoveryTracker$DelegatingDiscoveryListener onServiceFound (Landroid/net/nsd/NsdServiceInfo;)V
+android.net.nsd.NsdManager$ServiceInfoCallback onServiceInfoCallbackRegistered ()V
+android.net.nsd.NsdManager$ServiceInfoCallback onServiceInfoCallbackRegistrationFailed (I)V
+android.net.nsd.NsdManager$ServiceInfoCallback onServiceInfoCallbackUnregistered ()V
+android.net.nsd.NsdManager$ServiceInfoCallback onServiceUpdated (Landroid/net/nsd/NsdServiceInfo;)V
+android.net.nsd.NsdServiceInfo getServiceType ()Ljava/lang/String;
+android.net.nsd.NsdServiceInfo getSubtypes ()Ljava/util/Set;
+android.net.nsd.NsdServiceInfo setSubtypes (Ljava/util/Set;)V
+android.os.BaseBundle get (Ljava/lang/String;)Ljava/lang/Object;
+android.os.BaseBundle get (Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
+android.os.BaseBundle putBoolean (Ljava/lang/String;Z)V
+android.os.Binder setIsDirectlyHandlingTransactionOverride (Z)V
+android.os.Bundle clone ()Ljava/lang/Object;
+android.os.CancellationSignal cancel ()V
+android.os.CombinedVibration getDuration ()J
+android.os.CombinedVibration getDuration (Landroid/util/SparseArray;)J
+android.os.FileBridge
+android.os.FileBridge getClientSocket ()Landroid/os/ParcelFileDescriptor;
+android.os.FileBridge run ()V
+android.os.FileBridge setTargetFile (Landroid/os/ParcelFileDescriptor;)V
+android.os.FileUtils buildUniqueFile (Ljava/io/File;Ljava/lang/String;)Ljava/io/File;
+android.os.FileUtils buildUniqueFile (Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)Ljava/io/File;
+android.os.FileUtils buildValidFatFilename (Ljava/lang/String;)Ljava/lang/String;
+android.os.Handler mCallback Landroid/os/Handler$Callback;
+android.os.Handler runWithScissors (Ljava/lang/Runnable;J)Z
+android.os.IBatteryPropertiesRegistrar
+android.os.IBatteryPropertiesRegistrar getProperty (ILandroid/os/BatteryProperty;)I
+android.os.IBatteryPropertiesRegistrar$Stub
+android.os.IBatteryPropertiesRegistrar$Stub asBinder ()Landroid/os/IBinder;
+android.os.IBatteryPropertiesRegistrar$Stub asInterface (Landroid/os/IBinder;)Landroid/os/IBatteryPropertiesRegistrar;
+android.os.IDeviceIdleController
+android.os.IDeviceIdleController$Stub
+android.os.IDeviceIdleController$Stub asBinder ()Landroid/os/IBinder;
+android.os.IDeviceIdleController$Stub asInterface (Landroid/os/IBinder;)Landroid/os/IDeviceIdleController;
+android.os.IVibratorManagerService
+android.os.IVibratorManagerService cancelVibrate (ILandroid/os/IBinder;)V
+android.os.IVibratorManagerService getVibratorIds ()[I
+android.os.IVibratorManagerService getVibratorInfo (I)Landroid/os/VibratorInfo;
+android.os.IVibratorManagerService isVibrating (I)Z
+android.os.IVibratorManagerService registerVibratorStateListener (ILandroid/os/IVibratorStateListener;)Z
+android.os.IVibratorManagerService unregisterVibratorStateListener (ILandroid/os/IVibratorStateListener;)Z
+android.os.IVibratorManagerService vibrate (IILjava/lang/String;Landroid/os/CombinedVibration;Landroid/os/VibrationAttributes;Ljava/lang/String;Landroid/os/IBinder;)V
+android.os.IVibratorManagerService$Stub
+android.os.IVibratorManagerService$Stub asBinder ()Landroid/os/IBinder;
+android.os.IVibratorManagerService$Stub asInterface (Landroid/os/IBinder;)Landroid/os/IVibratorManagerService;
+android.os.IVibratorStateListener onVibrating (Z)V
+android.os.IVibratorStateListener$Default onVibrating (Z)V
+android.os.IVibratorStateListener$Stub$Proxy onVibrating (Z)V
+android.os.LocaleList get (I)Ljava/util/Locale;
+android.os.LocaleList sLock Ljava/lang/Object;
+android.os.Looper mThread Ljava/lang/Thread;
+android.os.Message flags I
+android.os.Message getTarget ()Landroid/os/Handler;
+android.os.MessageQueue mIdleHandlers Ljava/util/ArrayList;
+android.os.Parcel addFlags (I)V
+android.os.Parcel getFlags ()I
+android.os.Parcel setFlags (I)V
+android.os.PatternMatcher getType ()I
+android.os.PersistableBundle clone ()Ljava/lang/Object;
+android.os.Process setUid (I)I
+android.os.ResultReceiver
+android.os.ResultReceiver mHandler Landroid/os/Handler;
+android.os.ResultReceiver send (ILandroid/os/Bundle;)V
+android.os.ServiceManager
+android.os.ServiceManager getService (Ljava/lang/String;)Landroid/os/IBinder;
+android.os.ServiceManager sCache Ljava/util/Map;
+android.os.ServiceManager sLock Ljava/lang/Object;
+android.os.ServiceSpecificException
+android.os.SystemClock uptimeNanos ()J
+android.os.SystemProperties
+android.os.SystemProperties find (Ljava/lang/String;)Landroid/os/SystemProperties$Handle;
+android.os.SystemProperties get (Ljava/lang/String;)Ljava/lang/String;
+android.os.SystemProperties get (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+android.os.SystemProperties native_get (J)Ljava/lang/String;
+android.os.SystemProperties native_get (Ljava/lang/String;)Ljava/lang/String;
+android.os.SystemProperties native_get (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+android.os.SystemProperties set (Ljava/lang/String;Ljava/lang/String;)V
+android.os.SystemVibrator$MultiVibratorStateListener onVibrating (IZ)V
+android.os.SystemVibratorManager$OnVibratorStateChangedListenerDelegate onVibrating (Z)V
+android.os.VibratorInfo getId ()I
+android.os.VibratorInfo$Builder
+android.os.VibratorInfo$Builder build ()Landroid/os/VibratorInfo;
+android.os.VibratorInfo$Builder setSupportedEffects ([I)Landroid/os/VibratorInfo$Builder;
+android.os.health.HealthStatsParceler
+android.os.health.HealthStatsWriter
+android.os.health.UidHealthStats CONSTANTS Landroid/os/health/HealthKeys$Constants;
+android.permission.IPermissionManager
+android.permission.IPermissionManager checkPermission (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)I
+android.permission.IPermissionManager getPermissionRequestState (Ljava/lang/String;Ljava/lang/String;I)I
+android.permission.IPermissionManager grantRuntimePermission (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
+android.permission.IPermissionManager revokeRuntimePermission (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)V
+android.permission.IPermissionManager shouldShowRequestPermissionRationale (Ljava/lang/String;Ljava/lang/String;II)Z
+android.permission.IPermissionManager$Stub
+android.permission.IPermissionManager$Stub asBinder ()Landroid/os/IBinder;
+android.permission.IPermissionManager$Stub asInterface (Landroid/os/IBinder;)Landroid/permission/IPermissionManager;
+android.permission.PermissionManager
+android.permission.PermissionManager checkPermission (Ljava/lang/String;III)I
+android.permission.PermissionManager checkPermission (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+android.permission.PermissionManager disablePackageNamePermissionCache ()V
+android.permission.PermissionManager disablePermissionCache ()V
+android.permission.PermissionManager getPermissionRequestState (Ljava/lang/String;Ljava/lang/String;I)I
+android.permission.PermissionManager grantRuntimePermission (Ljava/lang/String;Ljava/lang/String;Landroid/os/UserHandle;)V
+android.permission.PermissionManager grantRuntimePermission (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+android.permission.PermissionManager revokeRuntimePermission (Ljava/lang/String;Ljava/lang/String;Landroid/os/UserHandle;Ljava/lang/String;)V
+android.permission.PermissionManager revokeRuntimePermission (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+android.permission.PermissionManager shouldShowRequestPermissionRationale (Ljava/lang/String;)Z
+android.provider.DocumentsContract openImageThumbnail (Ljava/io/File;)Landroid/content/res/AssetFileDescriptor;
+android.provider.DocumentsProvider getType (Landroid/net/Uri;)Ljava/lang/String;
+android.provider.DocumentsProvider query (Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/CancellationSignal;)Landroid/database/Cursor;
+android.provider.DocumentsProvider query (Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+android.provider.DocumentsProvider query (Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/database/Cursor;
+android.security.net.config.DirectoryCertificateSource
+android.security.net.config.DirectoryCertificateSource mDir Ljava/io/File;
+android.security.net.config.DirectoryCertificateSource mLock Ljava/lang/Object;
+android.security.net.config.SystemCertificateSource
+android.security.net.config.SystemCertificateSource getInstance ()Landroid/security/net/config/SystemCertificateSource;
+android.security.net.config.UserCertificateSource
+android.security.net.config.UserCertificateSource getInstance ()Landroid/security/net/config/UserCertificateSource;
+android.service.chooser.ChooserResult getType ()I
+android.service.notification.StatusBarNotification clone ()Landroid/service/notification/StatusBarNotification;
+android.service.notification.StatusBarNotification clone ()Ljava/lang/Object;
+android.service.notification.StatusBarNotification getId ()I
+android.service.notification.StatusBarNotification getPackageName ()Ljava/lang/String;
+android.service.notification.StatusBarNotification id I
+android.service.notification.StatusBarNotification key ()Ljava/lang/String;
+android.service.notification.StatusBarNotification key Ljava/lang/String;
+android.service.textclassifier.ITextClassifierCallback
+android.service.textclassifier.ITextClassifierCallback onFailure ()V
+android.service.textclassifier.ITextClassifierCallback onSuccess (Landroid/os/Bundle;)V
+android.service.textclassifier.ITextClassifierCallback$Stub
+android.service.textclassifier.ITextClassifierCallback$Stub asBinder ()Landroid/os/IBinder;
+android.service.textclassifier.ITextClassifierCallback$Stub asInterface (Landroid/os/IBinder;)Landroid/service/textclassifier/ITextClassifierCallback;
+android.service.textclassifier.ITextClassifierService
+android.service.textclassifier.ITextClassifierService$Stub
+android.service.textclassifier.ITextClassifierService$Stub asBinder ()Landroid/os/IBinder;
+android.service.textclassifier.ITextClassifierService$Stub asInterface (Landroid/os/IBinder;)Landroid/service/textclassifier/ITextClassifierService;
+android.speech.tts.ITextToSpeechManager
+android.speech.tts.ITextToSpeechManager createSession (Ljava/lang/String;Landroid/speech/tts/ITextToSpeechSessionCallback;)V
+android.speech.tts.ITextToSpeechManager$Stub
+android.speech.tts.ITextToSpeechManager$Stub asBinder ()Landroid/os/IBinder;
+android.speech.tts.ITextToSpeechManager$Stub asInterface (Landroid/os/IBinder;)Landroid/speech/tts/ITextToSpeechManager;
+android.speech.tts.ITextToSpeechSession
+android.speech.tts.ITextToSpeechSession disconnect ()V
+android.speech.tts.ITextToSpeechSession$Stub
+android.speech.tts.ITextToSpeechSession$Stub asBinder ()Landroid/os/IBinder;
+android.speech.tts.ITextToSpeechSession$Stub asInterface (Landroid/os/IBinder;)Landroid/speech/tts/ITextToSpeechSession;
+android.text.TextUtils sLock Ljava/lang/Object;
+android.text.format.DateUtils sLock Ljava/lang/Object;
+android.util.ArrayMap get (Ljava/lang/Object;)Ljava/lang/Object;
+android.util.ArraySet add (Ljava/lang/Object;)Z
+android.util.LruCache get (Ljava/lang/Object;)Ljava/lang/Object;
+android.util.Singleton
+android.util.Singleton create ()Ljava/lang/Object;
+android.util.Singleton get ()Ljava/lang/Object;
+android.util.Singleton mInstance Ljava/lang/Object;
+android.util.TypedValue type I
+android.view.Choreographer getInstance ()Landroid/view/Choreographer;
+android.view.Choreographer mHandler Landroid/view/Choreographer$FrameHandler;
+android.view.Choreographer mLock Ljava/lang/Object;
+android.view.ContextThemeWrapper attachBaseContext (Landroid/content/Context;)V
+android.view.Display getDisplayInfo (Landroid/view/DisplayInfo;)Z
+android.view.Display getFlags ()I
+android.view.Display getType ()I
+android.view.Display mLock Ljava/lang/Object;
+android.view.DisplayCutout NO_CUTOUT Landroid/view/DisplayCutout;
+android.view.DisplayCutout getRotated (IIII)Landroid/view/DisplayCutout;
+android.view.DisplayCutout$CutoutPathParserInfo
+android.view.DisplayCutout$CutoutPathParserInfo equals (Ljava/lang/Object;)Z
+android.view.DisplayCutout$CutoutPathParserInfo hashCode ()I
+android.view.DisplayInfo displayCutout Landroid/view/DisplayCutout;
+android.view.IWindowManager
+android.view.IWindowManager getPossibleDisplayInfo (I)Ljava/util/List;
+android.view.IWindowManager getWindowInsets (ILandroid/os/IBinder;Landroid/view/InsetsState;)V
+android.view.IWindowManager isKeyguardSecure (I)Z
+android.view.IWindowManager openSession (Landroid/view/IWindowSessionCallback;)Landroid/view/IWindowSession;
+android.view.IWindowManager setWindowingMode (II)V
+android.view.IWindowManager$Stub
+android.view.IWindowManager$Stub asBinder ()Landroid/os/IBinder;
+android.view.IWindowManager$Stub asInterface (Landroid/os/IBinder;)Landroid/view/IWindowManager;
+android.view.IWindowSession
+android.view.IWindowSession addToDisplay (Landroid/view/IWindow;Landroid/view/WindowManager$LayoutParams;IIILandroid/view/InputChannel;Landroid/view/WindowRelayoutResult;)I
+android.view.IWindowSession relayout (Landroid/view/IWindow;Landroid/view/WindowManager$LayoutParams;IIIIIILandroid/view/WindowRelayoutResult;Landroid/view/SurfaceControl;)I
+android.view.IWindowSession remove (Landroid/os/IBinder;)V
+android.view.IWindowSession reportSystemGestureExclusionChanged (Landroid/view/IWindow;Ljava/util/List;)V
+android.view.IWindowSession updateRequestedVisibleTypes (Landroid/view/IWindow;ILandroid/view/inputmethod/ImeTracker$Token;)V
+android.view.IWindowSession$Stub
+android.view.IWindowSession$Stub asBinder ()Landroid/os/IBinder;
+android.view.IWindowSession$Stub asInterface (Landroid/os/IBinder;)Landroid/view/IWindowSession;
+android.view.InputDevice getId ()I
+android.view.InputEvent cancel ()V
+android.view.InputEvent getId ()I
+android.view.InputEvent mNextSeq Ljava/util/concurrent/atomic/AtomicInteger;
+android.view.InsetsFlags appearance I
+android.view.InsetsFlags behavior I
+android.view.InsetsSource
+android.view.InsetsSource createId (Ljava/lang/Object;II)I
+android.view.InsetsSource equals (Ljava/lang/Object;)Z
+android.view.InsetsSource equals (Ljava/lang/Object;Z)Z
+android.view.InsetsSource getFlags ()I
+android.view.InsetsSource getFrame ()Landroid/graphics/Rect;
+android.view.InsetsSource getId ()I
+android.view.InsetsSource getType ()I
+android.view.InsetsSource getType (I)I
+android.view.InsetsSource hashCode ()I
+android.view.InsetsSource isVisible ()Z
+android.view.InsetsSource set (Landroid/view/InsetsSource;)V
+android.view.InsetsSource setFlags (I)Landroid/view/InsetsSource;
+android.view.InsetsSource setFlags (II)Landroid/view/InsetsSource;
+android.view.InsetsSource setFrame (IIII)Landroid/view/InsetsSource;
+android.view.InsetsSource setFrame (Landroid/graphics/Rect;)Landroid/view/InsetsSource;
+android.view.InsetsSource setVisible (Z)Landroid/view/InsetsSource;
+android.view.InsetsSourceControl
+android.view.InsetsSourceControl equals (Ljava/lang/Object;)Z
+android.view.InsetsSourceControl getId ()I
+android.view.InsetsSourceControl getType ()I
+android.view.InsetsSourceControl hashCode ()I
+android.view.InsetsSourceControl release (Ljava/util/function/Consumer;)V
+android.view.InsetsSourceControl$Array
+android.view.InsetsSourceControl$Array equals (Ljava/lang/Object;)Z
+android.view.InsetsSourceControl$Array get ()[Landroid/view/InsetsSourceControl;
+android.view.InsetsSourceControl$Array hashCode ()I
+android.view.InsetsSourceControl$Array release ()V
+android.view.InsetsSourceControl$Array set ([Landroid/view/InsetsSourceControl;Z)V
+android.view.InsetsState getDisplayCutoutSafe (Landroid/graphics/Rect;)V
+android.view.InsetsState getDisplayFrame ()Landroid/graphics/Rect;
+android.view.InsetsState getOrCreateSource (II)Landroid/view/InsetsSource;
+android.view.InsetsState removeSourceAt (I)V
+android.view.InsetsState set (Landroid/view/InsetsState;)V
+android.view.InsetsState set (Landroid/view/InsetsState;I)V
+android.view.InsetsState set (Landroid/view/InsetsState;Z)V
+android.view.InsetsState setDisplayCutout (Landroid/view/DisplayCutout;)V
+android.view.InsetsState sourceAt (I)Landroid/view/InsetsSource;
+android.view.InsetsState sourceSize ()I
+android.view.KeyCharacterMap$KeyData meta [C
+android.view.KeyEvent cancel ()V
+android.view.KeyEvent getFlags ()I
+android.view.KeyEvent getId ()I
+android.view.KeyEvent setFlags (I)V
+android.view.MotionEvent cancel ()V
+android.view.MotionEvent getFlags ()I
+android.view.MotionEvent getId ()I
+android.view.MotionEvent setActionButton (I)V
+android.view.Surface mLock Ljava/lang/Object;
+android.view.Surface mNativeObject J
+android.view.SurfaceControl mLock Ljava/lang/Object;
+android.view.SurfaceControl mNativeObject J
+android.view.SurfaceControl$Builder setContainerLayer ()Landroid/view/SurfaceControl$Builder;
+android.view.SurfaceControl$Transaction setDestinationFrame (Landroid/view/SurfaceControl;II)Landroid/view/SurfaceControl$Transaction;
+android.view.SurfaceControl$Transaction setDestinationFrame (Landroid/view/SurfaceControl;Landroid/graphics/Rect;)Landroid/view/SurfaceControl$Transaction;
+android.view.SurfaceView mBlastSurfaceControl Landroid/view/SurfaceControl;
+android.view.SurfaceView mRTLastReportedPosition Landroid/graphics/Rect;
+android.view.SurfaceView mRTLastSetCrop Landroid/graphics/RectF;
+android.view.SurfaceView mScreenRect Landroid/graphics/Rect;
+android.view.SurfaceView mSurfaceHeight I
+android.view.SurfaceView mSurfaceWidth I
+android.view.SurfaceView setFrame (IIII)Z
+android.view.View Z Landroid/util/Property;
+android.view.View autofill (Landroid/util/SparseArray;)V
+android.view.View autofill (Landroid/view/autofill/AutofillValue;)V
+android.view.View cancel (Landroid/view/View$SendAccessibilityEventThrottle;)V
+android.view.View draw (Landroid/graphics/Canvas;)V
+android.view.View draw (Landroid/graphics/Canvas;Landroid/view/ViewGroup;J)Z
+android.view.View getId ()I
+android.view.View getViewRootImpl ()Landroid/view/ViewRootImpl;
+android.view.View isFocused ()Z
+android.view.View mAttributes [Ljava/lang/String;
+android.view.View setEnabled (Z)V
+android.view.View setFlags (II)V
+android.view.View setFrame (IIII)Z
+android.view.ViewRootImpl
+android.view.ViewRootImpl dispatchInputEvent (Landroid/view/InputEvent;)V
+android.view.ViewRootImpl dispatchInputEvent (Landroid/view/InputEvent;Landroid/view/InputEventReceiver;)V
+android.view.ViewRootImpl draw (ZLandroid/window/SurfaceSyncGroup;Z)Z
+android.view.ViewRootImpl getDisplayFrame (Landroid/graphics/Rect;)V
+android.view.ViewRootImpl getTitle ()Ljava/lang/CharSequence;
+android.view.ViewRootImpl getWindowInsets (Z)Landroid/view/WindowInsets;
+android.view.ViewRootImpl handleAppVisibility (ZI)V
+android.view.ViewRootImpl mHandler Landroid/view/ViewRootImpl$ViewRootHandler;
+android.view.ViewRootImpl mThread Ljava/lang/Thread;
+android.view.ViewRootImpl mWindowLayout Landroid/view/WindowLayout;
+android.view.ViewRootImpl setFrame (Landroid/graphics/Rect;)V
+android.view.ViewRootImpl showInsets (ILandroid/view/inputmethod/ImeTracker$Token;)V
+android.view.Window addFlags (I)V
+android.view.Window clearFlags (I)V
+android.view.Window mCallback Landroid/view/Window$Callback;
+android.view.Window setFlags (II)V
+android.view.WindowInsets getFrame ()Landroid/util/Size;
+android.view.WindowInsets$Type displayCutout ()I
+android.view.WindowManager$LayoutParams insetsFlags Landroid/view/InsetsFlags;
+android.view.WindowManagerGlobal
+android.view.WindowManagerGlobal getInstance ()Landroid/view/WindowManagerGlobal;
+android.view.WindowManagerGlobal getRootViews (Landroid/os/IBinder;)Ljava/util/ArrayList;
+android.view.WindowManagerGlobal getWindowViews ()Ljava/util/ArrayList;
+android.view.WindowManagerGlobal mLock Ljava/lang/Object;
+android.view.WindowManagerGlobal mViews Ljava/util/ArrayList;
+android.view.WindowManagerGlobal sWindowManagerService Landroid/view/IWindowManager;
+android.view.WindowManagerGlobal sWindowSession Landroid/view/IWindowSession;
+android.view.WindowManagerGlobal trimMemory (I)V
+android.view.WindowRelayoutResult
+android.view.WindowRelayoutResult activeControls Landroid/view/InsetsSourceControl$Array;
+android.view.WindowRelayoutResult activityWindowInfo Landroid/window/ActivityWindowInfo;
+android.view.WindowRelayoutResult frames Landroid/window/ClientWindowFrames;
+android.view.WindowRelayoutResult insetsState Landroid/view/InsetsState;
+android.view.WindowRelayoutResult mergedConfiguration Landroid/util/MergedConfiguration;
+android.view.accessibility.AccessibilityNodeInfo getPackageName ()Ljava/lang/CharSequence;
+android.view.accessibility.AccessibilityNodeInfo setEnabled (Z)V
+android.view.autofill.IAutoFillManager
+android.view.autofill.IAutoFillManager startSession (Landroid/os/IBinder;Landroid/os/IBinder;Landroid/view/autofill/AutofillId;Landroid/graphics/Rect;Landroid/view/autofill/AutofillValue;IZILandroid/content/ComponentName;ZLcom/android/internal/os/IResultReceiver;)V
+android.view.autofill.IAutoFillManager$Stub
+android.view.autofill.IAutoFillManager$Stub asBinder ()Landroid/os/IBinder;
+android.view.autofill.IAutoFillManager$Stub asInterface (Landroid/os/IBinder;)Landroid/view/autofill/IAutoFillManager;
+android.view.translation.ITranslationManager
+android.view.translation.ITranslationManager onSessionCreated (Landroid/view/translation/TranslationContext;ILcom/android/internal/os/IResultReceiver;I)V
+android.view.translation.ITranslationManager$Stub
+android.view.translation.ITranslationManager$Stub asBinder ()Landroid/os/IBinder;
+android.view.translation.ITranslationManager$Stub asInterface (Landroid/os/IBinder;)Landroid/view/translation/ITranslationManager;
+android.webkit.WebView setFrame (IIII)Z
+android.widget.AbsListView setFrame (IIII)Z
+android.widget.Button
+android.widget.CompoundButton autofill (Landroid/view/autofill/AutofillValue;)V
+android.widget.ImageView setFrame (IIII)Z
+android.widget.RadioButton
+android.widget.RemoteViews addFlags (I)V
+android.widget.RemoteViews clone ()Landroid/widget/RemoteViews;
+android.widget.RemoteViews clone ()Ljava/lang/Object;
+android.widget.RemoteViews getPackage ()Ljava/lang/String;
+android.widget.RemoteViews mergeRemoteViews (Landroid/widget/RemoteViews;)V
+android.widget.RemoteViews setLong (ILjava/lang/String;J)V
+android.widget.TextView autofill (Landroid/view/autofill/AutofillValue;)V
+android.widget.TextView getText ()Ljava/lang/CharSequence;
+android.widget.TextView mText Ljava/lang/CharSequence;
+android.widget.TextView setEnabled (Z)V
+android.widget.TextView setFrame (IIII)Z
+android.widget.Toast cancel ()V
+android.widget.Toast getDuration ()I
+android.widget.Toast getService ()Landroid/app/INotificationManager;
+android.widget.Toast mHandler Landroid/os/Handler;
+android.widget.Toast sService Landroid/app/INotificationManager;
+android.window.ClientWindowFrames frame Landroid/graphics/Rect;
+android.window.ClientWindowFrames seq I
+com.android.internal.R$styleable
+com.android.internal.R$styleable AppWidgetProviderInfo [I
+com.android.internal.app.IAppOpsService
+com.android.internal.app.IAppOpsService checkOperation (IILjava/lang/String;)I
+com.android.internal.app.IAppOpsService checkPackage (ILjava/lang/String;)I
+com.android.internal.app.IAppOpsService permissionToOpCode (Ljava/lang/String;)I
+com.android.internal.app.IAppOpsService$Stub
+com.android.internal.app.IAppOpsService$Stub asBinder ()Landroid/os/IBinder;
+com.android.internal.app.IAppOpsService$Stub asInterface (Landroid/os/IBinder;)Lcom/android/internal/app/IAppOpsService;
+com.android.internal.app.IBatteryStats
+com.android.internal.app.IBatteryStats KEY_UID_SNAPSHOTS Ljava/lang/String;
+com.android.internal.app.IBatteryStats isCharging ()Z
+com.android.internal.app.IBatteryStats takeUidSnapshotsAsync ([ILandroid/os/ResultReceiver;)V
+com.android.internal.app.IBatteryStats$Stub
+com.android.internal.app.IBatteryStats$Stub asBinder ()Landroid/os/IBinder;
+com.android.internal.app.IBatteryStats$Stub asInterface (Landroid/os/IBinder;)Lcom/android/internal/app/IBatteryStats;
+com.android.internal.app.ResolverActivity
+com.android.internal.app.ResolverActivity dismiss ()V
+com.android.internal.app.ResolverActivity mRegistered Z
+com.android.internal.app.ResolverActivity mTitle Ljava/lang/CharSequence;
+com.android.internal.appwidget.IAppWidgetHost providersChanged ()V
+com.android.internal.appwidget.IAppWidgetHost$Default providersChanged ()V
+com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy providersChanged ()V
+com.android.internal.appwidget.IAppWidgetService
+com.android.internal.appwidget.IAppWidgetService allocateAppWidgetId (Ljava/lang/String;I)I
+com.android.internal.appwidget.IAppWidgetService bindAppWidgetId (Ljava/lang/String;IILandroid/content/ComponentName;Landroid/os/Bundle;)Z
+com.android.internal.appwidget.IAppWidgetService bindRemoteViewsService (Ljava/lang/String;ILandroid/content/Intent;Landroid/app/IApplicationThread;Landroid/os/IBinder;Landroid/app/IServiceConnection;J)Z
+com.android.internal.appwidget.IAppWidgetService deleteAllHosts ()V
+com.android.internal.appwidget.IAppWidgetService deleteAppWidgetId (Ljava/lang/String;I)V
+com.android.internal.appwidget.IAppWidgetService deleteHost (Ljava/lang/String;I)V
+com.android.internal.appwidget.IAppWidgetService getAppWidgetIds (Landroid/content/ComponentName;)[I
+com.android.internal.appwidget.IAppWidgetService getAppWidgetIdsForHost (Ljava/lang/String;I)[I
+com.android.internal.appwidget.IAppWidgetService getAppWidgetInfo (Ljava/lang/String;I)Landroid/appwidget/AppWidgetProviderInfo;
+com.android.internal.appwidget.IAppWidgetService getAppWidgetOptions (Ljava/lang/String;I)Landroid/os/Bundle;
+com.android.internal.appwidget.IAppWidgetService getAppWidgetViews (Ljava/lang/String;I)Landroid/widget/RemoteViews;
+com.android.internal.appwidget.IAppWidgetService getInstalledProvidersForProfile (IILjava/lang/String;)Landroid/content/pm/ParceledListSlice;
+com.android.internal.appwidget.IAppWidgetService getMaxBitmapMemory ()I
+com.android.internal.appwidget.IAppWidgetService getWidgetPreview (Ljava/lang/String;Landroid/content/ComponentName;II)Landroid/widget/RemoteViews;
+com.android.internal.appwidget.IAppWidgetService hasBindAppWidgetPermission (Ljava/lang/String;I)Z
+com.android.internal.appwidget.IAppWidgetService isBoundWidgetPackage (Ljava/lang/String;I)Z
+com.android.internal.appwidget.IAppWidgetService isFirstConfigActivityPending (Ljava/lang/String;I)Z
+com.android.internal.appwidget.IAppWidgetService isRequestPinAppWidgetSupported (Ljava/lang/String;)Z
+com.android.internal.appwidget.IAppWidgetService notifyAppWidgetViewDataChanged (Ljava/lang/String;[II)V
+com.android.internal.appwidget.IAppWidgetService partiallyUpdateAppWidgetIds (Ljava/lang/String;[ILandroid/widget/RemoteViews;)V
+com.android.internal.appwidget.IAppWidgetService removeWidgetPreview (Landroid/content/ComponentName;I)V
+com.android.internal.appwidget.IAppWidgetService requestPinAppWidget (Ljava/lang/String;Landroid/content/ComponentName;Landroid/os/Bundle;Landroid/content/IntentSender;)Z
+com.android.internal.appwidget.IAppWidgetService setWidgetPreview (Landroid/content/ComponentName;ILandroid/widget/RemoteViews;)Z
+com.android.internal.appwidget.IAppWidgetService startListening (Lcom/android/internal/appwidget/IAppWidgetHost;Ljava/lang/String;I[I)Landroid/content/pm/ParceledListSlice;
+com.android.internal.appwidget.IAppWidgetService stopListening (Ljava/lang/String;I)V
+com.android.internal.appwidget.IAppWidgetService updateAppWidgetIds (Ljava/lang/String;[ILandroid/widget/RemoteViews;)V
+com.android.internal.appwidget.IAppWidgetService updateAppWidgetOptions (Ljava/lang/String;ILandroid/os/Bundle;)V
+com.android.internal.appwidget.IAppWidgetService updateAppWidgetProvider (Landroid/content/ComponentName;Landroid/widget/RemoteViews;)V
+com.android.internal.appwidget.IAppWidgetService updateAppWidgetProviderInfo (Landroid/content/ComponentName;Ljava/lang/String;)V
+com.android.internal.appwidget.IAppWidgetService$Stub
+com.android.internal.appwidget.IAppWidgetService$Stub asBinder ()Landroid/os/IBinder;
+com.android.internal.appwidget.IAppWidgetService$Stub asInterface (Landroid/os/IBinder;)Lcom/android/internal/appwidget/IAppWidgetService;
+com.android.internal.content.ReferrerIntent
+com.android.internal.content.ReferrerIntent equals (Ljava/lang/Object;)Z
+com.android.internal.content.ReferrerIntent hashCode ()I
+com.android.internal.os.IResultReceiver
+com.android.internal.os.IResultReceiver send (ILandroid/os/Bundle;)V
+com.android.internal.os.IResultReceiver$Stub
+com.android.internal.os.IResultReceiver$Stub asBinder ()Landroid/os/IBinder;
+com.android.internal.os.IResultReceiver$Stub asInterface (Landroid/os/IBinder;)Lcom/android/internal/os/IResultReceiver;
+com.android.internal.pm.parsing.pkg.PackageImpl getProtectedBroadcasts ()Ljava/util/List;
+com.android.internal.pm.parsing.pkg.PackageImpl getQueriesIntents ()Ljava/util/List;
+com.android.internal.pm.parsing.pkg.PackageImpl getQueriesPackages ()Ljava/util/List;
+com.android.internal.pm.parsing.pkg.PackageImpl getQueriesProviders ()Ljava/util/Set;
+com.android.internal.pm.parsing.pkg.PackageImpl getRequestedPermissions ()Ljava/util/Set;
+com.android.internal.pm.parsing.pkg.PackageImpl hideAsFinal ()Lcom/android/internal/pm/parsing/pkg/AndroidPackageInternal;
+com.android.internal.pm.parsing.pkg.PackageImpl setNativeLibraryDir (Ljava/lang/String;)Lcom/android/internal/pm/parsing/pkg/PackageImpl;
+com.android.internal.pm.parsing.pkg.PackageImpl setNativeLibraryDir (Ljava/lang/String;)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+com.android.internal.pm.parsing.pkg.PackageImpl setNativeLibraryRootDir (Ljava/lang/String;)Lcom/android/internal/pm/parsing/pkg/PackageImpl;
+com.android.internal.pm.parsing.pkg.PackageImpl setNativeLibraryRootDir (Ljava/lang/String;)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+com.android.internal.pm.parsing.pkg.PackageImpl setSystem (Z)Lcom/android/internal/pm/parsing/pkg/PackageImpl;
+com.android.internal.pm.parsing.pkg.PackageImpl setSystem (Z)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+com.android.internal.pm.parsing.pkg.ParsedPackage hideAsFinal ()Lcom/android/internal/pm/parsing/pkg/AndroidPackageInternal;
+com.android.internal.pm.parsing.pkg.ParsedPackage setNativeLibraryDir (Ljava/lang/String;)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+com.android.internal.pm.parsing.pkg.ParsedPackage setNativeLibraryRootDir (Ljava/lang/String;)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+com.android.internal.pm.parsing.pkg.ParsedPackage setSystem (Z)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+com.android.internal.pm.pkg.parsing.ParsingPackage getRequestedPermissions ()Ljava/util/Set;
+com.android.server.pm.pkg.AndroidPackage getProtectedBroadcasts ()Ljava/util/List;
+com.android.server.pm.pkg.AndroidPackage getQueriesIntents ()Ljava/util/List;
+com.android.server.pm.pkg.AndroidPackage getQueriesPackages ()Ljava/util/List;
+com.android.server.pm.pkg.AndroidPackage getQueriesProviders ()Ljava/util/Set;
+com.android.server.pm.pkg.AndroidPackage getRequestedPermissions ()Ljava/util/Set;
+com.android.server.sip.SipWakeupTimer stopped ()Z
+com.android.server.wm.nano.WindowManagerProtos$TaskSnapshotProto appearance I
+com.droidsim.ProcessIdentity
+com.droidsim.ProcessIdentity get ()[I
+com.droidsim.ProcessIdentity set (II)Z
+com.droidsim.SystemAssets
+com.droidsim.SystemAssets frameworkApkPath ()Ljava/lang/String;
+com.droidsim.am.ActiveServices
+com.droidsim.am.ActiveServices bindService (Landroid/os/IBinder;Landroid/content/Intent;Ljava/lang/String;Landroid/app/IServiceConnection;JLjava/lang/String;Ljava/lang/String;)I
+com.droidsim.am.ActiveServices connect (Lcom/droidsim/am/ActiveServices$ServiceRecord;Lcom/droidsim/am/ActiveServices$Connection;Landroid/os/IBinder;)V
+com.droidsim.am.ActiveServices get ()Lcom/droidsim/am/ActiveServices;
+com.droidsim.am.ActiveServices getServices (I)Ljava/util/List;
+com.droidsim.am.ActiveServices key (Landroid/content/ComponentName;Ljava/lang/String;)Ljava/lang/String;
+com.droidsim.am.ActiveServices mServices Ljava/util/Map;
+com.droidsim.am.ActiveServices record (Landroid/content/pm/ServiceInfo;Ljava/lang/String;)Lcom/droidsim/am/ActiveServices$ServiceRecord;
+com.droidsim.am.ActiveServices resolve (Landroid/content/Intent;Ljava/lang/String;Ljava/lang/String;)Landroid/content/pm/ServiceInfo;
+com.droidsim.am.ActiveServices sInstance Lcom/droidsim/am/ActiveServices;
+com.droidsim.am.ActiveServices startService (Landroid/content/Intent;Ljava/lang/String;ZLjava/lang/String;)Landroid/content/ComponentName;
+com.droidsim.am.ActiveServices stopService (Landroid/content/Intent;Ljava/lang/String;)I
+com.droidsim.am.ActiveServices unbindService (Landroid/app/IServiceConnection;)Z
+com.droidsim.am.ActiveServices$ServiceRecord
+com.droidsim.am.ActiveServices$ServiceRecord created Z
+com.droidsim.am.ActiveServices$ServiceRecord foreground Z
+com.droidsim.am.ActiveServices$ServiceRecord info Landroid/content/pm/ServiceInfo;
+com.droidsim.am.ActiveServices$ServiceRecord instanceName Ljava/lang/String;
+com.droidsim.am.ActiveServices$ServiceRecord name Landroid/content/ComponentName;
+com.droidsim.am.ActiveServices$ServiceRecord state ()Ljava/lang/String;
+com.droidsim.am.ActivityRecord
+com.droidsim.am.ActivityRecord component Landroid/content/ComponentName;
+com.droidsim.am.ActivityRecord configSeq I
+com.droidsim.am.ActivityRecord finishing ()Z
+com.droidsim.am.ActivityRecord info Landroid/content/pm/ActivityInfo;
+com.droidsim.am.ActivityRecord intent Landroid/content/Intent;
+com.droidsim.am.ActivityRecord launched Z
+com.droidsim.am.ActivityRecord mFinishing Z
+com.droidsim.am.ActivityRecord mPersistentSavedState Landroid/os/PersistableBundle;
+com.droidsim.am.ActivityRecord mSavedState Landroid/os/Bundle;
+com.droidsim.am.ActivityRecord occludesParent Z
+com.droidsim.am.ActivityRecord overrideConfig Landroid/content/res/Configuration;
+com.droidsim.am.ActivityRecord pendingSceneTransitionInfo Landroid/app/ActivityOptions$SceneTransitionInfo;
+com.droidsim.am.ActivityRecord reportedGlobal Landroid/content/res/Configuration;
+com.droidsim.am.ActivityRecord reportedOverride Landroid/content/res/Configuration;
+com.droidsim.am.ActivityRecord requestCode I
+com.droidsim.am.ActivityRecord resultTo Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.ActivityRecord resultWho Ljava/lang/String;
+com.droidsim.am.ActivityRecord results Ljava/util/List;
+com.droidsim.am.ActivityRecord setSavedState (Landroid/os/Bundle;Landroid/os/PersistableBundle;)V
+com.droidsim.am.ActivityRecord setState (Lcom/droidsim/am/ActivityRecord$State;)Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityRecord state ()Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityRecord taskId I
+com.droidsim.am.ActivityRecord token Landroid/os/IBinder;
+com.droidsim.am.ActivityRecord$State DESTROYED Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityRecord$State PAUSED Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityRecord$State PAUSING Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityRecord$State RESUMED Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityRecord$State STARTED Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityRecord$State STOPPED Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityRecord$State STOPPING Lcom/droidsim/am/ActivityRecord$State;
+com.droidsim.am.ActivityTasks
+com.droidsim.am.ActivityTasks activities ()Ljava/util/List;
+com.droidsim.am.ActivityTasks activityPaused (Landroid/os/IBinder;)V
+com.droidsim.am.ActivityTasks configItemForResume (Lcom/droidsim/am/ActivityRecord;)Landroid/app/servertransaction/ClientTransactionItem;
+com.droidsim.am.ActivityTasks configure (ZI)V
+com.droidsim.am.ActivityTasks deliverNewIntent (Lcom/droidsim/am/ActivityRecord;Lcom/android/internal/content/ReferrerIntent;)V
+com.droidsim.am.ActivityTasks extractSceneTransitionInfo (Landroid/os/Bundle;)Landroid/app/ActivityOptions$SceneTransitionInfo;
+com.droidsim.am.ActivityTasks finishActivity (Landroid/os/IBinder;ILandroid/content/Intent;I)Z
+com.droidsim.am.ActivityTasks finishActivityAffinity (Landroid/os/IBinder;)Z
+com.droidsim.am.ActivityTasks forToken (Landroid/os/IBinder;)Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.ActivityTasks get ()Lcom/droidsim/am/ActivityTasks;
+com.droidsim.am.ActivityTasks handler ()Landroid/os/Handler;
+com.droidsim.am.ActivityTasks isTopOfTask (Landroid/os/IBinder;)Z
+com.droidsim.am.ActivityTasks logStart (Lcom/droidsim/am/ActivityRecord;ILjava/lang/String;)V
+com.droidsim.am.ActivityTasks mActivities Ljava/util/List;
+com.droidsim.am.ActivityTasks mClientController Landroid/app/IActivityClientController;
+com.droidsim.am.ActivityTasks mEntry Landroid/content/ComponentName;
+com.droidsim.am.ActivityTasks mHandler Landroid/os/Handler;
+com.droidsim.am.ActivityTasks mInBackground Z
+com.droidsim.am.ActivityTasks mLaunchOnBind Z
+com.droidsim.am.ActivityTasks mNextTaskId I
+com.droidsim.am.ActivityTasks mPausing Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.ActivityTasks mResumed Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.ActivityTasks mStopping Ljava/util/List;
+com.droidsim.am.ActivityTasks markFinishing (Lcom/droidsim/am/ActivityRecord;ILandroid/content/Intent;Ljava/lang/String;)V
+com.droidsim.am.ActivityTasks moveActivityTaskToBack (Landroid/os/IBinder;Z)Z
+com.droidsim.am.ActivityTasks newRecord (Landroid/content/Intent;Landroid/content/pm/ActivityInfo;ILjava/lang/String;)Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.ActivityTasks onBackPressed (Landroid/os/IBinder;Landroid/app/IRequestFinishCallback;)V
+com.droidsim.am.ActivityTasks onProcessBound (Lcom/droidsim/am/AppProcess;)V
+com.droidsim.am.ActivityTasks record (Ljava/lang/String;Landroid/os/IBinder;)Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.ActivityTasks resumeTop (Ljava/lang/String;Z)V
+com.droidsim.am.ActivityTasks resumed ()Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.ActivityTasks sInstance Lcom/droidsim/am/ActivityTasks;
+com.droidsim.am.ActivityTasks schedule (Lcom/droidsim/am/ActivityRecord;Ljava/lang/String;[Landroid/app/servertransaction/ClientTransactionItem;)V
+com.droidsim.am.ActivityTasks scheduleNewSceneTransitionInfo (Landroid/os/IBinder;Landroid/app/ActivityOptions$SceneTransitionInfo;)V
+com.droidsim.am.ActivityTasks scheduleProcess (Ljava/lang/String;[Landroid/app/servertransaction/ClientTransactionItem;)V
+com.droidsim.am.ActivityTasks startActivity (Landroid/app/IApplicationThread;Ljava/lang/String;Landroid/content/Intent;Ljava/lang/String;Landroid/os/IBinder;Ljava/lang/String;IILandroid/os/Bundle;)I
+com.droidsim.am.ActivityTasks startEntry (Lcom/droidsim/am/AppProcess;Landroid/content/ComponentName;Ljava/lang/String;)V
+com.droidsim.am.ActivityTasks startPausing (Lcom/droidsim/am/ActivityRecord;ZLjava/lang/String;)V
+com.droidsim.am.ActivityTasks topRunning ()Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.AlarmScheduler
+com.droidsim.am.AlarmScheduler canScheduleExactAlarms (Ljava/lang/String;)Z
+com.droidsim.am.AlarmScheduler get ()Lcom/droidsim/am/AlarmScheduler;
+com.droidsim.am.AlarmScheduler handler ()Landroid/os/Handler;
+com.droidsim.am.AlarmScheduler isRtc (I)Z
+com.droidsim.am.AlarmScheduler mAlarms Ljava/util/List;
+com.droidsim.am.AlarmScheduler mHandler Landroid/os/Handler;
+com.droidsim.am.AlarmScheduler mNextId I
+com.droidsim.am.AlarmScheduler remove (Landroid/app/PendingIntent;Landroid/app/IAlarmListener;)V
+com.droidsim.am.AlarmScheduler rescheduleLocked ()V
+com.droidsim.am.AlarmScheduler sInstance Lcom/droidsim/am/AlarmScheduler;
+com.droidsim.am.AlarmScheduler set (Ljava/lang/String;IJJJILandroid/app/PendingIntent;Landroid/app/IAlarmListener;Ljava/lang/String;Landroid/os/WorkSource;Landroid/app/AlarmManager$AlarmClockInfo;)V
+com.droidsim.am.AlarmScheduler$Alarm
+com.droidsim.am.AlarmScheduler$Alarm alarmClock Landroid/app/AlarmManager$AlarmClockInfo;
+com.droidsim.am.AlarmScheduler$Alarm exactReason Ljava/lang/String;
+com.droidsim.am.AlarmScheduler$Alarm flags I
+com.droidsim.am.AlarmScheduler$Alarm id I
+com.droidsim.am.AlarmScheduler$Alarm listener Landroid/app/IAlarmListener;
+com.droidsim.am.AlarmScheduler$Alarm maxWhenElapsed J
+com.droidsim.am.AlarmScheduler$Alarm operation Landroid/app/PendingIntent;
+com.droidsim.am.AlarmScheduler$Alarm packageName Ljava/lang/String;
+com.droidsim.am.AlarmScheduler$Alarm record Lcom/droidsim/am/PendingIntents$Record;
+com.droidsim.am.AlarmScheduler$Alarm repeatInterval J
+com.droidsim.am.AlarmScheduler$Alarm setElapsed J
+com.droidsim.am.AlarmScheduler$Alarm type I
+com.droidsim.am.AlarmScheduler$Alarm when J
+com.droidsim.am.AlarmScheduler$Alarm whenElapsed J
+com.droidsim.am.AlarmScheduler$Alarm windowLength J
+com.droidsim.am.AppProcess
+com.droidsim.am.AppProcess current ()Lcom/droidsim/am/AppProcess;
+com.droidsim.am.AppProcess finishAttachApplication (JJ)V
+com.droidsim.am.AppProcess info Landroid/content/pm/ApplicationInfo;
+com.droidsim.am.AppProcess mThread Landroid/app/IApplicationThread;
+com.droidsim.am.AppProcess packageName Ljava/lang/String;
+com.droidsim.am.AppProcess processName Ljava/lang/String;
+com.droidsim.am.AppProcess providers ()Ljava/util/List;
+com.droidsim.am.AppProcess sLock Ljava/lang/Object;
+com.droidsim.am.AppProcess start (Landroid/content/pm/ApplicationInfo;JJJZ)Lcom/droidsim/am/AppProcess;
+com.droidsim.am.AppProcess state ()I
+com.droidsim.am.AppRunner
+com.droidsim.am.AppRunner appLabel (Ljava/lang/String;)Ljava/lang/String;
+com.droidsim.am.AppRunner instanceName ()Ljava/lang/String;
+com.droidsim.am.AppRunner run ([Ljava/lang/String;Ljava/lang/Runnable;)I
+com.droidsim.am.BroadcastQueue
+com.droidsim.am.BroadcastQueue actions (Landroid/content/IntentFilter;)Ljava/lang/String;
+com.droidsim.am.BroadcastQueue broadcast (Landroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;ILjava/lang/String;Landroid/os/Bundle;ZZZ)I
+com.droidsim.am.BroadcastQueue broadcastFromSystem (Landroid/content/Intent;Z)I
+com.droidsim.am.BroadcastQueue enqueue (Landroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;ILjava/lang/String;Landroid/os/Bundle;ZZILjava/lang/String;Z)I
+com.droidsim.am.BroadcastQueue get ()Lcom/droidsim/am/BroadcastQueue;
+com.droidsim.am.BroadcastQueue mActive Lcom/droidsim/am/BroadcastQueue$Record;
+com.droidsim.am.BroadcastQueue mNextSeq I
+com.droidsim.am.BroadcastQueue mRegistered Ljava/util/Map;
+com.droidsim.am.BroadcastQueue mSerialQueue Ljava/util/ArrayDeque;
+com.droidsim.am.BroadcastQueue processNext ()V
+com.droidsim.am.BroadcastQueue putSticky (Landroid/content/Intent;)V
+com.droidsim.am.BroadcastQueue sInstance Lcom/droidsim/am/BroadcastQueue;
+com.droidsim.am.BroadcastQueue sendBootBroadcasts (Ljava/lang/String;)V
+com.droidsim.am.BroadcastQueue skip (Lcom/droidsim/am/BroadcastQueue$Record;Ljava/lang/String;)V
+com.droidsim.am.BroadcastQueue$Record
+com.droidsim.am.BroadcastQueue$Record aborted Z
+com.droidsim.am.BroadcastQueue$Record current Lcom/droidsim/am/BroadcastQueue$Target;
+com.droidsim.am.BroadcastQueue$Record intent Landroid/content/Intent;
+com.droidsim.am.BroadcastQueue$Record next I
+com.droidsim.am.BroadcastQueue$Record requiredPermission Ljava/lang/String;
+com.droidsim.am.BroadcastQueue$Record resultTo Landroid/content/IIntentReceiver;
+com.droidsim.am.BroadcastQueue$Record seq I
+com.droidsim.am.BroadcastQueue$Record serial Ljava/util/List;
+com.droidsim.am.BroadcastQueue$Registration
+com.droidsim.am.BroadcastQueue$Registration exported Z
+com.droidsim.am.BroadcastQueue$Registration exportedExplicit Z
+com.droidsim.am.BroadcastQueue$Registration filter Landroid/content/IntentFilter;
+com.droidsim.am.BroadcastQueue$Registration id I
+com.droidsim.am.BroadcastQueue$Registration packageName Ljava/lang/String;
+com.droidsim.am.BroadcastQueue$Registration requiredPermission Ljava/lang/String;
+com.droidsim.am.BroadcastQueue$Target
+com.droidsim.am.BroadcastQueue$Target describe ()Ljava/lang/String;
+com.droidsim.am.BroadcastQueue$Target info Landroid/content/pm/ActivityInfo;
+com.droidsim.am.DeviceConfiguration
+com.droidsim.am.DeviceConfiguration build ()Landroid/content/res/Configuration;
+com.droidsim.am.DeviceConfiguration describe (Landroid/content/res/Configuration;)Ljava/lang/String;
+com.droidsim.am.DeviceConfiguration displaySizePx ()[I
+com.droidsim.am.DeviceConfiguration dpToPx (I)I
+com.droidsim.am.DeviceConfiguration fontScale ()F
+com.droidsim.am.DeviceConfiguration global ()Landroid/content/res/Configuration;
+com.droidsim.am.DeviceConfiguration locales ()Landroid/os/LocaleList;
+com.droidsim.am.DeviceConfiguration navigationBarPx ()I
+com.droidsim.am.DeviceConfiguration profile ()Ljava/lang/String;
+com.droidsim.am.DeviceConfiguration rotation ()I
+com.droidsim.am.DeviceConfiguration sGlobal Landroid/content/res/Configuration;
+com.droidsim.am.DeviceConfiguration statusBarPx ()I
+com.droidsim.am.EntryActivity
+com.droidsim.am.EntryActivity component (Landroid/content/pm/ResolveInfo;)Landroid/content/ComponentName;
+com.droidsim.am.EntryActivity query (Landroid/content/Intent;)Ljava/util/List;
+com.droidsim.am.EntryActivity resolve (Ljava/lang/String;Ljava/lang/String;)Lcom/droidsim/am/EntryActivity$Result;
+com.droidsim.am.EntryActivity$Result component Landroid/content/ComponentName;
+com.droidsim.am.EntryActivity$Result error Ljava/lang/String;
+com.droidsim.am.EntryActivity$Result launchCategory Ljava/lang/String;
+com.droidsim.am.EntryActivity$Result ok (Landroid/content/ComponentName;Ljava/lang/String;Ljava/lang/String;)Lcom/droidsim/am/EntryActivity$Result;
+com.droidsim.am.FakeAndroidKeyStoreProvider$OpaqueKey meta ()Lcom/droidsim/am/FakeAndroidKeyStoreProvider$KeyMeta;
+com.droidsim.am.FakeAndroidKeyStoreProvider$OpaquePrivateKey meta ()Lcom/droidsim/am/FakeAndroidKeyStoreProvider$KeyMeta;
+com.droidsim.am.FakeAndroidKeyStoreProvider$OpaqueSecretKey meta ()Lcom/droidsim/am/FakeAndroidKeyStoreProvider$KeyMeta;
+com.droidsim.am.JobRunner
+com.droidsim.am.JobRunner cancel (Ljava/lang/String;I)V
+com.droidsim.am.JobRunner constraintsOk (Landroid/app/job/JobInfo;)Z
+com.droidsim.am.JobRunner enqueue (Ljava/lang/String;Landroid/app/job/JobInfo;Landroid/app/job/JobWorkItem;)I
+com.droidsim.am.JobRunner get ()Lcom/droidsim/am/JobRunner;
+com.droidsim.am.JobRunner handler ()Landroid/os/Handler;
+com.droidsim.am.JobRunner mHandler Landroid/os/Handler;
+com.droidsim.am.JobRunner mJobs Ljava/util/Map;
+com.droidsim.am.JobRunner mProcessReady Z
+com.droidsim.am.JobRunner onConnected (Lcom/droidsim/am/JobRunner$Run;Landroid/os/IBinder;Z)V
+com.droidsim.am.JobRunner onProcessBound (Ljava/lang/String;)V
+com.droidsim.am.JobRunner sInstance Lcom/droidsim/am/JobRunner;
+com.droidsim.am.JobRunner schedule (Ljava/lang/String;Landroid/app/job/JobInfo;)I
+com.droidsim.am.JobRunner scheduleEvaluateLocked (J)V
+com.droidsim.am.JobRunner$Job
+com.droidsim.am.JobRunner$Job earliest J
+com.droidsim.am.JobRunner$Job executingWork Ljava/util/List;
+com.droidsim.am.JobRunner$Job info Landroid/app/job/JobInfo;
+com.droidsim.am.JobRunner$Job key ()Ljava/lang/String;
+com.droidsim.am.JobRunner$Job latest J
+com.droidsim.am.JobRunner$Job namespace Ljava/lang/String;
+com.droidsim.am.JobRunner$Job nextWorkId I
+com.droidsim.am.JobRunner$Job numFailures I
+com.droidsim.am.JobRunner$Job numSystemStops I
+com.droidsim.am.JobRunner$Job packageName Ljava/lang/String;
+com.droidsim.am.JobRunner$Job pendingWork Ljava/util/ArrayDeque;
+com.droidsim.am.JobRunner$Job run Lcom/droidsim/am/JobRunner$Run;
+com.droidsim.am.JobRunner$Run connected (Landroid/content/ComponentName;Landroid/os/IBinder;Landroid/app/IBinderSession;Z)V
+com.droidsim.am.JobRunner$Run job Lcom/droidsim/am/JobRunner$Job;
+com.droidsim.am.JobRunner$Run service Landroid/app/job/IJobService;
+com.droidsim.am.JobRunner$Run this$0 Lcom/droidsim/am/JobRunner;
+com.droidsim.am.PendingIntents
+com.droidsim.am.PendingIntents cancel (Landroid/content/IIntentSender;)V
+com.droidsim.am.PendingIntents get ()Lcom/droidsim/am/PendingIntents;
+com.droidsim.am.PendingIntents getIntentSender (ILjava/lang/String;Ljava/lang/String;Landroid/os/IBinder;Ljava/lang/String;I[Landroid/content/Intent;[Ljava/lang/String;ILandroid/os/Bundle;)Landroid/content/IIntentSender;
+com.droidsim.am.PendingIntents info (Landroid/content/IIntentSender;)Landroid/app/ActivityManager$PendingIntentInfo;
+com.droidsim.am.PendingIntents mNextId I
+com.droidsim.am.PendingIntents record (Landroid/content/IIntentSender;)Lcom/droidsim/am/PendingIntents$Record;
+com.droidsim.am.PendingIntents sInstance Lcom/droidsim/am/PendingIntents;
+com.droidsim.am.PendingIntents send (Landroid/content/IIntentSender;ILandroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;Landroid/os/Bundle;)I
+com.droidsim.am.PendingIntents send (Lcom/droidsim/am/PendingIntents$Record;ILandroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;Landroid/os/Bundle;)I
+com.droidsim.am.PendingIntents send (Lcom/droidsim/am/PendingIntents$Record;ILandroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;Landroid/os/IBinder;Ljava/lang/String;IIILandroid/os/Bundle;)I
+com.droidsim.am.PendingIntents sendWithFlags (Landroid/content/IIntentSender;ILandroid/content/Intent;Ljava/lang/String;Landroid/content/IIntentReceiver;Landroid/os/IBinder;Ljava/lang/String;IIILandroid/os/Bundle;)I
+com.droidsim.am.PendingIntents$Key
+com.droidsim.am.PendingIntents$Key activity Landroid/os/IBinder;
+com.droidsim.am.PendingIntents$Key allIntents [Landroid/content/Intent;
+com.droidsim.am.PendingIntents$Key allResolvedTypes [Ljava/lang/String;
+com.droidsim.am.PendingIntents$Key equals (Ljava/lang/Object;)Z
+com.droidsim.am.PendingIntents$Key featureId Ljava/lang/String;
+com.droidsim.am.PendingIntents$Key flags I
+com.droidsim.am.PendingIntents$Key hashCode ()I
+com.droidsim.am.PendingIntents$Key options Landroid/os/Bundle;
+com.droidsim.am.PendingIntents$Key packageName Ljava/lang/String;
+com.droidsim.am.PendingIntents$Key requestCode I
+com.droidsim.am.PendingIntents$Key requestIntent Landroid/content/Intent;
+com.droidsim.am.PendingIntents$Key requestResolvedType Ljava/lang/String;
+com.droidsim.am.PendingIntents$Key type I
+com.droidsim.am.PendingIntents$Record canceled Z
+com.droidsim.am.PendingIntents$Record id I
+com.droidsim.am.PendingIntents$Record intent ()Landroid/content/Intent;
+com.droidsim.am.PendingIntents$Record key Lcom/droidsim/am/PendingIntents$Key;
+com.droidsim.am.PendingIntents$Record send (ILandroid/content/Intent;Ljava/lang/String;Landroid/os/IBinder;Landroid/content/IIntentReceiver;Ljava/lang/String;Landroid/os/Bundle;)V
+com.droidsim.am.PendingIntents$Record type ()I
+com.droidsim.am.Quit
+com.droidsim.am.Quit request (Ljava/lang/String;)V
+com.droidsim.am.Quit sRequested Ljava/util/concurrent/atomic/AtomicBoolean;
+com.droidsim.location.LocationModel enabled ()Z
+com.droidsim.location.LocationModel sample ()Lcom/droidsim/location/LocationModel$Sample;
+com.droidsim.location.LocationModel setEnabled (Z)Z
+com.droidsim.location.LocationModel$Sample latitude D
+com.droidsim.location.LocationModel$Sample longitude D
+com.droidsim.pm.ApkInstaller
+com.droidsim.pm.ApkInstaller components (Ljava/util/List;Z)Lorg/json/JSONArray;
+com.droidsim.pm.ApkInstaller install (Ljava/io/File;Lcom/droidsim/pm/ApkInstaller$Options;)Lcom/droidsim/pm/ApkInstaller$Result;
+com.droidsim.pm.ApkInstaller install (Ljava/util/List;Lcom/droidsim/pm/ApkInstaller$Options;)Lcom/droidsim/pm/ApkInstaller$Result;
+com.droidsim.pm.ApkInstaller parseFull (Ljava/io/File;)Lcom/android/internal/pm/parsing/pkg/ParsedPackage;
+com.droidsim.pm.ApkInstaller uninstall (Ljava/lang/String;)Lorg/json/JSONObject;
+com.droidsim.pm.ApkInstaller uninstall (Ljava/lang/String;Z)Lorg/json/JSONObject;
+com.droidsim.pm.ApkInstaller$Result replaced Z
+com.droidsim.pm.InstalledPackages
+com.droidsim.pm.InstalledPackages add (Lcom/droidsim/pm/InstalledPackages$Pkg;)V
+com.droidsim.pm.InstalledPackages all ()Ljava/util/List;
+com.droidsim.pm.InstalledPackages applicationInfo (Ljava/lang/String;J)Landroid/content/pm/ApplicationInfo;
+com.droidsim.pm.InstalledPackages checkSignatures (Ljava/lang/String;Ljava/lang/String;)I
+com.droidsim.pm.InstalledPackages component (ILandroid/content/ComponentName;J)Landroid/content/pm/ComponentInfo;
+com.droidsim.pm.InstalledPackages components (Lcom/droidsim/pm/InstalledPackages$Pkg;IJ)Ljava/util/Map;
+com.droidsim.pm.InstalledPackages current ()Lcom/droidsim/pm/InstalledPackages;
+com.droidsim.pm.InstalledPackages get (Ljava/lang/String;)Lcom/droidsim/pm/InstalledPackages$Pkg;
+com.droidsim.pm.InstalledPackages hasSigningCertificate (Ljava/lang/String;[BI)Z
+com.droidsim.pm.InstalledPackages hasSplitApks (Ljava/io/File;)Z
+com.droidsim.pm.InstalledPackages mPackages Ljava/util/TreeMap;
+com.droidsim.pm.InstalledPackages packageInfo (Lcom/droidsim/pm/InstalledPackages$Pkg;J)Landroid/content/pm/PackageInfo;
+com.droidsim.pm.InstalledPackages packageInfo (Ljava/lang/String;J)Landroid/content/pm/PackageInfo;
+com.droidsim.pm.InstalledPackages providerForAuthority (Ljava/lang/String;J)Landroid/content/pm/ProviderInfo;
+com.droidsim.pm.InstalledPackages providers (Ljava/lang/String;IJLjava/lang/String;)Ljava/util/List;
+com.droidsim.pm.InstalledPackages query (ILandroid/content/Intent;Ljava/lang/String;J)Ljava/util/List;
+com.droidsim.pm.InstalledPackages resolveActivity (Landroid/content/Intent;Ljava/lang/String;J)Landroid/content/pm/ResolveInfo;
+com.droidsim.pm.InstalledPackages resolveService (Landroid/content/Intent;Ljava/lang/String;J)Landroid/content/pm/ResolveInfo;
+com.droidsim.pm.InstalledPackages sLock Ljava/lang/Object;
+com.droidsim.pm.InstalledPackages$Pkg
+com.droidsim.pm.InstalledPackages$Pkg name Ljava/lang/String;
+com.droidsim.pm.InstalledPackages$Pkg parsed ()Lcom/android/server/pm/pkg/AndroidPackage;
+com.droidsim.pm.InstalledPackages$Pkg system Z
+com.droidsim.pm.PermissionDefs
+com.droidsim.pm.PermissionDefs find (Ljava/lang/String;)Lcom/droidsim/pm/PermissionDefs$Def;
+com.droidsim.pm.PermissionDefs info (Ljava/lang/String;I)Landroid/content/pm/PermissionInfo;
+com.droidsim.pm.PermissionDefs platform ()Ljava/util/Map;
+com.droidsim.pm.PermissionDefs$Def name Ljava/lang/String;
+com.droidsim.pm.PermissionDefs$Def packageName Ljava/lang/String;
+com.droidsim.pm.PermissionDefs$Def toInfo ()Landroid/content/pm/PermissionInfo;
+com.droidsim.pm.RuntimePermissions
+com.droidsim.pm.RuntimePermissions checkPackage (Ljava/lang/String;Ljava/lang/String;)I
+com.droidsim.pm.RuntimePermissions configure (Ljava/lang/String;)V
+com.droidsim.pm.RuntimePermissions describe ()Ljava/lang/String;
+com.droidsim.pm.RuntimePermissions grantRuntimePermission (Ljava/lang/String;Ljava/lang/String;)V
+com.droidsim.pm.RuntimePermissions isRuntime (Ljava/lang/String;)Z
+com.droidsim.pm.RuntimePermissions request (Ljava/lang/String;[Ljava/lang/String;)[I
+com.droidsim.pm.RuntimePermissions revokeRuntimePermission (Ljava/lang/String;Ljava/lang/String;)V
+com.droidsim.pm.RuntimePermissions sDenials Ljava/util/Map;
+com.droidsim.pm.RuntimePermissions sDenyAll Z
+com.droidsim.pm.RuntimePermissions sLock Ljava/lang/Object;
+com.droidsim.services.BatteryService
+com.droidsim.services.BatteryService getProperty (ILandroid/os/BatteryProperty;)I
+com.droidsim.services.BatteryService isCharging ()Z
+com.droidsim.services.BatteryService stickyIntent ()Landroid/content/Intent;
+com.droidsim.services.DisplayService
+com.droidsim.services.DisplayService getDisplayInfo (I)Landroid/view/DisplayInfo;
+com.droidsim.services.DisplayService onDisplayChanged ()I
+com.droidsim.services.DisplayService registerCallback (Landroid/hardware/display/IDisplayManagerCallback;)V
+com.droidsim.services.DisplayService sInstance Lcom/droidsim/services/DisplayService;
+com.droidsim.services.LocationService
+com.droidsim.services.LocationService add (Lcom/droidsim/services/LocationService$Registration;)V
+com.droidsim.services.LocationService command (Ljava/lang/String;)Ljava/lang/String;
+com.droidsim.services.LocationService describe (Landroid/location/Location;)Ljava/lang/String;
+com.droidsim.services.LocationService get ()Lcom/droidsim/services/LocationService;
+com.droidsim.services.LocationService mHandler Landroid/os/Handler;
+com.droidsim.services.LocationService mThread Landroid/os/HandlerThread;
+com.droidsim.services.LocationService model ()Lcom/droidsim/location/LocationModel;
+com.droidsim.services.LocationService remove (Ljava/lang/Object;Ljava/lang/String;)V
+com.droidsim.services.LocationService result (Ljava/lang/String;)V
+com.droidsim.services.LocationService sInstance Lcom/droidsim/services/LocationService;
+com.droidsim.services.LocationService send (Landroid/app/PendingIntent;Landroid/content/Intent;)V
+com.droidsim.services.LocationService setEnabled (ZLjava/lang/String;)V
+com.droidsim.services.LocationService state ()Lorg/json/JSONObject;
+com.droidsim.services.LocationService tick ()V
+com.droidsim.services.MediaSessionService
+com.droidsim.services.MediaSessionService dispatchAdjustVolume (Ljava/lang/String;Ljava/lang/String;ZIIIZ)V
+com.droidsim.services.MediaSessionService get ()Lcom/droidsim/services/MediaSessionService;
+com.droidsim.services.MediaSessionService granted (Ljava/lang/String;)Z
+com.droidsim.services.MediaSessionService handler ()Landroid/os/Handler;
+com.droidsim.services.MediaSessionService mHandler Landroid/os/Handler;
+com.droidsim.services.MediaSessionService mLock Ljava/lang/Object;
+com.droidsim.services.MediaSessionService sInstance Lcom/droidsim/services/MediaSessionService;
+com.droidsim.ui.SurfaceFlinger
+com.droidsim.ui.SurfaceFlinger capture ()Lcom/droidsim/ui/SurfaceFlinger$Capture;
+com.droidsim.ui.SurfaceFlinger configure ()V
+com.droidsim.ui.SurfaceFlinger nativeCapture (Ljava/nio/ByteBuffer;)Ljava/lang/String;
+com.droidsim.ui.SurfaceFlinger sRgba Z
+com.droidsim.ui.SurfaceFlinger stats ()Ljava/lang/String;
+com.droidsim.ui.SurfaceFlinger$Capture description Ljava/lang/String;
+com.droidsim.wm.DisplayController
+com.droidsim.wm.DisplayController applyConfiguration (Landroid/content/res/Configuration;Ljava/lang/String;)Ljava/lang/String;
+com.droidsim.wm.DisplayController get ()Lcom/droidsim/wm/DisplayController;
+com.droidsim.wm.DisplayController mHandler Landroid/os/Handler;
+com.droidsim.wm.DisplayController mThread Landroid/os/HandlerThread;
+com.droidsim.wm.DisplayController resize (II)Ljava/lang/String;
+com.droidsim.wm.DisplayController run (IIILjava/lang/String;Z)Ljava/lang/String;
+com.droidsim.wm.DisplayController sInstance Lcom/droidsim/wm/DisplayController;
+com.droidsim.wm.DisplayController state ()Lorg/json/JSONObject;
+com.droidsim.wm.InputDispatcher
+com.droidsim.wm.InputDispatcher describe (Ljava/lang/String;FFLcom/droidsim/wm/InputDispatcher$Sent;)Ljava/lang/String;
+com.droidsim.wm.InputDispatcher get ()Lcom/droidsim/wm/InputDispatcher;
+com.droidsim.wm.InputDispatcher hostPointerEvents ([I[F[J)V
+com.droidsim.wm.InputDispatcher mHandler Landroid/os/Handler;
+com.droidsim.wm.InputDispatcher mThread Landroid/os/HandlerThread;
+com.droidsim.wm.InputDispatcher sInstance Lcom/droidsim/wm/InputDispatcher;
+com.droidsim.wm.InputDispatcher state ()Lorg/json/JSONObject;
+com.droidsim.wm.InputDispatcher touchableRegion (Lcom/droidsim/wm/WindowState;Lcom/droidsim/wm/WindowState$InputInfo;)Landroid/graphics/Region;
+com.droidsim.wm.SystemBars
+com.droidsim.wm.SystemBars add (Landroid/view/InsetsState;Ljava/lang/String;IILandroid/graphics/Rect;)V
+com.droidsim.wm.SystemBars describe ()Ljava/lang/String;
+com.droidsim.wm.SystemBars insetsState ()Landroid/view/InsetsState;
+com.droidsim.wm.SystemBars onDisplayChanged ()V
+com.droidsim.wm.SystemBars sLayersCreated Z
+com.droidsim.wm.WindowManagerState
+com.droidsim.wm.WindowManagerState fillResult (Lcom/droidsim/wm/WindowState;Landroid/view/WindowRelayoutResult;)V
+com.droidsim.wm.WindowManagerState forClient (Landroid/os/IBinder;)Lcom/droidsim/wm/WindowState;
+com.droidsim.wm.WindowManagerState get ()Lcom/droidsim/wm/WindowManagerState;
+com.droidsim.wm.WindowManagerState mNextId I
+com.droidsim.wm.WindowManagerState mWindowLayout Landroid/view/WindowLayout;
+com.droidsim.wm.WindowManagerState onDisplayChanged (Ljava/util/List;)I
+com.droidsim.wm.WindowManagerState openSession ()Lcom/droidsim/wm/WindowSession;
+com.droidsim.wm.WindowManagerState relayout (Landroid/view/IWindow;Landroid/view/WindowManager$LayoutParams;IIIIIILandroid/view/WindowRelayoutResult;ZLandroid/view/SurfaceControl;)I
+com.droidsim.wm.WindowManagerState remove (Landroid/os/IBinder;)V
+com.droidsim.wm.WindowManagerState sInstance Lcom/droidsim/wm/WindowManagerState;
+com.droidsim.wm.WindowManagerState stackingOrder ()Ljava/util/List;
+com.droidsim.wm.WindowManagerState stackingOrder (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+com.droidsim.wm.WindowManagerState updateRequestedVisibleTypes (Landroid/view/IWindow;I)V
+com.droidsim.wm.WindowManagerState windows ()Ljava/util/List;
+com.droidsim.wm.WindowSession addToDisplay (Landroid/view/IWindow;Landroid/view/WindowManager$LayoutParams;IIILandroid/view/InputChannel;Landroid/view/WindowRelayoutResult;)I
+com.droidsim.wm.WindowSession relayout (Landroid/view/IWindow;Landroid/view/WindowManager$LayoutParams;IIIIIILandroid/view/WindowRelayoutResult;Landroid/view/SurfaceControl;)I
+com.droidsim.wm.WindowSession remove (Landroid/os/IBinder;)V
+com.droidsim.wm.WindowSession reportSystemGestureExclusionChanged (Landroid/view/IWindow;Ljava/util/List;)V
+com.droidsim.wm.WindowSession updateRequestedVisibleTypes (Landroid/view/IWindow;ILandroid/view/inputmethod/ImeTracker$Token;)V
+com.droidsim.wm.WindowState
+com.droidsim.wm.WindowState activity Lcom/droidsim/am/ActivityRecord;
+com.droidsim.wm.WindowState attrs Landroid/view/WindowManager$LayoutParams;
+com.droidsim.wm.WindowState client Landroid/view/IWindow;
+com.droidsim.wm.WindowState frame ()Landroid/graphics/Rect;
+com.droidsim.wm.WindowState frames Landroid/window/ClientWindowFrames;
+com.droidsim.wm.WindowState id I
+com.droidsim.wm.WindowState parent Lcom/droidsim/wm/WindowState;
+com.droidsim.wm.WindowState permanentlyHidden Z
+com.droidsim.wm.WindowState removed Z
+com.droidsim.wm.WindowState requestedVisibleTypes I
+com.droidsim.wm.WindowState shown ()Z
+com.droidsim.wm.WindowState shown Z
+com.droidsim.wm.WindowState title ()Ljava/lang/String;
+com.droidsim.wm.WindowState touchableInsets I
+com.droidsim.wm.WindowState touchableRegion Landroid/graphics/Region;
+com.droidsim.wm.WindowState viewVisibility ()I
+com.droidsim.wm.WindowState viewVisibility I
+dalvik.system.BaseDexClassLoader getPackage (Ljava/lang/String;)Ljava/lang/Package;
+dalvik.system.PathClassLoader
+dalvik.system.RuntimeHooks
+dalvik.system.RuntimeHooks setTimeZoneIdSupplier (Ljava/util/function/Supplier;)V
+dalvik.system.VMRuntime
+dalvik.system.VMRuntime addressOf (Ljava/lang/Object;)J
+dalvik.system.VMRuntime getRuntime ()Ldalvik/system/VMRuntime;
+dalvik.system.VMRuntime getTargetSdkVersion ()I
+dalvik.system.VMRuntime newNonMovableArray (Ljava/lang/Class;I)Ljava/lang/Object;
+dalvik.system.VMRuntime setProcessPackageName (Ljava/lang/String;)V
+gov.nist.javax.sip.header.MediaRange getSubtype ()Ljava/lang/String;
+java.io.File status Ljava/io/File$PathStatus;
+java.io.FileSystem delete (Ljava/io/File;)Z
+java.io.FileSystem hashCode (Ljava/io/File;)I
+java.io.FileSystem resolve (Ljava/io/File;)Ljava/lang/String;
+java.io.FileSystem resolve (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+java.io.RandomAccessFile mode I
+java.io.UnixFileSystem
+java.io.UnixFileSystem canonicalize0 (Ljava/lang/String;)Ljava/lang/String;
+java.io.UnixFileSystem canonicalize0 (Ljava/lang/String;Z)Ljava/lang/String;
+java.io.UnixFileSystem delete (Ljava/io/File;)Z
+java.io.UnixFileSystem hashCode (Ljava/io/File;)I
+java.io.UnixFileSystem resolve (Ljava/io/File;)Ljava/lang/String;
+java.io.UnixFileSystem resolve (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+java.lang.Byte
+java.lang.Byte TYPE Ljava/lang/Class;
+java.lang.Byte decode (Ljava/lang/String;)Ljava/lang/Byte;
+java.lang.Byte equals (Ljava/lang/Object;)Z
+java.lang.Byte hashCode ()I
+java.lang.Byte hashCode (B)I
+java.lang.Class
+java.lang.Class getDeclaringClass ()Ljava/lang/Class;
+java.lang.Class getPackage ()Ljava/lang/Package;
+java.lang.Class getPackageName ()Ljava/lang/String;
+java.lang.Class name Ljava/lang/String;
+java.lang.Class status I
+java.lang.ClassLoader findLoadedClass (Ljava/lang/String;)Ljava/lang/Class;
+java.lang.ClassLoader getPackage (Ljava/lang/String;)Ljava/lang/Package;
+java.lang.ClassLoader loadClass (Ljava/lang/String;)Ljava/lang/Class;
+java.lang.ClassLoader loadClass (Ljava/lang/String;Z)Ljava/lang/Class;
+java.lang.ClassLoader name ()Ljava/lang/String;
+java.lang.ClassLoader name Ljava/lang/String;
+java.lang.ClassLoader parent Ljava/lang/ClassLoader;
+java.lang.Enum clone ()Ljava/lang/Object;
+java.lang.Enum equals (Ljava/lang/Object;)Z
+java.lang.Enum getDeclaringClass ()Ljava/lang/Class;
+java.lang.Enum hashCode ()I
+java.lang.Enum name ()Ljava/lang/String;
+java.lang.Enum name Ljava/lang/String;
+java.lang.Object clone ()Ljava/lang/Object;
+java.lang.Object equals (Ljava/lang/Object;)Z
+java.lang.Object hashCode ()I
+java.lang.RuntimeException
+java.lang.Thread clone ()Ljava/lang/Object;
+java.lang.Thread getId ()J
+java.lang.Thread lock Ljava/lang/Object;
+java.lang.Thread name Ljava/lang/String;
+java.lang.Thread run ()V
+java.lang.Thread start ()V
+java.lang.Thread start (Ljdk/internal/vm/ThreadContainer;)V
+java.lang.Thread started Z
+java.lang.UnsupportedOperationException
+java.lang.VMClassLoader
+java.lang.VMClassLoader findLoadedClass (Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;
+java.lang.ref.Reference clone ()Ljava/lang/Object;
+java.lang.ref.Reference get ()Ljava/lang/Object;
+java.lang.reflect.Array get (Ljava/lang/Object;I)Ljava/lang/Object;
+java.lang.reflect.Array set (Ljava/lang/Object;ILjava/lang/Object;)V
+java.lang.reflect.Array setLong (Ljava/lang/Object;IJ)V
+java.lang.reflect.Executable artMethod J
+java.lang.reflect.Field get (Ljava/lang/Object;)Ljava/lang/Object;
+java.lang.reflect.Field getOffset ()I
+java.lang.reflect.Field getType ()Ljava/lang/Class;
+java.lang.reflect.Field set (Ljava/lang/Object;Ljava/lang/Object;)V
+java.lang.reflect.Field setLong (Ljava/lang/Object;J)V
+java.lang.reflect.Field type Ljava/lang/Class;
+java.math.BigInteger add (J)Ljava/math/BigInteger;
+java.math.BigInteger add (Ljava/math/BigInteger;)Ljava/math/BigInteger;
+java.math.BigInteger add ([IJ)[I
+java.math.BigInteger add ([I[I)[I
+java.net.URL handler Ljava/net/URLStreamHandler;
+java.net.URL query Ljava/lang/String;
+java.net.URL set (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V
+java.net.URL set (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+java.nio.ByteBuffer get ()B
+java.nio.ByteBuffer get (I)B
+java.nio.ByteBuffer get (I[B)Ljava/nio/ByteBuffer;
+java.nio.ByteBuffer get (I[BII)Ljava/nio/ByteBuffer;
+java.nio.ByteBuffer get ([B)Ljava/nio/ByteBuffer;
+java.nio.ByteBuffer get ([BII)Ljava/nio/ByteBuffer;
+java.nio.ByteOrder name Ljava/lang/String;
+java.nio.file.Path resolve (Ljava/lang/String;)Ljava/nio/file/Path;
+java.nio.file.Path resolve (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+java.nio.file.attribute.DosFileAttributeView setSystem (Z)V
+java.security.AlgorithmParameters getInstance (Ljava/lang/String;)Ljava/security/AlgorithmParameters;
+java.security.AlgorithmParameters getInstance (Ljava/lang/String;Ljava/lang/String;)Ljava/security/AlgorithmParameters;
+java.security.AlgorithmParameters getInstance (Ljava/lang/String;Ljava/security/Provider;)Ljava/security/AlgorithmParameters;
+java.security.MessageDigest clone ()Ljava/lang/Object;
+java.security.MessageDigest getInstance (Ljava/lang/String;)Ljava/security/MessageDigest;
+java.security.MessageDigest getInstance (Ljava/lang/String;Ljava/lang/String;)Ljava/security/MessageDigest;
+java.security.MessageDigest getInstance (Ljava/lang/String;Ljava/security/Provider;)Ljava/security/MessageDigest;
+java.security.MessageDigest state I
+java.security.MessageDigestSpi clone ()Ljava/lang/Object;
+java.security.Provider get (Ljava/lang/Object;)Ljava/lang/Object;
+java.security.Provider getService (Ljava/lang/String;Ljava/lang/String;)Ljava/security/Provider$Service;
+java.security.Provider getServices ()Ljava/util/Set;
+java.security.Provider info Ljava/lang/String;
+java.security.Provider name Ljava/lang/String;
+java.security.Provider putService (Ljava/security/Provider$Service;)V
+java.security.SecureRandom getInstance (Ljava/lang/String;)Ljava/security/SecureRandom;
+java.security.SecureRandom getInstance (Ljava/lang/String;Ljava/lang/String;)Ljava/security/SecureRandom;
+java.security.SecureRandom getInstance (Ljava/lang/String;Ljava/security/Provider;)Ljava/security/SecureRandom;
+java.security.SecureRandom getInstance (Ljava/lang/String;Ljava/security/SecureRandomParameters;)Ljava/security/SecureRandom;
+java.security.SecureRandom getInstance (Ljava/lang/String;Ljava/security/SecureRandomParameters;Ljava/lang/String;)Ljava/security/SecureRandom;
+java.security.SecureRandom getInstance (Ljava/lang/String;Ljava/security/SecureRandomParameters;Ljava/security/Provider;)Ljava/security/SecureRandom;
+java.security.SecureRandom state [B
+java.security.SignatureSpi clone ()Ljava/lang/Object;
+java.text.BreakIterator clone ()Ljava/lang/Object;
+java.text.BreakIterator current ()I
+java.time.Instant from (Ljava/time/temporal/TemporalAccessor;)Ljava/time/Instant;
+java.time.Instant get (Ljava/time/temporal/TemporalField;)I
+java.time.Instant query (Ljava/time/temporal/TemporalQuery;)Ljava/lang/Object;
+java.time.ZoneId from (Ljava/time/temporal/TemporalAccessor;)Ljava/time/ZoneId;
+java.time.ZoneId getId ()Ljava/lang/String;
+java.time.ZoneOffset from (Ljava/time/temporal/TemporalAccessor;)Ljava/time/ZoneOffset;
+java.time.ZoneOffset get (Ljava/time/temporal/TemporalField;)I
+java.time.ZoneOffset getId ()Ljava/lang/String;
+java.time.ZoneOffset id Ljava/lang/String;
+java.time.ZoneOffset query (Ljava/time/temporal/TemporalQuery;)Ljava/lang/Object;
+java.util.AbstractCollection add (Ljava/lang/Object;)Z
+java.util.AbstractList add (ILjava/lang/Object;)V
+java.util.AbstractList add (Ljava/lang/Object;)Z
+java.util.AbstractList get (I)Ljava/lang/Object;
+java.util.AbstractList set (ILjava/lang/Object;)Ljava/lang/Object;
+java.util.AbstractMap clone ()Ljava/lang/Object;
+java.util.AbstractMap get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.AbstractQueue add (Ljava/lang/Object;)Z
+java.util.ArrayDeque add (Ljava/lang/Object;)Z
+java.util.ArrayDeque clone ()Ljava/lang/Object;
+java.util.ArrayDeque clone ()Ljava/util/ArrayDeque;
+java.util.ArrayList add (ILjava/lang/Object;)V
+java.util.ArrayList add (Ljava/lang/Object;)Z
+java.util.ArrayList add (Ljava/lang/Object;[Ljava/lang/Object;I)V
+java.util.ArrayList clone ()Ljava/lang/Object;
+java.util.ArrayList get (I)Ljava/lang/Object;
+java.util.ArrayList set (ILjava/lang/Object;)Ljava/lang/Object;
+java.util.Collection add (Ljava/lang/Object;)Z
+java.util.Collections get (Ljava/util/ListIterator;I)Ljava/lang/Object;
+java.util.Deque add (Ljava/lang/Object;)Z
+java.util.Dictionary get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.HashMap clone ()Ljava/lang/Object;
+java.util.HashMap get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.HashSet add (Ljava/lang/Object;)Z
+java.util.HashSet clone ()Ljava/lang/Object;
+java.util.Hashtable clone ()Ljava/lang/Object;
+java.util.Hashtable get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.IdentityHashMap clone ()Ljava/lang/Object;
+java.util.IdentityHashMap get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.LinkedHashMap get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.List add (ILjava/lang/Object;)V
+java.util.List add (Ljava/lang/Object;)Z
+java.util.List get (I)Ljava/lang/Object;
+java.util.List set (ILjava/lang/Object;)Ljava/lang/Object;
+java.util.Locale clone ()Ljava/lang/Object;
+java.util.Locale filter (Ljava/util/List;Ljava/util/Collection;)Ljava/util/List;
+java.util.Locale filter (Ljava/util/List;Ljava/util/Collection;Ljava/util/Locale$FilteringMode;)Ljava/util/List;
+java.util.Locale getInstance (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/Locale;
+java.util.Locale getInstance (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lsun/util/locale/LocaleExtensions;)Ljava/util/Locale;
+java.util.Locale getInstance (Lsun/util/locale/BaseLocale;Lsun/util/locale/LocaleExtensions;)Ljava/util/Locale;
+java.util.Map get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.MissingResourceException key Ljava/lang/String;
+java.util.PriorityQueue add (Ljava/lang/Object;)Z
+java.util.Properties clone ()Ljava/lang/Object;
+java.util.Properties get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.Random from (Ljava/util/random/RandomGenerator;)Ljava/util/Random;
+java.util.Set add (Ljava/lang/Object;)Z
+java.util.TimeZone clone ()Ljava/lang/Object;
+java.util.TimeZone getOffset (IIIIII)I
+java.util.TimeZone getOffset (J)I
+java.util.TreeMap clone ()Ljava/lang/Object;
+java.util.TreeMap get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.TreeMap key (Ljava/util/TreeMap$TreeMapEntry;)Ljava/lang/Object;
+java.util.WeakHashMap get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.concurrent.CompletableFuture cancel (Z)Z
+java.util.concurrent.CompletableFuture get ()Ljava/lang/Object;
+java.util.concurrent.CompletableFuture get (JLjava/util/concurrent/TimeUnit;)Ljava/lang/Object;
+java.util.concurrent.CompletableFuture state ()Ljava/util/concurrent/Future$State;
+java.util.concurrent.ConcurrentHashMap get (Ljava/lang/Object;)Ljava/lang/Object;
+java.util.concurrent.CopyOnWriteArrayList add (ILjava/lang/Object;)V
+java.util.concurrent.CopyOnWriteArrayList add (Ljava/lang/Object;)Z
+java.util.concurrent.CopyOnWriteArrayList clone ()Ljava/lang/Object;
+java.util.concurrent.CopyOnWriteArrayList get (I)Ljava/lang/Object;
+java.util.concurrent.CopyOnWriteArrayList set (ILjava/lang/Object;)Ljava/lang/Object;
+java.util.concurrent.ScheduledExecutorService schedule (Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java.util.concurrent.ScheduledExecutorService schedule (Ljava/util/concurrent/Callable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java.util.concurrent.atomic.AtomicBoolean get ()Z
+java.util.concurrent.atomic.AtomicBoolean set (Z)V
+java.util.concurrent.atomic.AtomicInteger get ()I
+java.util.concurrent.atomic.AtomicInteger set (I)V
+java.util.concurrent.atomic.AtomicLong get ()J
+java.util.concurrent.atomic.AtomicLong set (J)V
+java.util.function.Supplier get ()Ljava/lang/Object;
+java.util.regex.Matcher from I
+java.util.regex.Matcher results ()Ljava/util/stream/Stream;
+java.util.regex.Pattern flags ()I
+java.util.regex.Pattern flags I
+javax.crypto.MacSpi clone ()Ljava/lang/Object;
+jdk.internal.misc.Unsafe
+jdk.internal.misc.Unsafe getUnsafe ()Ljdk/internal/misc/Unsafe;
+jdk.internal.misc.Unsafe putBoolean (Ljava/lang/Object;JZ)V
+sun.nio.fs.LinuxDosFileAttributeView setSystem (Z)V
