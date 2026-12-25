@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.cameratest" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.CAMERA"/>
+  <application android:label="Camera test">
+    <activity android:name=".Main" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

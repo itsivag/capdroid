@@ -1,0 +1,164 @@
+package dev.apkbox.bridge;
+
+import android.util.Log;
+
+/**
+ * Lets apps in separate apksim processes use each other's services, providers and broadcast receivers. apksim gives
+ * every app its own stand-ins for Android's system services, which know only that app. This puts itself in front of
+ * two of them, the activity manager and the package manager, and asks the other apps when they do not know an answer.
+ */
+public final class Bridge {
+    static Bus bus;
+    static final Desk desk = new Desk();
+    static String instance; // the sandbox this app runs in
+
+    static void log(String what, Throwable e) { Log.w("apkbox-bridge", what, e); }
+
+    static void ended(Link link) {
+        bus.ended(link);
+        desk.ended(link);
+        if (Side.NAME != null) return;
+        Side.ended(link);
+        Activities.ended(link);
+    }
+
+    private static volatile String zone;
+
+    /** The Mac's time zone, also when it has changed. apksim leaves out what tells Java about it while Android starts (RuntimeInit), and then Java and ICU have UTC. */
+    static void zone() {
+        try {
+            String link = System.getenv("APKBOX_LOCALTIME"), file = android.system.Os.readlink(link == null ? "/etc/localtime" : link); // tests have their own
+            int at = file.indexOf("/zoneinfo/");
+            if (at < 0) return;
+            boolean first = zone == null;
+            zone = file.substring(at + 10);
+            Hidden.run(Hidden.type("android.os.SystemProperties"), "set", "persist.sys.timezone", zone);
+            if (first) Hidden.run(Hidden.type("dalvik.system.RuntimeHooks"), "setTimeZoneIdSupplier", (java.util.function.Supplier<String>) () -> zone); // takes only one
+            java.util.TimeZone.setDefault(null);    // in case that something has asked already
+        } catch (Exception | LinkageError e) {
+            log("the time zone is not the Mac's", e);
+        }
+    }
+
+    /**
+     * Called by loader.c on a thread of its own, before the app's code runs. APKBOX_INSTANCE asks for the app's
+     * notifications under that name; APKBOX_ALONE keeps the app apart from the others. For APKBOX_CERTS see Certs.
+     */
+    public static void start(String folder) throws Exception {
+        String tray = System.getenv("APKBOX_INSTANCE");
+        boolean alone = System.getenv("APKBOX_ALONE") != null;
+        new java.io.File(folder).mkdirs();
+        // Uri and its subclasses need each other to load. The app's thread starts with Uri, and reading manifests (Apps) with a
+        // subclass: at the same moment, both would wait for ever. Once Uri is there, the order does not matter.
+        android.net.Uri.EMPTY.toString();
+        zone();
+        try {
+            Certs.install();
+        } catch (Exception | LinkageError e) { // a new version of apksim, perhaps: go on with the built-in ones
+            log("added certificates are not used", e);
+        }
+        if (System.getenv("APKBOX_SIDE") != null) {
+            Side.start(folder);
+            return;
+        }
+        if (!alone) {
+            bus = new Bus(folder);
+            instance = (String) Hidden.run(Hidden.type("com.droidsim.am.AppRunner"), "instanceName");
+            Hooks.install();
+            try {
+                Events.install();
+                Alarms.install();
+            } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
+                log("the app hears less from the system", e);
+            }
+        }
+        Life.install(folder, tray);
+        Video.start();
+        Sockets.ready(); // up to here the app has waited; it can do without the rest for a moment
+        if (tray != null || !alone) {
+            try {
+                if (tray != null) Cutout.install(folder); // the home screen has no use for it
+            } catch (LinkageError | RuntimeException e) {
+                log("the app does not know of the camera's hole", e);
+            }
+            try {
+                Bars.install();
+            } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on with its plain strips
+                log("the bars do not follow the app", e);
+            }
+            try {
+                Bars.installVolume();
+            } catch (LinkageError | RuntimeException e) {
+                log("the volume keys show nothing", e);
+            }
+        }
+        if (!alone) {
+            try {
+                Photos.install();
+                Documents.install();
+            } catch (RuntimeException e) { // no such folder, or no access to it: go on with an empty list
+                log("there are no shared photos", e);
+            }
+        }
+        try {
+            if (!"off".equals(System.getenv("APKBOX_CAMERA"))) Camera.install(new Camera.Window(new java.io.File(folder, "camera.sock").getPath(), tray));
+        } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
+            log("there is no camera", e);
+        }
+        try {
+            Finger.install();
+        } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
+            log("there is no fingerprint sensor", e);
+        }
+        try {
+            Answers.install();
+        } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
+            log("some calls will wait long for an answer", e);
+        }
+        try {
+            Nearby.install(alone ? null : new java.io.File(folder));
+        } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
+            log("apps do not find each other's network services", e);
+        }
+        try {
+            if (!alone) Speech.install(new java.io.File(folder));
+        } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
+            log("there is no text-to-speech", e);
+        }
+        try {
+            // An empty Vulkan, which apksim has not even the name of. Whatever asks for libvulkan.so later gets the one that is loaded.
+            String jar = Bridge.class.getClassLoader().toString();
+            System.load(jar.substring(jar.indexOf("zip file \"") + 10, jar.indexOf("bridge.jar\"")) + "libvulkan.so");
+        } catch (LinkageError | RuntimeException e) {
+            log("there is no empty Vulkan", e);
+        }
+        Camera.withoutNdk(); // apksim's own library for that crashes apps
+        if (tray != null || !alone) Screen.watch(folder, tray != null ? tray : instance);
+        if (tray != null) {
+            Notes.watch(folder, tray);
+            try {
+                Later.watch(new java.io.File(folder), tray);
+            } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
+                log("alarms and jobs end with the app", e);
+            }
+        }
+        if (alone) return;
+        String self;
+        while ((self = Hidden.self()) == null) Thread.sleep(1);
+        Phone.listen(); // before other apps find this one, as the phone then counts on it
+        bus.join();
+        Log.i("apkbox-bridge", self + " is on the bus as uid " + bus.uid());
+        Access.start();
+        Grants.load();
+        HomeScreen.ready();
+        Tidy.begin();
+        try {
+            Events.ready();
+        } catch (LinkageError | RuntimeException e) {
+            log("the phone's language, text size or location is not used", e);
+        }
+        if (System.getenv("APKBOX_ON_DEMAND") != null) Rest.watch(); // apkbox itself uses Later instead
+        Permits.ready(null);
+        Apps.view(false); // reads the other apps' manifests before this app asks about them
+    }
+}

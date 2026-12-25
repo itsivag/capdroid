@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.tasks.NAME" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
+    <queries><package android:name="dev.apkbox.tasks.one" /><package android:name="dev.apkbox.tasks.two" /></queries>
+    <application android:label="NAME" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <activity android:name="tasks.Acts$A" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <activity android:name="tasks.Acts$B" android:exported="true" />
+        <activity android:name="tasks.Acts$C" android:exported="true" />
+        <activity android:name="tasks.Acts$Own" android:launchMode="singleTask" android:taskAffinity=".own" android:exported="true" />
+        <activity android:name="tasks.Acts$One" android:launchMode="singleInstance" />
+        <activity android:name="tasks.Acts$Doc" android:documentLaunchMode="always" />
+        <activity android:name="tasks.Acts$Into" android:documentLaunchMode="intoExisting" />
+        <activity android:name="tasks.Acts$Hid" android:taskAffinity=".hid" android:excludeFromRecents="true" />
+    </application>
+</manifest>

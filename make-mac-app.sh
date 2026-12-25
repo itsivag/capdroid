@@ -1,0 +1,36 @@
+#!/bin/bash
+# Build "menubar/CapDroid.app": a self-contained menu bar launcher you can move to Applications.
+set -euo pipefail
+cd "$(dirname "$0")"
+APP="menubar/CapDroid.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+# Replace the files instead of overwriting them: macOS stops a signed program whose file changed in place.
+rm -rf "$APP/Contents/Resources/"{capdroid,launcher.apk,CapDroid.app} "$APP/Contents/MacOS/"*
+cp -R LICENSE NOTICE capdroid launcher.apk CapDroid.app icon/built/AppIcon.icns icon/built/Assets.car "$APP/Contents/Resources/"
+cat > "$APP/Contents/Info.plist" <<'P'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>dev.apkbox.home</string>
+  <key>CFBundleName</key><string>CapDroid</string>
+  <key>CFBundleExecutable</key><string>capdroid-menu</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.22</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIconName</key><string>AppIcon</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Screenshots and recordings of the phone are saved here.</string>
+  <key>NSCameraUsageDescription</key><string>Apps on the phone that use its camera see the picture of this Mac's camera while you use them.</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>CFBundleDocumentTypes</key><array><dict>
+    <key>CFBundleTypeName</key><string>Android app</string>
+    <key>CFBundleTypeRole</key><string>Viewer</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>CFBundleTypeExtensions</key><array><string>apk</string><string>apks</string><string>xapk</string><string>apkm</string></array>
+  </dict></array>
+</dict></plist>
+P
+swiftc -O -swift-version 5 -target arm64-apple-macos14 menubar/main.swift -o "$APP/Contents/MacOS/capdroid-menu"
+codesign --force --sign - "$APP" 2>/dev/null  # "Open at Login" needs a signed app
+echo "built $APP"

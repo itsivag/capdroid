@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.fingertest" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <application android:label="Finger test" android:hasCode="true">
+        <activity android:name="finger.Main" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <!-- X_ACTIVITY -->
+    </application>
+</manifest>

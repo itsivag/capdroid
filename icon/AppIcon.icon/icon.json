@@ -1,0 +1,82 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.239,0.863,0.518,1.0",
+      "srgb:0.100,0.780,0.410,1.0"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Brim",
+      "layers": [
+        {
+          "image-name": "stitch.svg",
+          "name": "stitch",
+          "glass": false
+        },
+        {
+          "image-name": "brim.svg",
+          "name": "brim"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.25
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Crown",
+      "layers": [
+        {
+          "image-name": "seams.svg",
+          "name": "seams",
+          "glass": false
+        },
+        {
+          "image-name": "crown.svg",
+          "name": "crown"
+        },
+        {
+          "image-name": "button.svg",
+          "name": "button",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.25
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Edge",
+      "layers": [
+        {
+          "image-name": "edge.svg",
+          "name": "edge",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.6
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

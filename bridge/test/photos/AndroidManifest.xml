@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.photos.APP" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  PERMISSION
+  <queries><package android:name="dev.apkbox.photos.writer"/><package android:name="dev.apkbox.photos.reader"/><package android:name="dev.apkbox.photos.other"/><package android:name="dev.apkbox.photos.late"/></queries>
+  <application android:label="APP">
+    <activity android:name="dev.apkbox.photos.Main" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

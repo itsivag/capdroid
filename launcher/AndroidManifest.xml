@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.home" android:versionCode="12" android:versionName="2.7">
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34"/>
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+  <application android:label="CapDroid Home" android:theme="@android:style/Theme.DeviceDefault.DayNight"
+      android:enableOnBackInvokedCallback="false">
+    <activity android:name=".HomeActivity" android:exported="true" android:windowSoftInputMode="stateHidden|adjustNothing"
+        android:configChanges="orientation|screenSize|layoutDirection|fontScale|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

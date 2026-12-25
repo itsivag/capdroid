@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.apps.three" android:versionCode="3" android:versionName="3.0">
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="25"/>
+  <application android:label="Three">
+    <activity android:name=".Main" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+    <activity android:name=".Link" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="apkboxboth"/></intent-filter></activity>
+    <activity android:name=".Share" android:exported="true"><intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter></activity>
+    <receiver android:name=".Heard" android:exported="true"><intent-filter android:priority="20"><action android:name="dev.apkbox.HEARD"/></intent-filter></receiver>
+  </application>
+</manifest>

@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.sys.NAME" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="TARGET"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <queries><intent><action android:name="dev.apkbox.sys.HELLO"/></intent></queries>
+  <application android:name="dev.apkbox.sys.App" android:label="SysNAME" android:theme="@android:style/Theme.DeviceDefault">
+    <activity android:name="dev.apkbox.sys.Main" android:exported="true" android:launchMode="singleTop">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <activity android:name="dev.apkbox.sys.Keep" android:exported="true" android:configChanges="locale|layoutDirection|fontScale"/>
+    <service android:name="dev.apkbox.sys.Work" android:exported="true"/>
+    <receiver android:name="dev.apkbox.sys.InManifest" android:exported="false" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/><action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.LOCALE_CHANGED"/>
+        <action android:name="android.intent.action.TIME_TICK"/><action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="android.intent.action.ACTION_POWER_CONNECTED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="dev.apkbox.sys.Later" android:exported="false" android:enabled="false">
+      <intent-filter><action android:name="android.intent.action.TIME_SET"/></intent-filter>
+    </receiver>
+    <receiver android:name="dev.apkbox.sys.Hello" android:exported="true"><intent-filter><action android:name="dev.apkbox.sys.HELLO"/></intent-filter></receiver>
+  </application>
+</manifest>

@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.apps.two" android:versionCode="2" android:versionName="2.0">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  <permission android:name="dev.apkbox.apps.two.SECRET"/>
+  <permission android:name="dev.apkbox.apps.two.LISTENS"/>
+  <uses-permission android:name="dev.apkbox.apps.one.SENDS"/>
+  <application android:label="Two">
+    <activity android:name=".Main" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+    <activity android:name=".Show" android:exported="true"><intent-filter><action android:name="dev.apkbox.SHOW"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity>
+    <activity android:name=".Single" android:exported="true" android:launchMode="singleTask"/>
+    <activity android:name=".Closed" android:exported="false"/>
+    <activity android:name=".Guarded" android:exported="true" android:permission="dev.apkbox.apps.two.SECRET"/>
+    <activity-alias android:name=".Alias" android:targetActivity=".Show" android:exported="true"/>
+    <activity android:name=".Link" android:exported="true">
+      <intent-filter android:autoVerify="true"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="two.example"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="apkboxtwo"/><data android:scheme="apkboxboth"/></intent-filter>
+    </activity>
+    <activity android:name=".Share" android:exported="true" android:label="Two takes it"><intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/><data android:mimeType="image/*"/></intent-filter></activity>
+    <service android:name=".Echo" android:exported="true"/>
+    <receiver android:name=".Heard" android:exported="true"><intent-filter android:priority="10"><action android:name="dev.apkbox.HEARD"/></intent-filter></receiver>
+    <receiver android:name=".Deaf" android:exported="false"><intent-filter><action android:name="dev.apkbox.HEARD"/></intent-filter></receiver>
+    <receiver android:name=".Picky" android:exported="true" android:permission="dev.apkbox.apps.two.SECRET"><intent-filter><action android:name="dev.apkbox.HEARD"/></intent-filter></receiver>
+    <provider android:name=".Facts" android:authorities="dev.apkbox.apps.two.facts" android:exported="true"/>
+  </application>
+</manifest>

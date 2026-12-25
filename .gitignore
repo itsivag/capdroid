@@ -1,0 +1,33 @@
+# keys
+*.keystore
+*.jks
+*.pem
+*.p12
+
+# made by the build scripts
+CapDroid.app/
+menubar/CapDroid.app/
+launcher.apk
+launcher/settings.apk
+bridge/bridge.jar
+bridge/bridge.dylib
+bridge/libvulkan.so
+bridge/libcamera2ndk.so
+
+# output
+out/
+capdroid-report/
+testapp/build/
+__pycache__/
+.DS_Store
+
+# private: the chats, see session/HANDOVER.md
+session/
+
+# other people's apps (one holds Google's libraries), skills and drafts
+demo/apks/
+.agents/
+.claude/
+skills-lock.json
+openscreen-demo-plan.md
+x-thread-draft.md

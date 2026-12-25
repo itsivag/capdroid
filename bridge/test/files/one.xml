@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.files.APP" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="APP" android:usesCleartextTraffic="true">
+    <activity android:name="dev.apkbox.files.One" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

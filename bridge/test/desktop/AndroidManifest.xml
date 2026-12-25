@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.NAME" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <application android:label="LABEL">
+    <activity android:name="dev.apkbox.desk.Main" android:exported="true" android:supportsPictureInPicture="true" android:screenOrientation="ORIENTATION"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

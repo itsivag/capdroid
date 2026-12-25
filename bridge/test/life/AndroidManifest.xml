@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.lifetest"
+    android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <application android:name="life.App" android:label="Life" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <activity android:name="life.Acts$A" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name="life.Acts$B" />
+        <activity android:name="life.Acts$C" />
+        <activity android:name="life.Acts$T" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name="life.Acts$F" />
+        <activity android:name="life.Acts$R" />
+        <activity android:name="life.Acts$Top" android:launchMode="singleTop" />
+        <activity android:name="life.Acts$Task" android:launchMode="singleTask" />
+        <activity android:name="life.Acts$One" android:launchMode="singleInstance" />
+        <activity android:name="life.Acts$K" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|locale|layoutDirection" />
+        <activity android:name="life.Acts$V" />
+        <!-- X_ACTIVITY -->
+        <service android:name="life.Srv" android:foregroundServiceType="specialUse" />
+        <provider android:name="life.Prov" android:authorities="dev.apkbox.lifetest.p" />
+    </application>
+</manifest>

@@ -1,0 +1,1 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:background="#e8f0fe" android:layout_width="match_parent" android:layout_height="match_parent"><ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent"/></FrameLayout>

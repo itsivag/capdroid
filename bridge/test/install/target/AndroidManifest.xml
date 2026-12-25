@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ROOT.target" android:versionCode="VERSION" android:versionName="1.VERSION" SPLIT>
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.CAMERA"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="LABEL" android:theme="@android:style/Theme.DeviceDefault.DayNight" CODE>
+    <!-- ACTIVITY -->
+  </application>
+</manifest>

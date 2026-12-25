@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.sides" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
+    <application android:name="sides.App" android:label="Sides">
+        <activity android:name="sides.Main" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <service android:name="sides.Box" android:isolatedProcess="true" android:process=":box" />
+        <service android:name="sides.Named" android:process=":named" />
+        <provider android:name="sides.Prov" android:authorities="dev.apkbox.sides.p" />
+    </application>
+</manifest>

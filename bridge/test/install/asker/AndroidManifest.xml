@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ROOT.NAME" android:versionCode="VERSION" android:versionName="VERSION">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  <!-- PERMISSIONS -->
+  <queries><package android:name="ROOT.target"/></queries>
+  <application android:label="LABEL" android:theme="@android:style/Theme.DeviceDefault.DayNight">
+    <activity android:name="installs.Main" android:launchMode="singleTop" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="ROOT.NAME"/></intent-filter></activity>
+    <receiver android:name="installs.Status" android:exported="false"/>
+    <receiver android:name="installs.Replaced" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
+    <provider android:name="installs.Files" android:authorities="ROOT.NAME.files" android:exported="false" android:grantUriPermissions="true"/>
+  </application>
+</manifest>

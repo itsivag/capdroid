@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.definer" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  <permission android:name="dev.apkbox.definer.CONTROL" android:label="Control the test lamp" android:protectionLevel="dangerous"/>
+  <permission android:name="dev.apkbox.definer.PLAIN" android:label="Nothing much" android:protectionLevel="normal"/>
+  <queries><package android:name="dev.apkbox.asker"/></queries>
+  <application android:label="Definer">
+    <receiver android:name="dev.apkbox.definer.Lamp" android:exported="true" android:permission="dev.apkbox.definer.CONTROL">
+      <intent-filter><action android:name="dev.apkbox.definer.LAMP"/></intent-filter>
+    </receiver>
+    <activity android:name="dev.apkbox.definer.Main" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

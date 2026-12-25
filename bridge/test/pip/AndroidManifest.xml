@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.pip" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
+  <application android:name=".Early" android:label="Pip" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+    <activity android:name=".Main" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+    <activity android:name=".Again" android:supportsPictureInPicture="true"/>
+    <activity android:name=".Never"/>
+  </application>
+</manifest>

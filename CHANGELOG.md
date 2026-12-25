@@ -1,0 +1,156 @@
+# Changelog
+
+## 24 December 2026, tenth release
+
+CapDroid.app 1.22, its window still 1.19.
+
+**New**
+
+- **A disk image to share:** `./make-dmg.sh` builds `out/CapDroid-1.22.dmg`, with a note about the first start. The README has a section on
+  installing it.
+- If the Android CLI or Apple's command line tools are missing, or macOS blocks a part of CapDroid, the menu bar app now says so and
+  helps to fix it.
+
+## 24 December 2026, ninth release
+
+CapDroid.app 1.21, its window 1.19.
+
+**Fixed**
+
+- A screen recording of more than five seconds could end with "The recording could not be saved", and only its first five seconds were kept.
+  This happened when little moved on the screen.
+
+## 24 December 2026, eighth release
+
+CapDroid.app 1.20, its window 1.18.
+
+**New**
+
+- **Screen recorder:** the round button beside the phone, or Device > Record Screen (Shift+Cmd+R), records the phone's screen as an MP4.
+  It is saved where your screenshots go. There is no sound yet. Closing the phone while it records saves the video too.
+
+**Changed**
+
+- The buttons beside the phone are now at its lower right.
+
+**Fixed**
+
+- File > New Window right after closing a phone could open the next number instead of the phone you closed.
+
+## 24 December 2026, seventh release
+
+CapDroid.app 1.19, its window 1.17.
+
+**New**
+
+- **Buttons beside the phone:** Back, Home, Recent Apps and Take Screenshot, on the right. The screenshot button is no longer in the
+  title bar.
+- **More than one phone:** File > New Window (Cmd+N), or `capdroid new`, opens another phone with its own apps, data and settings.
+  `capdroid --phone 2 …` sends a command to the second one.
+- The icon is now green, like Android's mascot. The cap is still blue.
+
+**Fixed**
+
+- Home did nothing while Recent Apps was open. This was also so in the menu.
+- A phone closed right after it opened could leave its adb helper running.
+
+## 24 December 2026, sixth release
+
+CapDroid.app 1.18, its window 1.16, launcher 2.7.
+
+**Now called CapDroid**
+
+- New name and icon. The command is `capdroid`, the device in adb and Android Studio is `capdroid`, and the menu bar app is `CapDroid.app`.
+- Your apps and data stay where they are, in `~/.apkbox`.
+- The title bar always shows. The option for it is gone.
+- CapDroid now has a licence (Apache 2.0), credits, and a note on how it uses apksim.
+
+**Less memory**
+
+| | Before | Now |
+|---|---|---|
+| Home screen, microG on | 1,075 MB | 300 MB |
+| One app open (Gallery) | 1,385 MB | 505 MB |
+| Five apps open, one with Play services | 2,780 MB | 1,870 MB |
+
+- The `android` command no longer waits next to every app.
+- microG runs only while an app uses Play services, and for 2 minutes after. With push messages on, it still runs all the time.
+- Up to 4 apps stay in the background. The phone ends the others, and they come back where you were. `capdroid background N` changes the number.
+- An app's program code is read from a file in `~/.apkbox/code`, so that macOS can drop it from memory.
+- The home screen gives back its graphics memory at rest, and only the skin on show is loaded.
+- `capdroid memory` shows what each part of the phone uses.
+
+**New**
+
+- **Desktop:** Device > Screen Size > Desktop, with app windows, a taskbar, and a launcher made for it.
+- **Shortcuts and widgets** on the home screen. Touch and hold an app, or an empty place.
+
+**Fixed**
+
+- An app that asks for a file right after it starts always finds what it kept, and no longer what it was given only for last time.
+
+## 24 December 2026, fifth release
+
+**New**
+
+- **Permissions:** newly installed apps ask as on Android. Apps you already had keep theirs. `apkbox permissions APP [grant|revoke PERMISSION]`
+- **Settings app** on the phone: apps, permissions, notifications, storage, display, location, language.
+- **Video:** H.264 and H.265 play, with previews. VP9, AV1, HLS and recording do not work.
+- **Tasks:** an app can have several, as on Android.
+- **Isolated services** run in a process of their own.
+- The Pixel Tablet's frame is black. Android Studio has it only in white.
+
+**Fixed**
+
+- On the home screen, the icons of notifications no longer overlap the clock.
+- An app that asks for another app right after it starts no longer fails when the Mac is busy.
+- Resizing the window is smooth. At a corner it used to jump back and forth, most with the Pixel 10 Pro Fold. Turning the phone and choosing
+  another screen size are animated.
+- `apkbox tap` finds buttons by their description, such as icons without text.
+- The screen no longer sticks out of the rounded corners of the Pixel 10, 10 Pro and 10 Pro XL.
+
+## 24 December 2026, fourth release
+
+Apkbox.app 1.14, Apkbox Home.app 1.16.
+
+- Google's Pixel skins from Android Studio, by name: `apkbox skin pixel_10_pro_xl pixel_10_pro_fold pixel_tablet`. The side buttons of the Pixel 10 models work.
+- Skins that are drawn lying on their side, such as the Pixel Tablet's, work.
+- A camera in the screen's corner no longer covers the clock or the battery.
+
+## 24 December 2026, third release
+
+Apkbox.app 1.13, Apkbox Home.app 1.15.
+
+- The title bar has only the screenshot button. Rotate and Screen Size are in the Device menu, Hide Skin in the View menu.
+
+## 24 December 2026, second release
+
+Apkbox.app 1.12, Apkbox Home.app 1.14, launcher 2.5.
+
+**New**
+
+- **Fingerprint:** apps can ask for one; press the sensor in the prompt. Touch ID is not used. `apkbox fingerprint on|off`
+- **Files:** Android's file picker, and Download and Documents folders shared by all apps, in `~/.apkbox/files`. `apkbox files`, `apkbox files add FILE…`
+- **Picture-in-picture:** a small picture to drag, with buttons.
+- **Language, text size and location** for the whole phone, at once also in open apps. `apkbox language`, `apkbox textsize`, `apkbox location`
+- **System events:** apps hear that the phone has started, and of changes of time, time zone, language, battery and power.
+- **Speech:** apps speak with the Mac's voices.
+- **Camera:** the old `android.hardware.Camera` works, zoom up to 8×, and previews fill their area without being stretched.
+- **Screen edges:** apps know where the camera hole is and can keep side areas free of the back gesture. The three buttons move to the right on a turned phone.
+- Apps on the phone find each other's network services (NSD).
+
+**Fixed**
+
+- Apps that ask for autofill, text classification, addresses for a location, battery details or translation no longer wait 5 to 60 seconds.
+- Alarms that one app sets for another arrive, also when either is closed.
+- Apps whose C++ code asks for a camera no longer crash; they find none.
+- Dialogs move along when the system bars hide.
+
+## 24 December 2026, first release
+
+Apkbox.app 1.11, Apkbox Home.app 1.13.
+
+- **Browser:** no more certificate warnings for sites that a company network re-signs. The phone has its own certificate for that; nothing of the Mac's is copied. `apkbox cert own on|off`
+- **Fixed:** once an app had shown a web page, any null pointer error ended the app, even one that the app handles.
+- **Fixed:** such an error on a background thread could freeze web pages for good.
+- **Fixed:** apps could start before apkbox had put its parts in place.

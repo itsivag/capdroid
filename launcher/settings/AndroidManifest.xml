@@ -1,0 +1,131 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.settings" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34"/>
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+  <!-- Built by ../build.sh together with the launcher's classes for its look. The pages are in SettingsActivity. -->
+  <application android:label="Settings" android:icon="@drawable/icon" android:theme="@android:style/Theme.DeviceDefault.DayNight" android:enableOnBackInvokedCallback="false">
+    <activity android:name="dev.apkbox.home.SettingsActivity" android:exported="true"
+        android:configChanges="orientation|screenSize|layoutDirection|fontScale|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter>
+        <action android:name="android.settings.SETTINGS"/>
+        <action android:name="android.settings.APPLICATION_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_APPLICATIONS_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"/>
+        <action android:name="android.settings.APP_NOTIFICATION_SETTINGS"/>
+        <action android:name="android.settings.CHANNEL_NOTIFICATION_SETTINGS"/>
+        <action android:name="android.settings.APP_NOTIFICATION_BUBBLE_SETTINGS"/>
+        <action android:name="android.settings.NOTIFICATION_SETTINGS"/>
+        <action android:name="android.settings.ALL_APPS_NOTIFICATION_SETTINGS"/>
+        <action android:name="android.settings.NOTIFICATION_HISTORY"/>
+        <action android:name="android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"/>
+        <action android:name="android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS"/>
+        <action android:name="android.settings.LOCATION_SOURCE_SETTINGS"/>
+        <action android:name="android.settings.LOCATION_SCANNING_SETTINGS"/>
+        <action android:name="android.settings.LOCALE_SETTINGS"/>
+        <action android:name="android.settings.REGIONAL_PREFERENCES_SETTINGS"/>
+        <action android:name="android.settings.DISPLAY_SETTINGS"/>
+        <action android:name="android.settings.DARK_THEME_SETTINGS"/>
+        <action android:name="android.settings.NIGHT_DISPLAY_SETTINGS"/>
+        <action android:name="android.settings.TEXT_READING_SETTINGS"/>
+        <action android:name="android.settings.AUTO_ROTATE_SETTINGS"/>
+        <action android:name="android.settings.ACCESSIBILITY_SETTINGS"/>
+        <action android:name="android.settings.CAPTIONING_SETTINGS"/>
+        <action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"/>
+        <action android:name="android.settings.BATTERY_SAVER_SETTINGS"/>
+        <action android:name="android.settings.DEVICE_INFO_SETTINGS"/>
+        <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS"/>
+        <action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS"/>
+        <action android:name="android.settings.SECURITY_SETTINGS"/>
+        <action android:name="android.settings.PRIVACY_SETTINGS"/>
+        <action android:name="android.settings.BIOMETRIC_ENROLL"/>
+        <action android:name="android.settings.FINGERPRINT_ENROLL"/>
+        <action android:name="android.settings.INTERNAL_STORAGE_SETTINGS"/>
+        <action android:name="android.settings.MEMORY_CARD_SETTINGS"/>
+        <action android:name="android.settings.WIFI_SETTINGS"/>
+        <action android:name="android.settings.WIFI_IP_SETTINGS"/>
+        <action android:name="android.settings.WIRELESS_SETTINGS"/>
+        <action android:name="android.settings.NETWORK_OPERATOR_SETTINGS"/>
+        <action android:name="android.settings.DATA_ROAMING_SETTINGS"/>
+        <action android:name="android.settings.DATA_USAGE_SETTINGS"/>
+        <action android:name="android.settings.AIRPLANE_MODE_SETTINGS"/>
+        <action android:name="android.settings.VPN_SETTINGS"/>
+        <action android:name="android.settings.APN_SETTINGS"/>
+        <action android:name="android.settings.BLUETOOTH_SETTINGS"/>
+        <action android:name="android.settings.NFC_SETTINGS"/>
+        <action android:name="android.settings.NFCSHARING_SETTINGS"/>
+        <action android:name="android.settings.NFC_PAYMENT_SETTINGS"/>
+        <action android:name="android.settings.DATE_SETTINGS"/>
+        <action android:name="android.settings.SOUND_SETTINGS"/>
+        <action android:name="android.settings.ZEN_MODE_SETTINGS"/>
+        <action android:name="android.settings.ZEN_MODE_PRIORITY_SETTINGS"/>
+        <action android:name="android.settings.HOME_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_DEFAULT_APPS_SETTINGS"/>
+        <action android:name="android.settings.INPUT_METHOD_SETTINGS"/>
+        <action android:name="android.settings.INPUT_METHOD_SUBTYPE_SETTINGS"/>
+        <action android:name="android.settings.HARD_KEYBOARD_SETTINGS"/>
+        <action android:name="android.settings.USER_DICTIONARY_SETTINGS"/>
+        <action android:name="android.settings.VOICE_INPUT_SETTINGS"/>
+        <action android:name="android.settings.SYNC_SETTINGS"/>
+        <action android:name="android.settings.ADD_ACCOUNT_SETTINGS"/>
+        <action android:name="android.settings.CAST_SETTINGS"/>
+        <action android:name="android.settings.ACTION_PRINT_SETTINGS"/>
+        <action android:name="android.settings.SEARCH_SETTINGS"/>
+        <action android:name="android.settings.QUICK_LAUNCH_SETTINGS"/>
+        <action android:name="android.settings.DREAM_SETTINGS"/>
+        <action android:name="android.settings.USAGE_ACCESS_SETTINGS"/>
+        <action android:name="android.settings.WEBVIEW_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION"/>
+        <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION"/>
+        <action android:name="android.settings.action.MANAGE_WRITE_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES"/>
+        <action android:name="android.settings.REQUEST_SCHEDULE_EXACT_ALARM"/>
+        <action android:name="android.settings.REQUEST_MANAGE_MEDIA"/>
+        <action android:name="android.settings.panel.action.INTERNET_CONNECTIVITY"/>
+        <action android:name="android.settings.panel.action.WIFI"/>
+        <action android:name="android.settings.panel.action.NFC"/>
+        <action android:name="android.settings.panel.action.VOLUME"/>
+        <action android:name="android.settings.ADVANCED_MEMORY_PROTECTION_SETTINGS"/>
+        <action android:name="android.settings.APP_SEARCH_SETTINGS"/>
+        <action android:name="android.settings.action.APP_USAGE_SETTINGS"/>
+        <action android:name="android.settings.AUTOMATIC_ZEN_RULE_SETTINGS"/>
+        <action android:name="android.settings.ACTION_CONDITION_PROVIDER_SETTINGS"/>
+        <action android:name="android.settings.CREDENTIAL_PROVIDER"/>
+        <action android:name="android.settings.FIRST_DAY_OF_WEEK_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_ALL_SIM_PROFILES_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT"/>
+        <action android:name="android.settings.MEASUREMENT_SYSTEM_SETTINGS"/>
+        <action android:name="android.settings.NOTIFICATION_ASSISTANT_SETTINGS"/>
+        <action android:name="android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS"/>
+        <action android:name="android.settings.QUICK_ACCESS_WALLET_SETTINGS"/>
+        <action android:name="android.settings.REGION_SETTINGS"/>
+        <action android:name="android.settings.REQUEST_MEDIA_ROUTING_CONTROL"/>
+        <action android:name="android.settings.SATELLITE_SETTING"/>
+        <action android:name="android.settings.SHOW_REGULATORY_INFO"/>
+        <action android:name="android.settings.STORAGE_VOLUME_ACCESS_SETTINGS"/>
+        <action android:name="android.settings.TEMPERATURE_UNIT_SETTINGS"/>
+        <action android:name="android.settings.VR_LISTENER_SETTINGS"/>
+        <action android:name="android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS"/>
+        <action android:name="android.search.action.SEARCH_SETTINGS"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.settings.APPLICATION_DETAILS_SETTINGS"/>
+        <action android:name="android.settings.APP_LOCALE_SETTINGS"/>
+        <action android:name="android.settings.APP_OPEN_BY_DEFAULT_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION"/>
+        <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION"/>
+        <action android:name="android.settings.action.MANAGE_WRITE_SETTINGS"/>
+        <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES"/>
+        <action android:name="android.settings.REQUEST_SCHEDULE_EXACT_ALARM"/>
+        <action android:name="android.settings.REQUEST_MANAGE_MEDIA"/>
+        <action android:name="android.settings.USAGE_ACCESS_SETTINGS"/>
+        <action android:name="android.settings.IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS"/>
+        <action android:name="android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+        <action android:name="android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT"/>
+        <data android:scheme="package"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

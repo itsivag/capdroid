@@ -1,0 +1,9 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="compose" android:icon="@drawable/compose" android:shortcutShortLabel="@string/compose" android:shortcutLongLabel="@string/compose_long" android:shortcutDisabledMessage="@string/gone">
+    <intent android:action="under" android:targetPackage="ROOT" android:targetClass="guest.Under"/>
+    <intent android:action="compose" android:targetPackage="ROOT" android:targetClass="guest.Page"><extra android:name="to" android:value="you"/></intent>
+    <categories android:name="android.shortcut.conversation"/>
+  </shortcut>
+  <shortcut android:shortcutId="off" android:enabled="false" android:shortcutShortLabel="@string/compose"><intent android:action="x"/></shortcut>
+  <!-- SECOND -->
+</shortcuts>

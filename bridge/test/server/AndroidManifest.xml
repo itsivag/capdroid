@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.ipcserver" android:versionCode="7" android:versionName="1.7">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  <permission android:name="dev.apkbox.ipcserver.SECRET"/>
+  <permission android:name="dev.apkbox.ipcserver.NORMAL"/>
+  <permission android:name="dev.apkbox.ipcserver.SAME" android:protectionLevel="signature"/>
+  <permission android:name="dev.apkbox.ipcserver.ASK" android:protectionLevel="dangerous"/>
+  <application android:label="IPC server">
+    <activity android:name=".Main" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+    <service android:name=".Echo" android:exported="true"><intent-filter><action android:name="dev.apkbox.ECHO"/></intent-filter></service>
+    <service android:name=".Closed" android:exported="false"/>
+    <service android:name=".Guarded" android:exported="true" android:permission="dev.apkbox.ipcserver.SECRET"/>
+    <receiver android:name=".Heard" android:exported="true"/>
+    <provider android:name=".Facts" android:authorities="dev.apkbox.ipcserver.facts" android:exported="true"/>
+  </application>
+</manifest>

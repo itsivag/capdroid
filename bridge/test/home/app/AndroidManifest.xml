@@ -1,0 +1,26 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ROOT" android:versionCode="VERSION" android:versionName="VERSION">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
+  <application android:label="GuestNUMBER" android:icon="@drawable/icon" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+    <activity android:name="guest.Main" android:exported="true" android:launchMode="singleTop">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+    </activity>
+    <activity android:name="guest.Under" android:exported="false"/>
+    <activity android:name="guest.Page" android:exported="false"/>
+    <receiver android:name="guest.Hears" android:exported="false"/>
+    <receiver android:name="guest.Counter" android:label="CounterNUMBER" android:exported="false">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/counter"/>
+    </receiver>
+    <receiver android:name="guest.Lines" android:label="LinesNUMBER" android:exported="false">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/lines"/>
+    </receiver>
+    <receiver android:name="guest.Bad" android:label="Bad oneNUMBER" android:exported="false">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/bad"/>
+    </receiver>
+    <service android:name="guest.LineService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
+    <activity android:name="guest.Setup" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter></activity>
+  </application>
+</manifest>

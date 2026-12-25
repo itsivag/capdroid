@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apkbox.files.two" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+  <application android:label="two">
+    <activity android:name=".Two" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain" android:scheme="content"/></intent-filter>
+    </activity>
+    <provider android:name=".Cloud" android:authorities="dev.apkbox.files.cloud" android:exported="true" android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
+      <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter>
+    </provider>
+  </application>
+</manifest>
