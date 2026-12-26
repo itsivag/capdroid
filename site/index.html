@@ -6,64 +6,112 @@
 <title>CapDroid: Android apps in a phone window on your Mac</title>
 <meta name="description" content="CapDroid is a small Android phone for macOS. Each app runs as an ordinary Mac process, with no virtual machine and no system image. Free and open source.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#cfe1fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1c38" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#2bd076" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b6b3d" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://itsivag.github.io/capdroid/">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CapDroid">
 <meta property="og:title" content="CapDroid: Android apps in a phone window on your Mac">
-<meta property="og:description" content="A small Android phone for macOS. Each app runs as an ordinary Mac process, with no virtual machine and no system image.">
+<meta property="og:description" content="CapDroid is a small Android phone for macOS. Each app runs as an ordinary Mac process, with no virtual machine and no system image.">
 <meta property="og:url" content="https://itsivag.github.io/capdroid/">
 <meta property="og:image" content="https://itsivag.github.io/capdroid/social.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The CapDroid icon, a blue cap on green, beside an Android app in a CapDroid phone window.">
+<meta property="og:image:alt" content="An Android phone in a CapDroid window, wearing the blue cap of the CapDroid icon.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="wrap bar">
-  <a class="brand" href="#main"><img src="icon.png" width="36" height="36" alt="">CapDroid</a>
-  <nav aria-label="Page">
-    <a href="#videos">Videos</a>
-    <a href="#emulator">Compared</a>
-    <a href="#install">Install</a>
-    <a href="#limits">Limits</a>
-    <a href="https://github.com/itsivag/capdroid">GitHub</a>
-  </nav>
-</header>
-
 <main id="main">
-<div class="stage">
-  <section class="wrap hero">
+<div class="hero">
+  <header class="bar wrap">
+    <a class="brand" href="#main"><img src="img/cap.svg" width="52" height="42" alt="">CapDroid</a>
+    <nav aria-label="Page">
+      <a href="#sizes">Demos</a>
+      <a href="#emulator">Compared</a>
+      <a href="#install">Install</a>
+      <a href="#limits">Limits</a>
+      <a href="https://github.com/itsivag/capdroid">GitHub</a>
+    </nav>
+  </header>
+  <div class="wrap open">
     <div class="say">
-      <h1><span>Android apps in a phone window on your Mac</span></h1>
-      <p class="lead">CapDroid is a small Android phone for macOS. Each app runs as an ordinary Mac process, with no virtual machine and no system image.</p>
+      <h1>Android apps on your Mac, without an emulator</h1>
+      <p class="lead">CapDroid is a small Android phone in a Mac window. Each app runs as an ordinary Mac process, with no virtual machine and no system image.</p>
       <p class="go">
         <a class="button" href="https://github.com/itsivag/capdroid/releases/latest">Download for Mac</a>
         <a class="quiet" href="https://github.com/itsivag/capdroid/blob/main/docs/guide.md">Read the guide</a>
       </p>
       <p class="need">Needs Apple silicon, macOS 14 or newer and Google's Android CLI. Unofficial and experimental.</p>
-      <pre class="term"><code><b>$</b> capdroid open-link postcard://card/7
-<b>$</b> adb shell am broadcast -n dev.capdroid.postcard/.Mail \
-    --es text "'Hi from adb!'"
-Broadcasting: Intent { cmp=dev.capdroid.postcard/.Mail (has extras) }
-Broadcast completed: result=1, data="Written on the postcard"</code></pre>
     </div>
-    <img class="phone" src="phone.png" width="556" height="1044" fetchpriority="high" alt="A CapDroid window with an Android phone in it. The demo app Postcard shows a card named No. 7: Reykjavik with the text Hi from adb! Buttons for Back, Home, Recent Apps, screenshot and recording are beside the phone.">
-  </section>
+    <div class="wearer">
+      <img class="phone" src="img/hero.avif" width="556" height="1044" fetchpriority="high" alt="An Android phone in a CapDroid window on a Mac. The gallery app shows a picture of green hills under a pale sun.">
+      <img class="cap" src="img/cap.svg" width="800" height="650" alt="The blue cap of the CapDroid icon, hung over the corner of the window.">
+    </div>
+  </div>
 </div>
 
-<section class="wrap" id="videos">
-  <h2>See it run</h2>
-  <p class="intro">Four short screen recordings, each under a minute, without sound.</p>
+<section class="band navy" id="adb">
+  <div class="wrap duo">
+    <div>
+      <h2>Your terminal already knows this phone</h2>
+      <p class="intro">While it is open, the phone is an adb device. Choose a command and see what it does to Postcard, a demo app.</p>
+      <fieldset class="runs">
+        <legend class="hide">Command to run</legend>
+        <label><input type="radio" name="run" value="1" checked><span>Postcard is open<small>Nothing sent yet</small></span></label>
+        <label><input type="radio" name="run" value="2"><span><code>capdroid open-link postcard://card/7</code><small>The link opens card 7 in the app that takes it</small></span></label>
+        <label><input type="radio" name="run" value="3"><span><code>adb shell am broadcast -n dev.capdroid.postcard/.Mail --es text "'Hi from adb!'"</code><small>Broadcast completed: result=1, data="Written on the postcard"</small></span></label>
+      </fieldset>
+    </div>
+    <div class="stack">
+      <img src="img/adb1.avif" width="556" height="1044" loading="lazy" alt="Postcard shows a card named Greetings, with the text Wish you were here.">
+      <img src="img/adb2.avif" width="556" height="1044" loading="lazy" alt="Postcard now shows card No. 7: Reykjavik, opened by postcard://card/7.">
+      <img src="img/adb3.avif" width="556" height="1044" loading="lazy" alt="The text on card No. 7 has changed to Hi from adb!">
+    </div>
+  </div>
+</section>
+
+<section class="band blue" id="sizes">
+  <div class="wrap mid">
+    <h2>One window, every screen size</h2>
+    <p class="intro">Switch the size and the app is laid out again. Android emulator skins, such as those in Android Studio, work too.</p>
+    <fieldset class="tabs">
+      <legend class="hide">Screen size</legend>
+      <label><input type="radio" name="size" value="1">Phone</label>
+      <label><input type="radio" name="size" value="2">Foldable</label>
+      <label><input type="radio" name="size" value="3" checked>Tablet</label>
+      <label><input type="radio" name="size" value="4">Desktop</label>
+    </fieldset>
+    <div class="stack">
+      <img src="img/size1.avif" width="1140" height="742" loading="lazy" alt="The gallery app on a phone, with three columns of pictures.">
+      <img src="img/size2.avif" width="1140" height="742" loading="lazy" alt="The same app on an open foldable, with seven columns of pictures.">
+      <img src="img/size3.avif" width="1140" height="742" loading="lazy" alt="The same app on a tablet in landscape, with seven larger columns of pictures.">
+      <img src="img/size4.avif" width="1140" height="742" loading="lazy" alt="The same app in a window on an Android desktop, with a taskbar below.">
+    </div>
+  </div>
+</section>
+
+<section class="band" id="phones">
+  <div class="wrap">
+    <div class="heads">
+      <h2>Up to nine phones at once</h2>
+      <p class="intro">Press Cmd+N for another phone. Each one has its own apps, data and adb address, so one app can be open with two accounts.</p>
+    </div>
+    <img class="four" src="img/four.avif" width="1520" height="660" loading="lazy" alt="Four CapDroid phones side by side, each with another app open.">
+  </div>
+</section>
+
+<section class="band night" id="videos">
+  <div class="wrap">
+    <h2>Watch it work</h2>
+    <p class="intro">Four screen recordings, each under a minute, without sound.</p>
   <div class="films">
     <figure>
-      <video controls playsinline preload="none" width="1920" height="1080" poster="meet.jpg" aria-label="Video: install and launch apps with adb"><source src="videos/1-meet-capdroid.mp4" type="video/mp4"><a href="videos/1-meet-capdroid.mp4">Watch the video</a></video>
+      <video controls playsinline preload="none" width="1920" height="1080" poster="img/meet.jpg" aria-label="Video: install and launch apps with adb"><source src="videos/1-meet-capdroid.mp4" type="video/mp4"><a href="videos/1-meet-capdroid.mp4">Watch the video</a></video>
       <figcaption><strong>Install and launch with adb</strong> The phone is an adb device while it is open.</figcaption>
     </figure>
     <figure>
@@ -79,38 +127,29 @@ Broadcast completed: result=1, data="Written on the postcard"</code></pre>
       <figcaption><strong>Apps that talk to each other</strong> Sharing, deep links, services and broadcasts.</figcaption>
     </figure>
   </div>
-</section>
-
-<section class="wrap" id="features">
-  <h2>What it does</h2>
-  <dl class="facts">
-    <div><dt>A whole phone</dt><dd>Home screen, gestures, recent apps, notifications, quick settings, shortcuts, widgets and a Settings app.</dd></div>
-    <div><dt>Apps among other apps</dt><dd>They share, open each other's screens, and use each other's services, content providers and broadcasts.</dd></div>
-    <div><dt>A real app lifecycle</dt><dd>Apps go to the background, are ended and restored, and wake for alarms and jobs while the phone is open.</dd></div>
-    <div><dt>adb and Android Studio</dt><dd>Install apps, start activities and send broadcasts, as with any device.</dd></div>
-    <div><dt>Every size</dt><dd>Phone, foldable, tablet and a desktop with app windows. Android emulator skins work too.</dd></div>
-    <div><dt>At home on the Mac</dt><dd>Drop an APK on the phone to install it. Use the Mac's camera and clipboard, take screenshots and record the screen.</dd></div>
-    <div><dt>Permissions and files</dt><dd>Apps ask for permissions as on Android, and share photos and files through Android's pickers.</dd></div>
-    <div><dt>Checks for many APKs</dt><dd><code>capdroid smoke</code> starts each one on several device types and saves screenshots and a report.</dd></div>
-  </dl>
-</section>
-
-<section class="wrap split" id="microg">
-  <div>
-    <h2>Google Play services, replaced by microG</h2>
-    <p>Many apps ask for Google Play services. <a href="https://microg.org">microG</a>, a free replacement, answers them. It is on by default, and you can turn it off.</p>
-    <ul>
-      <li>Location, the advertising ID and the install referrer work.</li>
-      <li>Google sign-in and maps have not been tried.</li>
-      <li>Purchases do not work, and push messages are off.</li>
-    </ul>
   </div>
-  <img src="microg.jpg" width="768" height="960" loading="lazy" alt="A demo app in a CapDroid window. Google Play services are reported as available, and the app shows a location, an advertising ID of zeros and an install referrer.">
 </section>
 
-<section class="wrap" id="emulator">
-  <h2>Compared with the Android Emulator</h2>
-  <p class="intro">An Android Virtual Device (AVD) boots a complete Android system in a virtual machine. In CapDroid, each app is an ordinary Mac process.</p>
+<section class="band" id="emulator">
+  <div class="wrap">
+    <h2>No virtual machine underneath</h2>
+    <p class="intro">An Android Virtual Device (AVD) boots a complete Android system in a virtual machine. In CapDroid, each app is an ordinary Mac process.</p>
+    <div class="layers">
+      <figure>
+        <figcaption>Android Emulator</figcaption>
+        <div class="box vm">Virtual machine
+          <div class="box os">Android system image
+            <div class="apps"><b>App</b><b>App</b><b>App</b></div>
+          </div>
+        </div>
+        <div class="mac">macOS</div>
+      </figure>
+      <figure>
+        <figcaption>CapDroid</figcaption>
+        <div class="apps"><b>App</b><b>App</b><b>App</b></div>
+        <div class="mac">macOS</div>
+      </figure>
+    </div>
   <table role="table">
     <thead role="rowgroup"><tr role="row"><td role="cell"></td><th role="columnheader" scope="col">AVD (Android Emulator)</th><th role="columnheader" scope="col">CapDroid</th></tr></thead>
     <tbody role="rowgroup">
@@ -123,11 +162,39 @@ Broadcast completed: result=1, data="Written on the postcard"</code></pre>
       <tr role="row"><th role="rowheader" scope="row">Best for</th><td role="cell">Final testing, debugging, older Android versions</td><td role="cell">Trying apps quickly, and how they work together</td></tr>
     </tbody>
   </table>
-  <p class="note">CapDroid is built on <code>apksim</code>, a hidden, experimental command in Google's Android CLI that shows one app in a window. The guide lists <a href="https://github.com/itsivag/capdroid/blob/main/docs/guide.md#compared-with-apksim">what CapDroid adds to it</a>.</p>
+    <p class="note">CapDroid is built on <code>apksim</code>, a hidden, experimental command in Google's Android CLI that shows one app in a window. The guide lists <a href="https://github.com/itsivag/capdroid/blob/main/docs/guide.md#compared-with-apksim">what CapDroid adds to it</a>.</p>
+  </div>
 </section>
 
-<section class="wrap" id="install">
-  <h2>Install</h2>
+<section class="band pale" id="features">
+  <div class="wrap">
+    <h2>The rest of the phone is there too</h2>
+  <dl class="facts">
+    <div><dt>A whole phone</dt><dd>Home screen, gestures, recent apps, notifications, quick settings, shortcuts, widgets and a Settings app.</dd></div>
+    <div><dt>Apps among other apps</dt><dd>They share, open each other's screens, and use each other's services, content providers and broadcasts.</dd></div>
+    <div><dt>The Android lifecycle</dt><dd>Apps go to the background, are ended and restored, and wake for alarms and jobs while the phone is open.</dd></div>
+    <div><dt>At home on the Mac</dt><dd>Drop an APK on the phone to install it. Use the Mac's camera and clipboard, take screenshots and record the screen.</dd></div>
+    <div><dt>Permissions and files</dt><dd>Apps ask for permissions as on Android, and share photos and files through Android's pickers.</dd></div>
+    <div><dt>Checks for many APKs</dt><dd><code>capdroid smoke</code> starts each one on several device types and saves screenshots and a report.</dd></div>
+  </dl>
+<div class="split" id="microg">
+  <div>
+    <h3>Google Play services, replaced by microG</h3>
+    <p>Many apps ask for Google Play services. <a href="https://microg.org">microG</a>, a free replacement, answers them. It is on by default, and you can turn it off.</p>
+    <ul>
+      <li>Location, the advertising ID and the install referrer work.</li>
+      <li>Google sign-in and maps have not been tried.</li>
+      <li>Purchases do not work, and push messages are off.</li>
+    </ul>
+  </div>
+  <img src="img/microg.jpg" width="768" height="960" loading="lazy" alt="A demo app in a CapDroid window. Google Play services are reported as available, and the app shows a location, an advertising ID of zeros and an install referrer.">
+</div>
+  </div>
+</section>
+
+<section class="band green" id="install">
+  <div class="wrap">
+    <h2>Install it</h2>
   <div class="columns">
     <div>
       <h3>You need</h3>
@@ -136,6 +203,10 @@ Broadcast completed: result=1, data="Written on the postcard"</code></pre>
         <li>Google's <a href="https://developer.android.com/tools/agents/android-cli/download">Android CLI</a>. If you have an older one, run <code>android update</code> first.</li>
         <li>Python 3.9 or newer. The one in Apple's command line tools is fine: <code>xcode-select --install</code></li>
       </ul>
+    <p class="go">
+      <a class="button" href="https://github.com/itsivag/capdroid/releases/latest">Download for Mac</a>
+      <a class="quiet" href="https://github.com/itsivag/capdroid#building-from-source">Build from source</a>
+    </p>
     </div>
     <div>
       <h3>Then</h3>
@@ -148,14 +219,15 @@ Broadcast completed: result=1, data="Written on the postcard"</code></pre>
       <p>The release notes list the SHA-256 of the disk image, so you can check your download first. The first start takes a few minutes: it downloads apksim, microG, and a browser, camera and gallery app (about 160 MB, plus apksim).</p>
     </div>
   </div>
-  <p class="go">
-    <a class="button" href="https://github.com/itsivag/capdroid/releases/latest">Download for Mac</a>
-    <a class="quiet" href="https://github.com/itsivag/capdroid#building-from-source">Build from source</a>
-  </p>
+  </div>
 </section>
 
-<section class="wrap" id="limits">
-  <h2>Know the limits</h2>
+<section class="band navy" id="limits">
+  <div class="wrap duo">
+    <div>
+      <h2>Know the limits first</h2>
+      <p class="intro">The guide has the <a href="https://github.com/itsivag/capdroid/blob/main/docs/guide.md#limits">full list</a>.</p>
+    </div>
   <ul class="limits">
     <li>CapDroid depends on an undocumented part of the Android CLI. Any update of the CLI can break it.</li>
     <li>An app that fails in apksim because something is missing there, such as Vulkan, usually fails here too.</li>
@@ -163,9 +235,8 @@ Broadcast completed: result=1, data="Written on the postcard"</code></pre>
     <li>Apps are less separated from each other and from your Mac than on a real phone. Only install APKs you trust.</li>
     <li>It is not a certified Android device. Do not use it as the only test before a release, or for anything secret.</li>
   </ul>
-  <p class="note">The guide has the <a href="https://github.com/itsivag/capdroid/blob/main/docs/guide.md#limits">full list</a>.</p>
+  </div>
 </section>
-
 </main>
 
 <footer>
