@@ -272,6 +272,7 @@ final class Activities {
         info.processName = info.applicationInfo.processName;
         info.theme = android.R.style.Theme_Translucent_NoTitleBar;
         info.configChanges = ~0;    // it draws itself again when it needs to
+        info.flags = ActivityInfo.FLAG_HARDWARE_ACCELERATED;    // as Android's own default. Studio inspects no app with a window that is not
         info.enabled = true;
         info.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_BEHIND;
         Intent intent = new Intent().setComponent(name(info)).putExtra(Chooser.KEY, key).setFlags(flags);
