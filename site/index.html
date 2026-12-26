@@ -159,7 +159,8 @@
       <tr role="row"><th role="rowheader" scope="row">Memory</th><td role="cell">A set amount of RAM for the whole virtual device</td><td role="cell">About 300 to 420 MB on the home screen, plus what each open app uses</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Android version</th><td role="cell">The one you choose</td><td role="cell">Only the one that comes with the Android CLI</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Google Play services</th><td role="cell">Google's own, in images that include them</td><td role="cell">microG, a free replacement</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Debugger, <code>screencap</code>, <code>uiautomator</code></th><td role="cell">Yes</td><td role="cell">Not in the phone</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><code>screencap</code>, <code>uiautomator dump</code></th><td role="cell">Yes</td><td role="cell">Yes, for the app on screen</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Debugger, Android Studio’s Layout Inspector</th><td role="cell">Yes</td><td role="cell">For debuggable apps, Java and Kotlin</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Best for</th><td role="cell">Final testing, debugging, older Android versions</td><td role="cell">Trying apps quickly, and how they work together</td></tr>
     </tbody>
   </table>
@@ -232,7 +233,7 @@
   <ul class="limits">
     <li>CapDroid depends on an undocumented part of the Android CLI. Any update of the CLI can break it.</li>
     <li>An app that fails in apksim because something is missing there, such as Vulkan, usually fails here too.</li>
-    <li><code>screencap</code>, <code>uiautomator</code>, <code>run-as</code> and debuggers do not work over adb.</li>
+    <li>UiAutomator test servers and most uses of <code>run-as</code> do not work over adb. Debuggers work only with Java and Kotlin code of debuggable apps.</li>
     <li>Apps are less separated from each other and from your Mac than on a real phone. Only install APKs you trust.</li>
     <li>It is not a certified Android device. Do not use it as the only test before a release, or for anything secret.</li>
   </ul>
