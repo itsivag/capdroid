@@ -1818,6 +1818,7 @@ class AdbConnection:
     def from_device(self, command, a, b, data):
         if command == b"CNXN":
             data = re.sub(rb"(ro\.product\.(?:name|model|device)=)[^;]*", rb"\g<1>" + AdbDevice.NAME.encode(), data)
+            data = re.sub(rb"(features=[^;\0]*)", rb"\g<1>,track_app", data)     # debugger.py answers it
         elif command == b"CLSE":
             self.corrected.pop(b, None)
         elif command == b"WRTE" and b in self.corrected:

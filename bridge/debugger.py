@@ -99,6 +99,17 @@ def shake(agent):
         raise OSError("no handshake")
 
 
+def entry(pid):
+    """An app in adb's AppProcesses message: process number, debuggable, profileable and processor."""
+    number = bytearray()
+    while pid > 127:
+        number.append(pid & 127 | 128)
+        pid >>= 7
+    number.append(pid)
+    app = b"\x08" + number + b"\x10\x01\x18\x01\x22\x05arm64"
+    return b"\x0a" + bytes([len(app)]) + app
+
+
 class Source:
     """What adb sends on a stream, in pieces of any size."""
 
@@ -287,7 +298,7 @@ class Debugger:
     # The adb services.
 
     def serves(self, service):
-        return service in ("jdwp", "track-jdwp") or re.fullmatch(r"jdwp:\d+", service) is not None
+        return service in ("jdwp", "track-jdwp", "track-app") or re.fullmatch(r"jdwp:\d+", service) is not None
 
     def open(self, connection, theirs, service):
         stream = Stream(connection, theirs)
@@ -295,16 +306,20 @@ class Debugger:
         threading.Thread(target=work, args=(stream, service), daemon=True).start()
 
     def listing(self, stream, service):
+        """The apps that a debugger can attach to. track-app gives the same ones as adb's AppProcesses message: Android Studio
+        asks for both lists, and forgets an app that was open before it unless the second has it too."""
         stream.okay()
         told = None
         while not stream.closed.is_set():
-            now = "".join(f"{pid}\n" for pid in self.jdwp())
+            pids = self.jdwp()
+            now = (b"".join(map(entry, pids)) if service == "track-app" else
+                   "".join(f"{pid}\n" for pid in pids).encode())
             if service == "jdwp":
-                stream.write(now.encode())
+                stream.write(now)
                 break
             if now != told:
                 told = now
-                stream.write(f"{len(now):04x}{now}".encode())
+                stream.write(b"%04x" % len(now) + now)
             stream.closed.wait(0.3)
         stream.close()
 

@@ -60,6 +60,21 @@ def forward(service):
     return port
 
 
+def tracked(*services):
+    """The process numbers in the first answer of each list that Studio follows, on one connection each."""
+    found = []
+    for service in services:
+        with socket.create_connection(("127.0.0.1", int(env["ANDROID_ADB_SERVER_PORT"])), timeout=10) as s:
+            source = s.makefile("rb")
+            for ask in (f"host:transport:{serial}", service):
+                s.sendall(f"{len(ask):04x}{ask}".encode())
+                if source.read(4) != b"OKAY":
+                    return None
+            data = source.read(int(source.read(4), 16))
+        found.append(sorted(one(fields(app), 1) for app in fields(data).get(1, [])) if service == "track-app" else sorted(map(int, data.split())))
+    return found
+
+
 def hello(number):
     """Who an app is, as Studio asks each one that can be debugged. The connection stays open, as Studio's does."""
     s = socket.create_connection(("127.0.0.1", forward(f"jdwp:{number}")), timeout=10)
@@ -223,6 +238,10 @@ try:
     number = until(lambda: steps(APP) and pid(APP))
     asking, who = hello(number)
     check("the app tells its name, without a debug agent", APP in who and listens(number) == [], (who, listens(number)))
+
+    lists = tracked("track-jdwp", "track-app")
+    check("both of adb's lists have the open apps", lists and lists[0] == lists[1] and int(number) in lists[0], lists)
+    check("  and adb says that it has the second", "track_app" in adb("features").split(), adb("features"))
 
     studio = Studio()
     check("the command that starts Studio's helper answers", studio.said == "Server listening on @AndroidStudioTransport", studio.said)
