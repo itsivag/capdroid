@@ -34,8 +34,8 @@ virtual machine and no system image: each app is an ordinary Mac process.
 | **Memory** | A set amount of RAM for the whole virtual device | About 300 to 420 MB on the home screen, plus what each open app uses |
 | **Android version** | The one you choose | Only the one that apksim comes with |
 | **Google Play services** | Google's own, in images that include them | [microG](https://microg.org), a free replacement |
+| **`screencap`, `uiautomator dump`** | Yes | Yes, for the app on screen |
 | **Debugger** | Yes | Java and Kotlin, for [debuggable apps](docs/guide.md#debuggers) |
-| **`screencap`, `uiautomator`** | Yes | Not in the phone |
 | **Best for** | Final testing, debugging, older Android versions | Trying apps quickly, and how they work together |
 
 **What does it add to Google's apksim?** Google's `apksim` command shows one app in a window of its own. CapDroid adds:
@@ -162,7 +162,7 @@ See [Development](docs/development.md) for how CapDroid works, what each folder 
 ## Limitations
 
 - An app that fails in apksim because something is missing there usually fails in CapDroid too, for example one that needs Vulkan.
-- `screencap` and `uiautomator` do not work over adb. Debuggers work only with Java and Kotlin code of debuggable apps.
+- UiAutomator test servers and most uses of `run-as` do not work over adb. Debuggers work only with Java and Kotlin code of debuggable apps.
 - Apps are less separated from each other and from your Mac than on a real phone. Only install APKs you trust.
 - CapDroid is not a certified Android device. Do not use it as the only test before a release, or for anything secret.
 - On x86_64 Linux, the commands that run and test single apps should work, but the phone window does not. Linux is not tested.

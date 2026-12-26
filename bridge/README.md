@@ -67,6 +67,9 @@ ANDROID_CLI_APKSIM=1 APKBOX_BUS=~/.apkbox/bus DYLD_INSERT_LIBRARIES="$PWD/bridge
   descriptor.
 - `switchboard.py` is the phone's side, for `capdroid home`: it starts apps, shows one of them and opens web pages on the
   Mac. Its first lines describe what can be asked. `Phone` is the app's side.
+- `uiautomator.py` answers `adb shell uiautomator dump` and `screencap`, for which it asks the app on screen at `INSTANCE.phone`.
+  `Nodes` reads the app's views and, from their accessibility node providers, what they draw themselves (web pages, Compose).
+  Test: `test/uiautomator/run.sh`.
 - `installer.py` installs and removes apps for `capdroid home`, one at a time: it copies the files, compares them with what is
   installed, has the launcher ask, closes the app, and lets apksim do the work. `Installer` is Android's side of it in every
   app: `PackageInstaller` with its sessions, and the intents that open an APK or remove an app. The files of a session are in

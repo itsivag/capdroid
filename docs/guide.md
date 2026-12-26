@@ -158,13 +158,24 @@ adb shell am start -a android.intent.action.VIEW -d https://example.com/page    
 adb shell am broadcast -a ACTION -n PACKAGE/RECEIVER                            # prints the receiver's result
 adb shell am force-stop PACKAGE                                                 # until you open it again
 adb shell input tap X Y                                                         # goes to the app on screen
+adb shell uiautomator dump && adb pull /sdcard/window_dump.xml                  # what is on screen, as XML
+adb exec-out screencap -p > screen.png                                          # a picture of it
 ```
 
 As on Android, a receiver or screen has to be exported, a broadcast that names no app reaches only apps that are running,
 and `BOOT_COMPLETED` and other system broadcasts are refused.
 
-`screencap`, `uiautomator` and pipes in `adb shell` do not work, because apksim's adb support does not have them. For
-screenshots, use the camera beside the phone or `capdroid shot`.
+With `uiautomator dump` and `screencap`, scripts and AI agents can see the screen and then use `input`:
+
+- Both show the app on screen, or the home screen. The status and navigation bars, the notification tray's and the window's own
+  drawings, and on the desktop the other windows are not in them.
+- The XML is Android's, with views, web pages and Compose screens. Positions are those that `input tap` takes. Passwords show as dots.
+- `uiautomator dump [--compressed] [--windows] [FILE]`: `FILE` is in `/sdcard` or `/data/local/tmp`, or `/dev/tty` to print it.
+  `dump FILE && cat FILE` works too, but no other shell syntax.
+- `screencap -p [FILE]`: PNG only. A window that an app keeps out of screenshots comes out black (`capdroid shot` still shows it).
+
+`uiautomator events` and `runtest`, test tools that install a UiAutomator server on the phone, and pipes in `adb shell` do not work,
+because apksim's adb support does not have them.
 
 ### Debuggers
 
@@ -185,7 +196,7 @@ the debugger has been quiet for a moment, as on a phone.
 - A paused app is not ended for not responding, and `am force-stop` or closing it works as usual.
 - Also answered for debuggers: `pidof`, `ps`, `adb jdwp`, and `run-as PACKAGE true` (other uses of `run-as` are not).
 - Only Java and Kotlin code: native code, and the processes that an app starts besides its main one, cannot be debugged.
-- Tested with `jdb` and with CapDroid's tests. Android Studio has not been tried.
+- Tested with `jdb` and with CapDroid's tests. Android Studio's debugger has not been tried.
 
 ## Layout inspector
 
