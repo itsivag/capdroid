@@ -95,10 +95,18 @@ microG answers apps that ask for Google Play services. Here, a demo app gets a l
 
 If the button is not there, open CapDroid once more and look again; macOS shows it only for about an hour.
 
-macOS asks this once for each version. The release notes list the SHA-256 of the DMG, so you can check your download first with
+macOS asks this once for each version that you download yourself. The release notes list the SHA-256 of the DMG, so you can check your download first with
 `shasum -a 256`.
 
 The first start takes a few minutes. It downloads apksim, microG, and a browser, camera and gallery app (about 160 MB, plus apksim).
+
+### Update
+
+When there is a new version, the menu of the cap in the menu bar shows **Update to …**. One click downloads it from this page, checks it,
+closes the phone and opens the new CapDroid. Your apps and data stay. **Check for Updates…** looks at once.
+
+CapDroid asks GitHub once a day and sends nothing about you or your Mac. To stop that, turn off **Check for Updates Daily**. Versions up to 1.22.6
+cannot do this yet: install the new one over them by hand.
 
 ### Command line
 

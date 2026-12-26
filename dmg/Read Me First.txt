@@ -25,13 +25,21 @@ INSTALL
 No Open Anyway button? Open CapDroid once more and look again. macOS
 shows it only for about an hour.
 
-macOS asks this only once for each version. Do it only if you got
-CapDroid from the project's own GitHub page.
+macOS asks this only once for each version that you download
+yourself. Do it only if you got CapDroid from the project's own
+GitHub page.
 
 A cap appears in the menu bar and the phone opens. The first time
 takes a few minutes: CapDroid downloads apksim from Google, microG
 from GitHub, and a browser, a camera and a gallery from F-Droid
 (about 160 MB, plus apksim).
+
+
+UPDATE
+
+When there is a new version, the menu of the cap in the menu bar
+shows "Update to ...". CapDroid asks GitHub once a day. You can turn
+that off in the same menu.
 
 
 REMOVE

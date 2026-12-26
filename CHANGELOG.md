@@ -1,5 +1,14 @@
 # Changelog
 
+## 26 December 2026
+
+CapDroid.app 1.22, its window still 1.19.
+
+**New**
+
+- CapDroid can update itself. When GitHub has a newer version, the menu bar icon's menu shows "Update to …". One click downloads and checks it,
+  closes the phone and opens the new version. It looks once a day; "Check for Updates Daily" turns that off.
+
 ## 25 December 2026
 
 CapDroid.app 1.22, its window still 1.19.

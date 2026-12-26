@@ -69,6 +69,7 @@ bridge/test/phones/run.sh   # the buttons beside the phone, recording, and a sec
 bridge/test/ending/run.sh   # nothing stays when a phone is ended from outside
 bridge/test/crash/run.sh    # what CapDroid says when the phone crashes while it starts
 bridge/test/bars/run.sh     # status bar, navigation bar and volume, for older and newer apps
+bridge/test/update/run.sh   # updates of the Mac app, with made-up releases; "run.sh github" also tries the real one
 bridge/test/cli/run.sh      # the check below, with a made-up version of apksim
 ```
 

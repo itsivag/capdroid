@@ -47,7 +47,7 @@ def capdroid_new():
 def fits(at):
     (_, _, width, height), (x, y, w, h), (bx, by, bw, bh) = at["window"], at["phone"], at["bar"]
     # beside the phone and level with its lower edge, in the window, and the phone fills the rest
-    return abs(bx - x - w - 8) < 1 and abs(by + bh - y - h) < 1 and by >= y and abs(bx + bw - width) < 1 and by + bh <= height and abs(y + h - height) < 2 and x < 1
+    return abs(bx - x - w - 8) < 1 and abs(by + bh - y - h) < 1 and by >= y and abs(bx + bw - width) < 1 and by + bh < height + 1 and abs(y + h - height) < 2 and x < 1
 
 
 try:

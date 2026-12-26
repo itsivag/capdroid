@@ -16,6 +16,7 @@ The commands below use `capdroid` from your `PATH`; see [Command line](../README
 - [Fingerprint and speech](#fingerprint-and-speech)
 - [Added certificates](#added-certificates)
 - [Memory](#memory)
+- [Updates](#updates)
 - [Commands](#commands)
 - [Compared with apksim](#compared-with-apksim)
 - [Limits](#limits)
@@ -332,6 +333,19 @@ capdroid background 6   # keep up to 6 apps in the background (4 at first); 0 fo
 - An app's unpacked program code is kept in `~/.apkbox/code`, so that macOS can drop it from memory and read it again. A large app
   takes a few hundred MB there. Files that were not used for two weeks are removed.
 - Each change of the screen size leaves some memory behind in apksim until the phone is reopened, 30 to 50 MB.
+
+## Updates
+
+The menu bar icon's menu shows **Update to …** when GitHub has a newer release. Nothing is installed until you click it and confirm.
+CapDroid then downloads the disk image, compares it with the checksum on GitHub, checks the app in it, closes all phones, puts the
+new app in the place of the old one and opens it. If anything is wrong, the old one stays. Apps and data on the phone are not touched.
+
+- **Check for Updates Daily** is on at first. While it is on, CapDroid asks `api.github.com` for the latest release once a day.
+  It sends nothing about you or your Mac, but GitHub sees your IP address, as with any website.
+- The checksum shows that the download is the one on GitHub. It cannot show more than that, as CapDroid is not registered with Apple.
+- CapDroid has to be in a folder that you may change, such as Applications. Otherwise it offers the download page.
+- macOS may ask again for the camera and for the Desktop folder, as after an update by hand.
+- A CapDroid that you built yourself has no release number, so it does not look and is not replaced.
 
 ## Commands
 

@@ -37,6 +37,6 @@ cat > "$APP/Contents/Info.plist" <<'P'
 P
 # A release built on GitHub has a number of its own, see .github/workflows/release.yml.
 [ -z "${CAPDROID_VERSION:-}" ] || plutil -replace CFBundleShortVersionString -string "$CAPDROID_VERSION" "$APP/Contents/Info.plist"
-swiftc -O -swift-version 5 -target arm64-apple-macos14 menubar/main.swift -o "$APP/Contents/MacOS/capdroid-menu"
+swiftc -O -swift-version 5 -target arm64-apple-macos14 ${SWIFT_FLAGS:-} menubar/main.swift menubar/Updates.swift -o "$APP/Contents/MacOS/capdroid-menu"
 codesign --force --sign - "$APP" 2>/dev/null  # "Open at Login" needs a signed app
 echo "built $APP"

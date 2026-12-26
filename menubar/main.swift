@@ -14,6 +14,8 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var state = folder.appendingPathComponent("home")
     private var changingMicroG = false  // perhaps downloading it
     private var reopen = false          // once it has closed
+    private var replacing = false       // the phone must stay closed
+    private var updating = false        // or asking GitHub because the user wants to know
 
     func applicationDidFinishLaunching(_ note: Notification) {
         icon = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -28,6 +30,8 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let event = NSAppleEventManager.shared().currentAppleEvent
         let login = event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
         if !login { open() }
+        lookDaily()
+        Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in self?.lookDaily() }
     }
 
     /// APKs that the Finder opens with this app. The phone asks whether to install them, once it is open.
@@ -66,18 +70,29 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = on ? .on : .off
         }
         let shown = window != nil, busy = phone != nil && (closing || !shown)  // busy: on its way up or down
-        add(shown ? "Show Phone" : "Open Phone", #selector(open), enabled: !busy)
+        if updating {
+            add("Updating…", #selector(update), enabled: false)
+            menu.addItem(.separator())
+        } else if let new = known["version"] as? String, Updates.isNewer(new, than: version) {
+            add("Update to \(new)…", #selector(update), enabled: !busy && !changingMicroG)
+            menu.addItem(.separator())
+        }
+        add(shown ? "Show Phone" : "Open Phone", #selector(open), enabled: !busy && !replacing)
         add("Close Phone", #selector(close), enabled: shown && !busy)
         menu.addItem(.separator())
         add(changingMicroG ? "Setting Up microG…" : usesMicroG || hasMicroG ? "Use microG" : "Use microG…", #selector(toggleMicroG),
             enabled: !changingMicroG && !busy, on: usesMicroG)
         add("Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
+        add("Check for Updates…", #selector(update), enabled: !updating && !busy && !changingMicroG)
+        add("Check for Updates Daily", #selector(toggleDaily), enabled: Updates.numbers(version) != nil, on: looksDaily)
+        menu.addItem(.separator())
         add("About CapDroid", #selector(about))
-        add("Quit CapDroid", #selector(quit))
+        add("Quit CapDroid", #selector(quit), enabled: !replacing)
     }
 
     @objc private func open() {
+        if replacing { return }
         if let window {
             window.unhide()
             window.activate(options: [.activateAllWindows])
@@ -195,6 +210,134 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    // MARK: Updates, see Updates.swift
+
+    private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
+    private lazy var notes = folder.appendingPathComponent("updates.json")
+
+    /// What it remembers: "daily", "looked" (when) and "version" (the latest one).
+    private var known: [String: Any] {
+        get { (try? Data(contentsOf: notes)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:] }
+        set {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? JSONSerialization.data(withJSONObject: newValue).write(to: notes, options: .atomic)
+        }
+    }
+
+    /// On unless it was turned off. A build from source has no number to compare.
+    private var looksDaily: Bool { known["daily"] as? Bool ?? true && Updates.numbers(version) != nil }
+
+    @objc private func toggleDaily() {
+        known["daily"] = !looksDaily
+        lookDaily()
+    }
+
+    /// Only the menu tells what it finds, and nothing tells if it fails.
+    private func lookDaily() {
+        let past = Date().timeIntervalSince1970 - (known["looked"] as? Double ?? 0)
+        guard looksDaily, !updating, past < 0 || past > 86400 else { return }
+        known["looked"] = Date().timeIntervalSince1970
+        DispatchQueue.global().async {
+            guard let release = try? Updates.look() else { return }
+            DispatchQueue.main.async { self.known["version"] = release.version }
+        }
+    }
+
+    /// The user asked: say what there is, and install it if they want.
+    @objc private func update() {
+        updating = true
+        later({ try Updates.look() }) { release in
+            self.known["version"] = release.version
+            self.known["looked"] = Date().timeIntervalSince1970
+            self.offer(release)
+        }
+    }
+
+    private func offer(_ release: Release) {
+        let alert = NSAlert()
+        guard Updates.isNewer(release.version, than: version) else {
+            updating = false
+            let own = Updates.numbers(version) == nil
+            alert.messageText = own ? "You built this CapDroid yourself." : "CapDroid is up to date."
+            alert.informativeText = own ? "The latest release is \(release.version)." : "You have version \(version)."
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+            return
+        }
+        alert.messageText = "Update CapDroid to \(release.version)?"
+        alert.informativeText = "You have version \(version). CapDroid downloads \(ByteCountFormatter.string(fromByteCount: Int64(release.size), countStyle: .file)) "
+            + "from GitHub. The phone and its apps close, and CapDroid opens again."
+        ["Update", "Later", "What’s New"].forEach { alert.addButton(withTitle: $0) }
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            let app = Bundle.main.bundleURL
+            later({ try Updates.prepare(release, for: app) }) { new in self.closeAll { self.replace(app, with: new) } orElse: { Updates.discard(new) } }
+        case .alertThirdButtonReturn:
+            NSWorkspace.shared.open(release.page)
+            updating = false
+        default: updating = false
+        }
+    }
+
+    /// Closes all phones, also those from a terminal: they run from the files in this app.
+    private func closeAll(then: @escaping () -> Void, orElse: @escaping () -> Void) {
+        replacing = true
+        let phones = ([state] + (2...9).map { folder.appendingPathComponent("\($0)/home") }).filter { window(in: $0) != nil }
+        closing = phone != nil
+        phones.forEach { window(in: $0)?.terminate() }
+        let end = Date().addingTimeInterval(30)
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { timer in
+            let open = self.phone != nil || phones.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent("window.pid").path) }
+            guard !open || Date() > end else { return }
+            timer.invalidate()
+            if !open { return then() }
+            self.replacing = false
+            orElse()
+            self.failed(UpdateProblem("The phone did not close. Close it, then try again."))
+        }
+    }
+
+    private func replace(_ app: URL, with new: URL) {
+        later({ try Updates.install(new, over: app) }) {
+            // Open the new one as soon as this one has ended.
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; shift; exec /usr/bin/open \"$@\"", "sh", "\(getpid())"]
+                + Updates.reopening + [app.path]
+            try? process.run()
+            NSApp.terminate(nil)
+        }
+    }
+
+    /// Does slow work outside the main thread. A problem ends the update.
+    private func later<T>(_ work: @escaping () throws -> T, then: @escaping (T) -> Void) {
+        DispatchQueue.global().async {
+            let result = Result { try work() }
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let value): then(value)
+                case .failure(let error): self.failed(error)
+                }
+            }
+        }
+    }
+
+    private func failed(_ error: Error) {
+        updating = false
+        replacing = false
+        let alert = NSAlert()
+        alert.messageText = "CapDroid can’t update."
+        alert.informativeText = error.localizedDescription
+        let byHand = (error as? UpdateProblem)?.byHand ?? false
+        if byHand { alert.addButton(withTitle: "Open Download Page") }
+        alert.addButton(withTitle: byHand ? "Cancel" : "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn && byHand {
+            NSWorkspace.shared.open(URL(string: "https://github.com/itsivag/capdroid/releases/latest")!)
+        }
+    }
+
     @objc private func about() {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "CapDroid"])
@@ -280,6 +423,9 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
+#if TEST_UPDATES
+guard ProcessInfo.processInfo.environment["CAPDROID_TEST_RELEASE"] != nil else { exit(3) }
+#endif
 let app = NSApplication.shared
 let launcher = Launcher()
 app.delegate = launcher
