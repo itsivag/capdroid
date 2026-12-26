@@ -14,4 +14,12 @@ B="$(mktemp -d /tmp/apkbox-stu.XXXXXX)"  # a short path: sockets allow 103 chara
 trap 'rm -f "${B:?}"/home/.android; rm -rf "${B:?}"' EXIT
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "$app/Contents/jbr/Contents/Home")}" \
   PATH="${JAVA_HOME:+$JAVA_HOME/bin:}$PATH" ../debugger/build.sh "$B/apps" 2>&1 | grep -v '^Note:' || true
+SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; JAR="$SDK/platforms/android-36/android.jar"
+export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "$app/Contents/jbr/Contents/Home")}" PATH="${JAVA_HOME:+$JAVA_HOME/bin:}$PATH"
+mkdir -p "$B/counter/META-INF/services"    # an inspector of our own, that watches methods
+"$JAVA_HOME/bin/javac" -nowarn --release 11 -cp "$JAR" -d "$B/stubs" $(find inspector/stubs -name '*.java')
+"$JAVA_HOME/bin/javac" -nowarn --release 11 -cp "$B/stubs:$JAR" -d "$B/classes" inspector/src/Counter.java
+"$SDK/build-tools/36.0.0/d8" --min-api 34 --lib "$JAR" --classpath "$B/stubs" --output "$B/counter" $(find "$B/classes" -name '*.class')
+echo 'counter.Counter$Factory' > "$B/counter/META-INF/services/androidx.inspection.InspectorFactory"
+(cd "$B/counter" && zip -qr ../counter.jar .)
 PYTHONPATH=../debugger:../.. python3 -B check.py "$B" "$PWD/../../.." "$PARTS"

@@ -198,10 +198,15 @@ apksim's option `--no-activity` keeps an app running without any screen, so micr
 
 Studio puts a helper, a library and its inspectors on a device. The helper is a program for Android's own system, so it cannot run
 here: `studio.py` answers in its place, over gRPC. `Studio` loads Studio's library and inspectors in the app, from copies in the
-phone's folder, and answers for the library's native half. Nothing of Studio's is in CapDroid. What is missing: calls to the app's
-methods cannot be watched, which Compose's counts of recompositions need. Before it does any of this, Studio asks each debuggable
+phone's folder, and answers for the library's native half. Nothing of Studio's is in CapDroid.
+Before it does any of this, Studio asks each debuggable
 app for its name, over `jdwp`. `debugger.py` answers that itself, so that no app gets slower. Test: `test/studio/run.sh`, with the
 parts of an installed Studio, for views only: try Compose with Studio itself.
+
+Compose's inspector counts recompositions by watching two methods of the app's `Composer`. On a phone, Studio's agent rewrites them. Here
+`Watch` does it, without a debug agent, so the app stays fast: `natives.c` copies ART's record of the method, makes the record itself that
+of a native method, and runs the copy from there. Compiled code is dropped then, as it can have the method inside it. A watched call takes
+about 0.6 µs more. This depends on the layout of ART's records and on names in `libart.dylib`.
 
 ## Android Studio's Running Devices
 

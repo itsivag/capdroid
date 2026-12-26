@@ -35,7 +35,7 @@ final class Natives {
         return true;
     }
 
-    private static String sign(Class<?> type) {
+    static String sign(Class<?> type) {
         return type == void.class ? "V" : java.lang.reflect.Array.newInstance(type, 0).getClass().getName().substring(1).replace('.', '/');
     }
 }

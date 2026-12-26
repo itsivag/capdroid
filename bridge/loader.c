@@ -636,6 +636,7 @@ static void *start(void *bus) {
     jclass sockets = (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Sockets"));
     if (failed(env, "loading Sockets") || (*env)->RegisterNatives(env, sockets, natives, sizeof natives / sizeof *natives)) { failed(env, "registering"); letGo(env, NULL); return NULL; }
     registerNatives(env, (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Natives")));
+    registerWatch(env, (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Watch")));
     registerVideo(env, (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Frames")));
     failed(env, "registering for video"); // then there is none, see Video
     jclass bridge = (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Bridge"));

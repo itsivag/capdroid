@@ -14,7 +14,7 @@ CapDroid.app 1.22, its window still 1.19.
   `-o FILE.html` saves it as a page that works offline. Also as **Device > Inspect Layout** in the phone's window.
 - The phone appears in Android Studio's Running Devices window, where you can see and use it.
 - Android Studio's own Layout Inspector works with debuggable apps in the phone, for views and Compose, both in Running Devices and in its
-  own window. See [Layout inspector](docs/guide.md#android-studios-layout-inspector).
+  own window, and counts recompositions. See [Layout inspector](docs/guide.md#android-studios-layout-inspector).
 - `adb shell uiautomator dump` and `adb exec-out screencap -p` work, so scripts and AI agents that drive a phone over adb can see its screen.
 
 **Fixed**

@@ -159,11 +159,33 @@ final class Studio {
 
     private static byte[] first(byte[] bytes, int n) { return n == bytes.length ? bytes : java.util.Arrays.copyOf(bytes, n); }
 
-    /** The native methods of Studio's AppInspectionService. Calls to the app's own methods cannot be watched here. */
+    private static final java.util.Set<String> watched = new java.util.HashSet<>();
+
+    /** An inspector wants to know when a method is called, for example to count recompositions. Studio's service passes it on to all that asked. */
+    private static void watch(Class<?> of, String method) {
+        String label = of.getName() + "->" + method;    // as in its createLabel
+        synchronized (watched) {
+            if (!watched.add(label)) return;
+        }
+        Watch.method(of, method, new Watch.Listener() {
+            @Override public void begins(Object[] all) {
+                Object[] more = new Object[all.length + 1];
+                more[0] = label;
+                System.arraycopy(all, 0, more, 1, all.length);
+                Hidden.call(service.getClass(), "onEntry", null, new Class<?>[] {Object[].class}, (Object) more);
+            }
+
+            @Override public Object ends(Object returned) {
+                return Hidden.call(service.getClass(), "onExitInternal", null, new Class<?>[] {String.class, Object.class}, label, returned);
+            }
+        });
+    }
+
+    /** The native methods of Studio's AppInspectionService. */
     static final class Service {
         static Object createAppInspectionService() throws Exception { return Hidden.make(part("AppInspectionService"), 1L); }
-        static void nativeRegisterEntryHook(long at, Class<?> of, String method) {}
-        static void nativeRegisterExitHook(long at, Class<?> of, String method) {}
+        static void nativeRegisterEntryHook(long at, Class<?> of, String method) { watch(of, method); }
+        static void nativeRegisterExitHook(long at, Class<?> of, String method) { watch(of, method); }
     }
 
     static final class Tooling {

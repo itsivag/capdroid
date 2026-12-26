@@ -233,7 +233,7 @@ If you would rather have the inspector in its own window, search for "Layout Ins
 Layout Inspector**, and choose **Tools > Layout Inspector**.
 
 - Compose needs version 1.11 or newer: Studio itself does not inspect older ones on this Android version, and says so.
-- The counts of recompositions stay empty.
+- Recompositions and skips are counted from the moment the inspector is on, and the parts that recompose light up.
 - Only an app's main process can be inspected, and only one Android Studio can inspect at a time.
 - While Android Studio is open, it is connected to each debuggable app. To attach another debugger, such as `jdb`, close it first.
 - Running Devices shows the app without the status and navigation bars, and secure windows black. It has no sound and no shared clipboard,

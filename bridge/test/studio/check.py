@@ -163,9 +163,9 @@ class Studio:
         self.run(number, 10)
         return one(self.until(3), 1)
 
-    def inspection(self, number, *what):
+    def inspection(self, number, *what, inspector=VIEW):
         id = self.id + 1
-        self.run(number, 1200, (1200, message((1, VIEW), (2, id), *what)))
+        self.run(number, 1200, (1200, message((1, inspector), (2, id), *what)))
         return self.until(1202, lambda answer: one(answer, 1) == id)
 
     def create(self, number):
@@ -273,6 +273,21 @@ try:
     seen = {names.get(one(p, 2)): names.get(one(p, 101)) for p in map(fields, fields(one(answer, 2, b"")).get(3, []))}
     check("the view's properties", len(seen) > 40 and seen.get("text") == "Debug me", seen)
     check("the app is still without a debug agent, and runs", listens(number) == [] and until(lambda n=steps(APP): steps(APP) > n + 1), listens(number))
+
+    adb("push", B / "counter.jar", f"{THERE}/counter.jar")
+    answer = studio.inspection(number, (3, message((1, f"{THERE}/counter.jar"), (2, message((1, "test"), (2, True))))), inspector="counter")
+    check("a second inspector starts, one that watches methods", one(answer, 2) == 0 and 4 in answer, answer)
+    answer = studio.inspection(number, (5, message((1, b"go"))), inspector="counter")
+    data = fields(one(answer, 6, b""))
+    seen = (studio.payloads.pop(one(data, 2)) if one(data, 2) else one(data, 1, b"")).decode()
+    for what, line in (("each call is counted, also from code that was compiled before", "right 1000 counted 1000 1000"),
+                       ("  the inspector is told before a method runs", "skip 1000 0"), ("  and the method then runs", "after 0"),
+                       ("  every kind of argument arrives", "given [true, -2, c, -4, 5, 1099511627776, 7.5, 8.25, nine]"),
+                       ("  and the inspector can change what is returned", "returned true -2 c -4 5 1099511627776 7.5 8.25 nine!"),
+                       ("  an exception comes through", "threw as it should 0"),
+                       ("  also on several threads, while memory is cleaned up", "threads 40200 40200")):
+        check(what, line in seen.splitlines(), seen)
+    check("  still without a debug agent", listens(number) == [], listens(number))
 
     asking.close()
     time.sleep(0.5)
