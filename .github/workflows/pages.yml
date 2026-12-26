@@ -1,4 +1,4 @@
-# Publishes the folder site/ as https://itsivag.github.io/capdroid/ when it changes on the main branch, or by hand with "Run workflow".
+# Publishes the folder site/ as https://capdroid.xyz/ when it changes on the main branch, or by hand with "Run workflow".
 # It needs Settings > Pages > Source: GitHub Actions. There is no build step: the links in site/ to videos/ and docs/ become files in the upload.
 # To look at it on a Mac, run python3 -m http.server -d site
 name: Website
