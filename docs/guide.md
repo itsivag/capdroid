@@ -196,7 +196,8 @@ the debugger has been quiet for a moment, as on a phone.
 - A paused app is not ended for not responding, and `am force-stop` or closing it works as usual.
 - Also answered for debuggers: `pidof`, `ps`, `adb jdwp`, and `run-as PACKAGE true` (other uses of `run-as` are not).
 - Only Java and Kotlin code: native code, and the processes that an app starts besides its main one, cannot be debugged.
-- Tested with `jdb` and with CapDroid's tests. Android Studio's debugger has not been tried.
+- Tested with `jdb` and with CapDroid's tests. In Android Studio, attaching to a running app, breakpoints, values and resuming have been
+  tried; stepping and its Run and Debug buttons have not.
 
 ## Layout inspector
 

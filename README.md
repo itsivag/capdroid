@@ -36,6 +36,7 @@ virtual machine and no system image: each app is an ordinary Mac process.
 | **Google Play services** | Google's own, in images that include them | [microG](https://microg.org), a free replacement |
 | **`screencap`, `uiautomator dump`** | Yes | Yes, for the app on screen |
 | **Debugger** | Yes | Java and Kotlin, for [debuggable apps](docs/guide.md#debuggers) |
+| **Android Studio's Layout Inspector** | Yes | Yes, for [debuggable apps](docs/guide.md#android-studios-layout-inspector) |
 | **Best for** | Final testing, debugging, older Android versions | Trying apps quickly, and how they work together |
 
 **What does it add to Google's apksim?** Google's `apksim` command shows one app in a window of its own. CapDroid adds:
@@ -46,6 +47,7 @@ virtual machine and no system image: each app is an ordinary Mac process.
 - permission questions, a file picker, and photos and files that all apps share
 - microG, a browser, a camera and a gallery
 - H.264 and H.265 video, picture-in-picture and splash screens
+- Android Studio's debugger and Layout Inspector, and a layout inspector in your browser
 - several phones at once, and tablet and desktop sizes
 
 See the [full comparison with Google's apksim](docs/guide.md#compared-with-apksim).
@@ -62,8 +64,13 @@ See the [full comparison with Google's apksim](docs/guide.md#compared-with-apksi
 - **Phone, tablet and desktop sizes**, with support for Android emulator skins
 - **Google Play services replacement** through [microG](https://microg.org)
 - **Mac integration**: drag and drop to install, camera, clipboard, screenshots and screen recording
-- **Layout inspector**: `capdroid inspect` shows the views of the app on screen and their properties, in your browser.
-  [Android Studio's own](docs/guide.md#android-studios-layout-inspector) works too
+- **Android Studio's debugger**: attach it to a [debuggable app](docs/guide.md#debuggers), stop at breakpoints and read the values
+- **Android Studio's Layout Inspector**: [views and Compose](docs/guide.md#android-studios-layout-inspector) on the phone's live screen in
+  Running Devices, with recomposition counts
+- **Layout inspector without Studio**: `capdroid inspect` shows the app's views and their properties in your browser, or saves them as
+  one HTML file
+- **Scripts and AI agents** can see the screen over adb, with `uiautomator dump` and `screencap`
+- **Built-in updates**: one click in the menu bar
 - **Automated checks**: start many APKs on several device types and get screenshots and a report
 
 ## Demos
@@ -74,6 +81,7 @@ Click a preview to watch the whole video.
 |---|---|
 | [![Meet CapDroid](videos/previews/1-meet-capdroid.gif)](videos/1-meet-capdroid.mp4)<br>Install and launch apps with adb | [![Four phones, one Mac](videos/previews/2-four-phones.gif)](videos/2-four-phones.mp4)<br>Several phones at once |
 | [![One phone, every size](videos/previews/3-every-size.gif)](videos/3-every-size.mp4)<br>Phone, foldable, tablet and desktop | [![Apps that talk to each other](videos/previews/4-apps-talk.gif)](videos/4-apps-talk.mp4)<br>Sharing, deep links and broadcasts |
+| [![Android Studio's debugger](videos/previews/6-debugger.gif)](videos/6-debugger.mp4)<br>Android Studio's debugger, stopped at a breakpoint | [![Android Studio's Layout Inspector](videos/previews/7-layout-inspector.gif)](videos/7-layout-inspector.mp4)<br>Layout Inspector, counting recompositions |
 
 microG answers apps that ask for Google Play services. Here, a demo app gets a location, an advertising ID and the install referrer from it:
 
@@ -133,6 +141,7 @@ capdroid home                               # open the phone
 capdroid add app.apk                        # install an app
 capdroid open-link https://example.com      # open a link on the phone
 capdroid new                                # open another phone
+capdroid inspect                            # inspect the layout of the app on screen
 capdroid smoke a.apk b.apk -p phone,tablet  # test APKs and write a report
 ```
 

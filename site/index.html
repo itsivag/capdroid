@@ -32,6 +32,7 @@
     <a class="brand" href="#main"><img src="img/cap.svg" width="52" height="42" alt="">CapDroid</a>
     <nav aria-label="Page">
       <a href="#sizes">Demos</a>
+      <a href="#studio">Android Studio</a>
       <a href="#emulator">Compared</a>
       <a href="#install">Install</a>
       <a href="#limits">Limits</a>
@@ -106,10 +107,31 @@
   </div>
 </section>
 
+<section class="band pale" id="studio">
+  <div class="wrap">
+    <h2>Android Studio works with it</h2>
+    <p class="intro">The phone shows up in Running Devices, where you can see and use it. The debugger and the Layout Inspector work with debuggable apps.</p>
+  <div class="films">
+    <figure>
+      <video controls playsinline preload="none" width="1720" height="1080" poster="videos/6-debugger.jpg" aria-label="Video: Android Studio's debugger stops an app in CapDroid at a breakpoint"><source src="videos/6-debugger.mp4" type="video/mp4"><a href="videos/6-debugger.mp4">Watch the video</a></video>
+      <figcaption><strong>Stop at a breakpoint</strong> Attach the debugger to a running app, read the values and resume. For Java and Kotlin.</figcaption>
+    </figure>
+    <figure>
+      <video controls playsinline preload="none" width="1720" height="1080" poster="videos/7-layout-inspector.jpg" aria-label="Video: Android Studio's Layout Inspector counts recompositions in an app in CapDroid"><source src="videos/7-layout-inspector.mp4" type="video/mp4"><a href="videos/7-layout-inspector.mp4">Watch the video</a></video>
+      <figcaption><strong>Watch recompositions</strong> Inspect views and Compose on the live screen. Compose needs version 1.11 or newer.</figcaption>
+    </figure>
+  </div>
+  <dl class="facts">
+    <div><dt>Without Studio</dt><dd><code>capdroid inspect</code> shows the app's views and their properties in your browser, or saves them as one HTML file.</dd></div>
+    <div><dt>For scripts and AI agents</dt><dd><code>uiautomator dump</code> and <code>screencap</code> work over adb, so they can see what is on the screen.</dd></div>
+  </dl>
+  </div>
+</section>
+
 <section class="band night" id="videos">
   <div class="wrap">
     <h2>Watch it work</h2>
-    <p class="intro">Four screen recordings, each under a minute, without sound.</p>
+    <p class="intro">Four more screen recordings, each under a minute, without sound.</p>
   <div class="films">
     <figure>
       <video controls playsinline preload="none" width="1920" height="1080" poster="img/meet.jpg" aria-label="Video: install and launch apps with adb"><source src="videos/1-meet-capdroid.mp4" type="video/mp4"><a href="videos/1-meet-capdroid.mp4">Watch the video</a></video>
@@ -219,6 +241,7 @@
       </ol>
       <img class="shot" src="open-anyway.png" width="964" height="354" loading="lazy" alt="The Security section of System Settings. It says that CapDroid was blocked to protect your Mac, with an Open Anyway button beside it.">
       <p>The release notes list the SHA-256 of the disk image, so you can check your download first. The first start takes a few minutes: it downloads apksim, microG, and a browser, camera and gallery app (about 160 MB, plus apksim).</p>
+      <p>You do this once. After that, the menu bar shows when there is a new version, and one click installs it. Your apps and data stay.</p>
     </div>
   </div>
   </div>
