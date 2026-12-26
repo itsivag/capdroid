@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--POLICY-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CapDroid layout inspector</title>
+<link rel="icon" href="data:,">
+<style nonce="NONCE">
+:root { color-scheme: light dark; --back: #fff; --panel: #f6f6f7; --ink: #1d1d1f; --dim: #6e6e73; --line: #d9d9de; --pick: #0a66d6; --pick-ink: #fff; --hover: #e8f0fc; --outline: rgba(10,102,214,.35); }
+@media (prefers-color-scheme: dark) { :root { --back: #1c1c1e; --panel: #252528; --ink: #f2f2f4; --dim: #9a9aa0; --line: #3a3a3f; --pick: #3d8bfd; --pick-ink: #fff; --hover: #2d3646; --outline: rgba(90,160,255,.45); } }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; background: var(--back); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+[hidden] { display: none !important; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+header .note { color: var(--dim); flex: 1; min-width: 12em; }
+button, input[type=search], select { font: inherit; color: inherit; background: var(--back); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; }
+button { cursor: pointer; }
+button:hover { background: var(--hover); }
+label { display: flex; align-items: center; gap: 4px; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(230px, 1fr) minmax(240px, 1.2fr) minmax(250px, 1fr); }
+section { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+section + section { border-left: 1px solid var(--line); }
+#search { margin: 8px; }
+#tree { flex: 1; overflow: auto; padding: 0 0 12px; outline: none; }
+.row { display: flex; align-items: baseline; gap: 6px; padding: 1px 8px 1px 0; white-space: nowrap; cursor: default; width: max-content; min-width: 100%; }
+.row:hover { background: var(--hover); }
+.row.on { background: var(--pick); color: var(--pick-ink); }
+.row .turn { width: 12px; text-align: center; flex: none; color: var(--dim); }
+.row .id { color: var(--pick); }
+.row .words, .row .mark, .row .window { color: var(--dim); }
+.row .mark { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.row.on span { color: var(--pick-ink); }
+.row.off > span:not(.turn) { opacity: .55; }
+#picture { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 10px; background: var(--panel); overflow: hidden; }
+#frame { position: relative; line-height: 0; box-shadow: 0 1px 8px rgba(0,0,0,.3); }
+#frame img { display: block; }
+#frame svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+#frame rect { vector-effect: non-scaling-stroke; }
+#frame .all, #frame .padding { fill: none; }
+#frame .all { stroke: var(--outline); stroke-width: 1; pointer-events: none; }
+#frame .over { stroke: #ff7a00; stroke-width: 1.5; fill: rgba(255,122,0,.14); }
+#frame .chosen { stroke: #e5006d; stroke-width: 2; fill: rgba(229,0,109,.14); }
+#frame .chosen.away, #frame .over.away { fill: none; stroke-dasharray: 6 4; }
+#frame .padding { stroke: #e5006d; stroke-width: 1; stroke-dasharray: 3 3; }
+#props { flex: 1; overflow: auto; padding: 10px 12px 20px; }
+#props h2 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+#props .full { color: var(--dim); overflow-wrap: anywhere; margin-bottom: 8px; }
+summary { font-weight: 600; margin: 12px 0 4px; cursor: pointer; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+td { border-top: 1px solid var(--line); padding: 2px 4px; vertical-align: top; overflow-wrap: anywhere; white-space: pre-wrap; }
+td.name { color: var(--dim); width: 42%; }
+td.value { cursor: copy; }
+td.value:hover { background: var(--hover); }
+.swatch { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--line); margin-right: 5px; }
+@media (max-width: 800px) {
+  body { height: auto; }
+  header .note { order: 1; flex-basis: 100%; }
+  main { display: flex; flex-direction: column; }
+  section + section { border-left: none; border-top: 1px solid var(--line); }
+  #middle { order: -1; height: 70vh; border-bottom: 1px solid var(--line); }
+  #tree { flex: none; max-height: 45vh; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="app">Layout inspector</h1>
+  <span class="note" id="note"></span>
+  <button id="refresh" title="Take a new snapshot (R)">Refresh</button>
+  <label id="liveLabel"><input type="checkbox" id="live">Live</label>
+  <label>Units <select id="units"><option value="dp">dp</option><option value="px">px</option></select></label>
+  <label><input type="checkbox" id="outlines" checked>Outlines</label>
+  <button id="copy">Copy view</button>
+</header>
+<main>
+  <section><input type="search" id="search" placeholder="Search class, id or text" aria-label="Search the views"><div id="tree" tabindex="0" role="tree" aria-label="Views"></div></section>
+  <section id="middle"><div id="picture"><div id="frame"><img id="shot" alt="The app's screen"><svg id="over" preserveAspectRatio="none"></svg></div></div></section>
+  <section><div id="props"></div></section>
+</main>
+<script type="application/json" id="data">/*SNAPSHOT*/null</script>
+<script nonce="NONCE">
+"use strict";
+// Everything in a snapshot comes from the app: it goes into the page as text only.
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+let data = null, views = [], drawn = [], byKey = new Map(), chosen = null, over = null, lastClick = null, closed = false;
+const shut = new Set();     // the views that are folded in the tree, by their place
+
+function element(tag, text, kind) {
+  const it = document.createElement(tag);
+  if (text !== undefined) it.textContent = text;
+  if (kind) it.className = kind;
+  return it;
+}
+
+const short = name => name.slice(name.lastIndexOf(".") + 1) || name;
+const words = node => node.text || node.desc || "";
+
+function load(snapshot) {
+  data = snapshot;
+  views = [];
+  const walk = (node, key, depth, parent, window, hidden) => {
+    const view = {node, key, depth, parent, window, children: [], hidden: hidden || node.hidden || ""};
+    views.push(view);
+    (node.children || []).forEach((child, i) => view.children.push(walk(child, key + "/" + i + ":" + child.class, depth + 1, view, window, view.hidden)));
+    return view;
+  };
+  data.windows.forEach((window, i) => walk(window.root, (window.title || i) + "#" + window.type, 0, null, window, ""));
+  byKey = new Map(views.map(view => [view.key, view]));
+  drawn = [];
+  const draw = view => {
+    drawn.push(view);
+    [...view.children].sort((a, b) => (a.node.z || 0) - (b.node.z || 0)).forEach(draw);     // stable: equally high ones stay in order
+  };
+  views.filter(view => !view.parent).forEach(draw);
+  chosen = chosen && byKey.get(chosen.key) || null;
+  over = null;
+  $("app").textContent = data.app.replace(/^apkbox-/, "");
+  document.title = data.app.replace(/^apkbox-/, "") + " — layout inspector";
+  $("note").textContent = [data.time, data.size.join(" × ") + " px", data.moving ? "The screen was moving: outlines may be off" : "",
+    data.details ? "" : "Basics only: open the app on the phone to see more"].filter(Boolean).join(" · ");
+  $("shot").src = data.picture;
+  $("over").setAttribute("viewBox", "0 0 " + data.size[0] + " " + data.size[1]);
+  fit();
+  drawTree();
+  drawOver();
+  drawProps();
+}
+
+// --- the tree ---
+
+function matches(view, wanted) {
+  const node = view.node;
+  return [node.class, node.id, node.res, node.text, node.desc].some(it => it && it.toLowerCase().includes(wanted));
+}
+
+function listed() {
+  const wanted = $("search").value.trim().toLowerCase();
+  if (wanted) {
+    const keep = new Set();
+    views.filter(view => matches(view, wanted)).forEach(view => { for (let up = view; up && !keep.has(up); up = up.parent) keep.add(up); });
+    return views.filter(view => keep.has(view));
+  }
+  return views.filter(view => { for (let up = view.parent; up; up = up.parent) if (shut.has(up.key)) return false; return true; });
+}
+
+function drawTree() {
+  const tree = $("tree"), at = tree.scrollTop, rows = document.createDocumentFragment();
+  for (const view of listed()) {
+    const node = view.node, row = element("div", undefined, "row" + (view === chosen ? " on" : "") + (view.hidden ? " off" : ""));
+    row.setAttribute("role", "treeitem");
+    row.setAttribute("aria-level", view.depth + 1);
+    row.setAttribute("aria-selected", view === chosen);
+    row.style.paddingLeft = 4 + view.depth * 12 + "px";
+    const turn = element("span", view.children.length ? (shut.has(view.key) ? "▸" : "▾") : "", "turn");
+    turn.onclick = event => { event.stopPropagation(); fold(view, !shut.has(view.key)); };
+    row.append(turn, element("span", short(node.class)));
+    if (node.id || node.res) row.append(element("span", "#" + (node.id || node.res), "id"));
+    if (words(node)) row.append(element("span", "“" + words(node).replace(/\s+/g, " ").slice(0, 60) + "”", "words"));
+    if (node.virtual) row.append(element("span", "virtual", "mark"));
+    if (node.hidden) row.append(element("span", node.hidden, "mark"));
+    else if (!view.hidden && !node.seen[2]) row.append(element("span", "off screen", "mark"));
+    if (!view.parent && data.windows.length > 1) row.append(element("span", view.window.title.split("/").pop(), "window"));
+    row.onclick = () => select(view);
+    row.onmouseenter = () => { over = view; drawOver(); };
+    row.onmouseleave = () => { over = null; drawOver(); };
+    view.row = row;
+    rows.append(row);
+  }
+  tree.replaceChildren(rows);
+  tree.scrollTop = at;
+}
+
+function fold(view, closedNow) {
+  if (closedNow) shut.add(view.key); else shut.delete(view.key);
+  drawTree();
+}
+
+function select(view, scroll) {
+  chosen = view;
+  if (view) for (let up = view.parent; up; up = up.parent) shut.delete(up.key);
+  drawTree();
+  drawOver();
+  drawProps();
+  // only the tree scrolls, not the whole page, which a narrow window stacks
+  if (view && scroll && view.row && view.row.isConnected) {
+    const tree = $("tree"), row = view.row.getBoundingClientRect(), box = tree.getBoundingClientRect();
+    if (row.top < box.top || row.bottom > box.bottom) tree.scrollTop += row.top - box.top - box.height / 3;
+  }
+}
+
+$("tree").addEventListener("keydown", event => {
+  const list = listed(), at = list.indexOf(chosen);
+  let next = null;
+  if (event.key === "ArrowDown") next = list[at + 1];
+  else if (event.key === "ArrowUp") next = list[Math.max(at - 1, 0)];
+  else if (event.key === "ArrowRight" && chosen) {
+    if (shut.has(chosen.key)) fold(chosen, false); else next = chosen.children[0];
+  } else if (event.key === "ArrowLeft" && chosen) {
+    if (chosen.children.length && !shut.has(chosen.key)) fold(chosen, true); else next = chosen.parent;
+  } else return;
+  event.preventDefault();
+  if (next) select(next, true);
+});
+
+$("search").addEventListener("input", drawTree);
+$("search").addEventListener("keydown", event => {
+  if (event.key !== "Enter") return;
+  const wanted = $("search").value.trim().toLowerCase(), found = views.filter(view => wanted && matches(view, wanted));
+  if (found.length) select(found[(found.indexOf(chosen) + (event.shiftKey ? found.length - 1 : 1)) % found.length], true);
+});
+
+// --- the picture ---
+
+function fit() {
+  if (!data) return;
+  const box = $("picture"), [width, height] = data.size, scale = Math.min((box.clientWidth - 20) / width, (box.clientHeight - 20) / height, 1);
+  $("shot").style.width = Math.max(width * scale, 1) + "px";
+  $("shot").style.height = Math.max(height * scale, 1) + "px";
+}
+new ResizeObserver(fit).observe($("picture"));
+
+function rect(bounds, kind) {
+  const it = document.createElementNS(SVG, "rect"), [left, top, right, bottom] = bounds;
+  it.setAttribute("x", left);
+  it.setAttribute("y", top);
+  it.setAttribute("width", Math.max(right - left, 0));
+  it.setAttribute("height", Math.max(bottom - top, 0));
+  it.setAttribute("class", kind);
+  return it;
+}
+
+const onScreen = view => !view.hidden && view.node.seen[2] > view.node.seen[0] && view.node.seen[3] > view.node.seen[1];
+
+/** The outlines of every view, without the parts that a later window, such as a dialog, covers. */
+function outlines() {
+  return data.windows.map((window, i) => {
+    const group = document.createElementNS(SVG, "g"), mask = document.createElementNS(SVG, "mask");
+    mask.id = "under" + i;
+    mask.setAttribute("maskUnits", "userSpaceOnUse");
+    mask.setAttribute("x", 0);
+    mask.setAttribute("y", 0);
+    mask.setAttribute("width", data.size[0]);
+    mask.setAttribute("height", data.size[1]);
+    const whole = rect([0, 0, ...data.size], "");
+    whole.setAttribute("fill", "white");
+    mask.append(whole);
+    for (const above of data.windows.slice(i + 1)) {
+      const hole = rect(above.root.bounds, "");
+      hole.setAttribute("fill", "black");
+      mask.append(hole);
+    }
+    const inside = document.createElementNS(SVG, "g");
+    inside.setAttribute("mask", "url(#under" + i + ")");
+    inside.append(...views.filter(view => view.window === window && onScreen(view)).map(view => rect(view.node.seen, "all")));
+    group.append(mask, inside);
+    return group;
+  });
+}
+
+function drawOver() {
+  const layer = $("over"), all = [];
+  if ($("outlines").checked) all.push(...outlines());
+  // a view that cannot be seen is shown where it would be, with a dashed line
+  const mark = (view, kind) => onScreen(view) ? rect(view.node.seen, kind) : rect(view.node.bounds, kind + " away");
+  if (over && over !== chosen) all.push(mark(over, "over"));
+  if (chosen) {
+    all.push(mark(chosen, "chosen"));
+    const padding = sides(chosen, "padding"), [left, top, right, bottom] = chosen.node.bounds;
+    if (padding && padding.some(Boolean)) all.push(rect([left + padding[0], top + padding[1], right - padding[2], bottom - padding[3]], "padding"));
+  }
+  layer.replaceChildren(...all);
+}
+
+function sides(view, name) {
+  for (const [, group] of view.node.groups) if (group[name] && Array.isArray(group[name].px)) return group[name].px;
+  return null;
+}
+
+/** The views at a point, the one on top first. */
+function at(event) {
+  const box = $("over").getBoundingClientRect();
+  const x = (event.clientX - box.left) * data.size[0] / box.width, y = (event.clientY - box.top) * data.size[1] / box.height;
+  return drawn.filter(view => onScreen(view) && x >= view.node.seen[0] && x < view.node.seen[2] && y >= view.node.seen[1] && y < view.node.seen[3]).reverse();
+}
+
+/** A click on the chosen view goes to the one beneath it, so that each one can be reached. */
+function pick(event, found) {
+  const again = lastClick && Math.abs(event.clientX - lastClick[0]) + Math.abs(event.clientY - lastClick[1]) < 5;
+  const where = again ? found.indexOf(chosen) : -1;
+  return found[(where + 1) % found.length];
+}
+
+$("over").addEventListener("mousemove", event => {
+  const next = at(event)[0] || null;
+  if (next !== over) { over = next; drawOver(); }
+});
+$("over").addEventListener("mouseleave", () => { over = null; drawOver(); });
+$("over").addEventListener("click", event => {
+  const found = at(event);
+  if (!found.length) return;
+  const view = pick(event, found);
+  lastClick = [event.clientX, event.clientY];
+  over = null;
+  $("search").value = "";
+  select(view, true);
+});
+
+// --- the properties ---
+
+const number = it => String(Math.round(it * 10) / 10);
+
+function length(px) {
+  if ($("units").value === "px") return (Array.isArray(px) ? px.map(number).join(", ") : number(px)) + " px";
+  return (Array.isArray(px) ? px.map(it => number(it / data.density)).join(", ") : number(px / data.density)) + " dp";
+}
+
+function shown(value) {
+  if (value && typeof value === "object" && "px" in value) return length(value.px);
+  if (value && typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+function sections(view) {
+  const node = view.node, [left, top, right, bottom] = node.bounds;
+  const place = {"x": {px: left}, "y": {px: top}, "width": {px: right - left}, "height": {px: bottom - top}};
+  if (view.parent) {
+    place["x in parent"] = {px: left - view.parent.node.bounds[0]};
+    place["y in parent"] = {px: top - view.parent.node.bounds[1]};
+  }
+  if (view.hidden) place["on screen"] = "no: " + view.hidden;
+  else if (node.seen.join() !== node.bounds.join()) place["on screen"] = onScreen(view) ? "partly: " + length([node.seen[2] - node.seen[0], node.seen[3] - node.seen[1]]) : "no: outside";
+  const own = {};
+  if (node.id) own.id = node.id;
+  if (node.res) own["resource id"] = node.res;
+  if (node.text) own.text = node.text;
+  if (node.desc) own["content description"] = node.desc;
+  return [["View", own], ["Position", place], ...node.groups].filter(([, group]) => Object.keys(group).length);
+}
+
+const open = new Map([["All attributes", false]]);
+
+function drawProps() {
+  const box = $("props"), at = box.scrollTop;
+  $("copy").disabled = !chosen;
+  if (!chosen) {
+    box.replaceChildren(element("p", "Click a part of the picture, or a view in the tree. Click again to reach the view beneath.", "full"));
+    return;
+  }
+  const parts = [element("h2", short(chosen.node.class)), element("div", chosen.node.class, "full")];
+  for (const [name, group] of sections(chosen)) {
+    const fold = element("details"), table = element("table");
+    fold.open = open.get(name) !== false;
+    fold.addEventListener("toggle", () => open.set(name, fold.open));
+    fold.append(element("summary", name === "All attributes" ? "All attributes (lengths in px)" : name), table);
+    for (const [key, value] of Object.entries(group)) {
+      const row = table.insertRow(), name = element("td", key, "name"), cell = element("td", undefined, "value"), text = shown(value);
+      const colour = /^#([0-9A-F]{2})([0-9A-F]{6})$/.exec(text);
+      if (colour) {
+        const swatch = element("span", undefined, "swatch");
+        swatch.style.background = "#" + colour[2] + colour[1];
+        cell.append(swatch);
+      }
+      cell.append(text);
+      cell.title = "Copy";
+      cell.onclick = () => copy(text, cell);
+      row.append(name, cell);
+    }
+    parts.push(fold);
+  }
+  box.replaceChildren(...parts);
+  box.scrollTop = at;
+}
+
+function copy(text, told) {
+  navigator.clipboard.writeText(text).then(() => {
+    const before = told.style.outline;
+    told.style.outline = "2px solid var(--pick)";
+    setTimeout(() => told.style.outline = before, 500);
+  }, () => $("note").textContent = "The browser did not allow copying");
+}
+
+$("copy").onclick = () => chosen && copy([chosen.node.class, ...sections(chosen).flatMap(([name, group]) =>
+  ["", name, ...Object.entries(group).map(([key, value]) => "  " + key + ": " + shown(value))])].join("\n"), $("copy"));
+$("units").onchange = drawProps;
+$("outlines").onchange = drawOver;
+
+// --- new snapshots, from the server ---
+
+let waiting = false;
+
+async function refresh() {
+  if (waiting || closed) return;
+  waiting = true;
+  try {
+    const answer = await fetch("snapshot", {cache: "no-store"});
+    const next = await answer.json();
+    if (next.error) $("note").textContent = next.error;
+    else if (!data || next.picture !== data.picture || JSON.stringify(next.windows) !== JSON.stringify(data.windows)) load(next);
+  } catch (error) {     // the server ends with the app
+    closed = true;
+    $("note").textContent = "The app or CapDroid has closed, or capdroid inspect was ended. This is the last snapshot.";
+    $("refresh").disabled = $("live").disabled = true;
+  }
+  waiting = false;
+}
+
+async function live() {
+  if ($("live").checked && document.visibilityState === "visible") await refresh();
+  setTimeout(live, 1000);
+}
+
+const saved = JSON.parse($("data").textContent);
+if (saved) {
+  $("refresh").hidden = $("liveLabel").hidden = true;
+  load(saved);
+} else {
+  $("refresh").onclick = refresh;
+  document.addEventListener("keydown", event => {
+    if (event.key === "r" && !event.metaKey && !event.ctrlKey && event.target.id !== "search") refresh();
+  });
+  refresh();
+  live();
+}
+</script>
+</body>
+</html>

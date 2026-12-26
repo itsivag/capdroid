@@ -10,6 +10,8 @@ CapDroid.app 1.22, its window still 1.19.
   closes the phone and opens the new version. It looks once a day; "Check for Updates Daily" turns that off.
 - Debuggers work with apps in the phone, over its adb device. An app whose manifest says `android:debuggable="true"` can be attached
   to while it runs, or started to wait for a debugger with `am start -D`. See [Debuggers](docs/guide.md#debuggers).
+- `capdroid inspect`, a layout inspector: the app on screen with its view tree and the properties of each view, in your browser.
+  `-o FILE.html` saves it as a page that works offline. Also as **Device > Inspect Layout** in the phone's window.
 
 **Fixed**
 

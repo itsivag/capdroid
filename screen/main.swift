@@ -938,6 +938,7 @@ final class Emulator: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuI
         device.addItem(.separator())
         add(device, "Take Screenshot", #selector(takeScreenshot), "s", symbol: "camera")
         add(device, "Record Screen", #selector(toggleRecording), "r", [.command, .shift], symbol: "record.circle")
+        add(device, "Inspect Layout", #selector(inspect), symbol: "square.stack.3d.up")
         device.addItem(.separator())
         add(device, "Volume Up", #selector(volumeUp), symbol: "speaker.plus")
         add(device, "Volume Down", #selector(volumeDown), symbol: "speaker.minus")
@@ -983,10 +984,12 @@ final class Emulator: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuI
             item.title = recorder == nil ? "Record Screen" : "Stop Recording"
             return recorder != nil || !finishing && screen.image != nil
         case #selector(chooseApks): return home != nil
+        case #selector(inspect): return current != nil && !showingRecents
         default: return true
         }
     }
 
+    @objc private func inspect() { current.map { report("inspect \($0)") } }
     @objc private func volumeUp() { press("volume-up") }
     @objc private func volumeDown() { press("volume-down") }
     @objc private func togglePower() { press("power") }

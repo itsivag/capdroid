@@ -187,6 +187,26 @@ the debugger has been quiet for a moment, as on a phone.
 - Only Java and Kotlin code: native code, and the processes that an app starts besides its main one, cannot be debugged.
 - Tested with `jdb` and with CapDroid's tests. Android Studio has not been tried.
 
+## Layout inspector
+
+```bash
+capdroid inspect                  # the app on screen, in your browser
+capdroid inspect -o screen.html   # one snapshot as a page that works offline, to attach to an issue
+```
+
+The page shows the app's views as a tree, the picture with their outlines, and the properties of each view. Point at the picture
+to see which view is there and click to choose it; clicking again goes to the view beneath. The arrow keys move through the tree.
+Lengths are in dp or px. **Refresh** takes a new snapshot, and **Live** takes one about every second while you look at the page.
+`-i` chooses another running app, and **Device > Inspect Layout** in the phone's window does the same as the command.
+
+It shows what Compose tells screen readers: each element's text, state and test tag. For an app started with `capdroid start` or
+`capdroid run`, without the phone, it shows only the basics, without padding, colours or text sizes.
+
+The page comes from your Mac only, at an address with a random key, and ends with Ctrl-C or when the app closes. A saved page
+holds a picture of the app and all its texts, so look at it before you share it.
+
+Android Studio's Layout Inspector does not work, as it needs parts of adb that apksim does not have.
+
 ## microG
 
 Many apps need Google Play services, which apksim does not have. [microG](https://microg.org) is a free replacement, and is on by default.
@@ -378,6 +398,7 @@ capdroid tap "Sign in"               #   by text, description, id, or X,Y
 capdroid type "hello"
 capdroid key BACK
 capdroid shot screen.png
+capdroid inspect                     #   its views and their properties, in your browser
 capdroid log MyTag:I '*:S'
 capdroid stop
 capdroid ps                          # what is running

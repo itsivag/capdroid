@@ -125,6 +125,9 @@ final class Phone {
                 Shortcuts.open(wish.getString("shortcut"));
             } else if (wish.has("main")) {
                 Activities.main();
+            } else if (wish.has("inspect")) {
+                Inspect.answer(answer);
+                if (answer.has("error")) return answer;
             } else {
                 return answer.put("error", "unknown request");
             }

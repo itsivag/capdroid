@@ -1396,6 +1396,7 @@ android.view.InsetsSource getType ()I
 android.view.InsetsSource getType (I)I
 android.view.InsetsSource hashCode ()I
 android.view.InsetsSource isVisible ()Z
+android.view.InsetsSource scale (F)V
 android.view.InsetsSource set (Landroid/view/InsetsSource;)V
 android.view.InsetsSource setFlags (I)Landroid/view/InsetsSource;
 android.view.InsetsSource setFlags (II)Landroid/view/InsetsSource;
@@ -1456,6 +1457,7 @@ android.view.View draw (Landroid/graphics/Canvas;Landroid/view/ViewGroup;J)Z
 android.view.View getId ()I
 android.view.View getViewRootImpl ()Landroid/view/ViewRootImpl;
 android.view.View isFocused ()Z
+android.view.View layout (IIII)V
 android.view.View mAttributes [Ljava/lang/String;
 android.view.View setEnabled (Z)V
 android.view.View setFlags (II)V
@@ -1495,6 +1497,7 @@ android.view.WindowRelayoutResult activityWindowInfo Landroid/window/ActivityWin
 android.view.WindowRelayoutResult frames Landroid/window/ClientWindowFrames;
 android.view.WindowRelayoutResult insetsState Landroid/view/InsetsState;
 android.view.WindowRelayoutResult mergedConfiguration Landroid/util/MergedConfiguration;
+android.view.accessibility.AccessibilityNodeInfo getChildId (I)J
 android.view.accessibility.AccessibilityNodeInfo getPackageName ()Ljava/lang/CharSequence;
 android.view.accessibility.AccessibilityNodeInfo setEnabled (Z)V
 android.view.autofill.IAutoFillManager
@@ -1516,6 +1519,7 @@ android.widget.RadioButton
 android.widget.RemoteViews addFlags (I)V
 android.widget.RemoteViews clone ()Landroid/widget/RemoteViews;
 android.widget.RemoteViews clone ()Ljava/lang/Object;
+android.widget.RemoteViews getChildId (Landroid/widget/RemoteViews;)I
 android.widget.RemoteViews getPackage ()Ljava/lang/String;
 android.widget.RemoteViews mergeRemoteViews (Landroid/widget/RemoteViews;)V
 android.widget.RemoteViews setLong (ILjava/lang/String;J)V
@@ -1707,6 +1711,7 @@ com.droidsim.am.ActivityTasks onProcessBound (Lcom/droidsim/am/AppProcess;)V
 com.droidsim.am.ActivityTasks record (Ljava/lang/String;Landroid/os/IBinder;)Lcom/droidsim/am/ActivityRecord;
 com.droidsim.am.ActivityTasks resumeTop (Ljava/lang/String;Z)V
 com.droidsim.am.ActivityTasks resumed ()Lcom/droidsim/am/ActivityRecord;
+com.droidsim.am.ActivityTasks root ()Lcom/droidsim/am/ActivityRecord;
 com.droidsim.am.ActivityTasks sInstance Lcom/droidsim/am/ActivityTasks;
 com.droidsim.am.ActivityTasks schedule (Lcom/droidsim/am/ActivityRecord;Ljava/lang/String;[Landroid/app/servertransaction/ClientTransactionItem;)V
 com.droidsim.am.ActivityTasks scheduleNewSceneTransitionInfo (Landroid/os/IBinder;Landroid/app/ActivityOptions$SceneTransitionInfo;)V
@@ -2022,6 +2027,7 @@ com.droidsim.wm.WindowSession reportSystemGestureExclusionChanged (Landroid/view
 com.droidsim.wm.WindowSession updateRequestedVisibleTypes (Landroid/view/IWindow;ILandroid/view/inputmethod/ImeTracker$Token;)V
 com.droidsim.wm.WindowState
 com.droidsim.wm.WindowState activity Lcom/droidsim/am/ActivityRecord;
+com.droidsim.wm.WindowState alpha F
 com.droidsim.wm.WindowState attrs Landroid/view/WindowManager$LayoutParams;
 com.droidsim.wm.WindowState client Landroid/view/IWindow;
 com.droidsim.wm.WindowState frame ()Landroid/graphics/Rect;
@@ -2231,6 +2237,13 @@ java.util.concurrent.CopyOnWriteArrayList add (Ljava/lang/Object;)Z
 java.util.concurrent.CopyOnWriteArrayList clone ()Ljava/lang/Object;
 java.util.concurrent.CopyOnWriteArrayList get (I)Ljava/lang/Object;
 java.util.concurrent.CopyOnWriteArrayList set (ILjava/lang/Object;)Ljava/lang/Object;
+java.util.concurrent.FutureTask cancel (Z)Z
+java.util.concurrent.FutureTask get ()Ljava/lang/Object;
+java.util.concurrent.FutureTask get (JLjava/util/concurrent/TimeUnit;)Ljava/lang/Object;
+java.util.concurrent.FutureTask run ()V
+java.util.concurrent.FutureTask set (Ljava/lang/Object;)V
+java.util.concurrent.FutureTask state ()Ljava/util/concurrent/Future$State;
+java.util.concurrent.FutureTask state I
 java.util.concurrent.ScheduledExecutorService schedule (Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
 java.util.concurrent.ScheduledExecutorService schedule (Ljava/util/concurrent/Callable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
 java.util.concurrent.atomic.AtomicBoolean get ()Z

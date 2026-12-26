@@ -522,6 +522,10 @@ def cmd_tree(o):
         print("  " * depth + " ".join(parts))
 
 
+def cmd_inspect(o):
+    load_module("inspector").run(sys.modules[__name__], o.instance, o.out)
+
+
 def cmd_tap(o):
     instance = pick(o.instance)
     point = re.fullmatch(r"(\d+),(\d+)", o.target)
@@ -3123,6 +3127,8 @@ class Home:
                 self.background(self.from_tray, f"NOTE_{action.upper()}", id, *more)
             elif action == "new":
                 self.background(self.open_another)
+            elif action == "inspect":   # Device > Inspect Layout: a page in the browser, which ends with the app
+                subprocess.Popen([sys.executable, "-B", __file__, "inspect", "-i", instance], stdin=subprocess.DEVNULL)
             elif action == "navigation":  # for the apps that open from now on
                 self.buttons = instance == "buttons"
                 save_config({**read_config(), "navigation": instance})
@@ -3620,6 +3626,8 @@ def parser():
     add("stop", cmd_stop, "close a running app")
     add("shot", cmd_shot, "save a PNG screenshot").add_argument("file")
     add("tree", cmd_tree, "print the views on screen").add_argument("--json", action="store_true")
+    add("inspect", cmd_inspect, "the app on screen, its views and their properties, in your browser").add_argument(
+        "-o", dest="out", metavar="FILE.html", help="save it as a page that works offline")
     add("tap", cmd_tap, "tap a view by text, description or id, or X,Y").add_argument("target")
     add("type", cmd_type, "type text into the focused field").add_argument("text")
     add("key", cmd_key, "press keys, e.g. BACK ENTER CTRL+A").add_argument("keys", nargs="+")

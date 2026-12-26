@@ -71,6 +71,8 @@ ANDROID_CLI_APKSIM=1 APKBOX_BUS=~/.apkbox/bus DYLD_INSERT_LIBRARIES="$PWD/bridge
   installed, has the launcher ask, closes the app, and lets apksim do the work. `Installer` is Android's side of it in every
   app: `PackageInstaller` with its sessions, and the intents that open an APK or remove an app. The files of a session are in
   `sessions/` next to the bus. Not there: sessions with several apps, staged ones, preapproval, `transfer` and archiving.
+- `Inspect` tells `capdroid inspect` what apksim's view tree leaves out, such as padding, colours and text sizes. It runs only
+  when asked. `inspector.py` joins the two, and `inspector.html` is the page.
 - `Apps` reads the manifests of all installed apps (`apps.json`) with apksim's own parser, and `Packages` answers the
   package manager's questions from them. An app sees others as from Android 11 on: those its `<queries>` name.
 - `Activities` starts screens. The intent goes straight to the other app, which starts the activity in its own process.

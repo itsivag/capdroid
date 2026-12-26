@@ -1,0 +1,22 @@
+<!-- Every view has a fixed place, so that check.py knows where it has to be -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+  <TextView android:id="@+id/title" android:layout_width="200dp" android:layout_height="40dp" android:layout_marginLeft="16dp" android:layout_marginTop="16dp"
+      android:padding="8dp" android:background="#FFEEEEEE" android:textColor="#FF336699" android:textSize="20sp" android:text="Inspector test"/>
+  <TextView android:id="@+id/evil" android:layout_width="300dp" android:layout_height="24dp" android:layout_marginLeft="16dp" android:layout_marginTop="64dp"/>
+  <View android:id="@+id/card" android:layout_width="80dp" android:layout_height="40dp" android:layout_marginLeft="16dp" android:layout_marginTop="96dp"
+      android:background="#FF44AA66" android:alpha="0.5" android:elevation="4dp" android:translationX="10dp"/>
+  <View android:id="@+id/unseen" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginLeft="130dp" android:layout_marginTop="96dp"
+      android:visibility="invisible"/>
+  <View android:id="@+id/gone" android:layout_width="40dp" android:layout_height="40dp" android:visibility="gone"/>
+  <View android:id="@+id/outside" android:layout_width="100dp" android:layout_height="40dp" android:layout_marginLeft="-40dp" android:layout_marginTop="144dp"
+      android:background="#FFCC6633"/>
+  <Button android:id="@+id/dialog" android:layout_width="120dp" android:layout_height="48dp" android:layout_marginLeft="80dp" android:layout_marginTop="144dp"
+      android:text="Dialog"/>
+  <Button android:id="@+id/popup" android:layout_width="120dp" android:layout_height="48dp" android:layout_marginLeft="210dp" android:layout_marginTop="144dp"
+      android:text="Popup"/>
+  <EditText android:id="@+id/field" android:layout_width="240dp" android:layout_height="48dp" android:layout_marginLeft="16dp" android:layout_marginTop="200dp"
+      android:hint="Type here" android:inputType="text"/>
+  <ScrollView android:id="@+id/scroll" android:layout_width="200dp" android:layout_height="120dp" android:layout_marginLeft="16dp" android:layout_marginTop="256dp">
+    <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+  </ScrollView>
+</FrameLayout>

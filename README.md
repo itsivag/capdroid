@@ -62,6 +62,7 @@ See the [full comparison with Google's apksim](docs/guide.md#compared-with-apksi
 - **Phone, tablet and desktop sizes**, with support for Android emulator skins
 - **Google Play services replacement** through [microG](https://microg.org)
 - **Mac integration**: drag and drop to install, camera, clipboard, screenshots and screen recording
+- **Layout inspector**: `capdroid inspect` shows the views of the app on screen and their properties, in your browser
 - **Automated checks**: start many APKs on several device types and get screenshots and a report
 
 ## Demos
