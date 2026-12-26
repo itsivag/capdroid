@@ -12,6 +12,7 @@ apksim runs one app per process, so every app on the phone is an apksim process 
 | `bridge/` | A small library loaded into every app: touches and pictures for the window, lifecycle, notifications, and Binder calls, screens and broadcasts between apps. See [bridge/README.md](../bridge/README.md). |
 | `menubar/`, `icon/` | The menu bar app, `menubar/CapDroid.app`, which carries all of the above, and the cap. |
 | `testapp/` | A small demo app. |
+| `site/` | The website: one page, without a build step. `python3 -m http.server -d site` shows it; `.github/workflows/pages.yml` publishes it. |
 
 No file of apksim is changed.
 
