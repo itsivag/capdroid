@@ -51,7 +51,7 @@ class Stream:
 
     def write(self, data):
         """Returns False once the stream is closed."""
-        size = self.connection.payload
+        size = min(self.connection.most, 1 << 18)
         for at in range(0, len(data), size):
             if self.closed.is_set():
                 break

@@ -1,0 +1,6 @@
+<resources>
+  <item type="id" name="title"/><item type="id" name="name"/><item type="id" name="secret"/><item type="id" name="check"/>
+  <item type="id" name="go"/><item type="id" name="ask"/><item type="id" name="off"/><item type="id" name="picture"/>
+  <item type="id" name="list"/><item type="id" name="row"/><item type="id" name="first"/><item type="id" name="second"/>
+  <item type="id" name="custom"/><item type="id" name="web"/>
+</resources>

@@ -123,6 +123,10 @@ final class Phone {
                 Permits.reload();
             } else if (wish.has("shortcut")) {
                 Shortcuts.open(wish.getString("shortcut"));
+            } else if (wish.has("nodes")) {
+                answer.put("nodes", Nodes.read());
+            } else if (wish.has("secure")) {
+                answer.put("secure", Nodes.secure());
             } else if (wish.has("main")) {
                 Activities.main();
             } else if (wish.has("inspect")) {
@@ -132,7 +136,7 @@ final class Phone {
                 return answer.put("error", "unknown request");
             }
             return answer.put("ok", true);
-        } catch (JSONException | RuntimeException e) {
+        } catch (Exception e) {
             Bridge.log("cannot do what the phone asks: " + line, e);
             try {
                 return answer.put("error", "" + e.getMessage());

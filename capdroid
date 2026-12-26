@@ -1485,6 +1485,8 @@ class AdbDevice:
     def __init__(self, home, size, density):
         self.home, self.size, self.density = home, size, density
         self.process = self.server = self.watch = None
+        self.reader = load_module("uiautomator")     # uiautomator dump and screencap
+        self.screen = self.reader.Screen(home, HOME_INSTANCE, call, RUNS)
         self.stopping, self.starting = threading.Event(), threading.Lock()
 
     def start(self):
@@ -1748,9 +1750,10 @@ class AdbConnection:
         self.corrected = {}     # adb's stream number -> (command, shell v2?)
         self.streams = {}       # our stream number -> one that debugger.py serves
         self.asked = {}         # the name of a reverse forwarding of Android Studio's -> its port there: see mirror.py
-        self.payload = 1 << 18  # the most that a packet to adb may carry: no more than what it said at the start
-        self.own = {}           # our stream number -> event, set when adb has taken our answer
+        self.own = {}           # our stream number -> event, set when adb has taken a packet of our answer
+        self.closed = set()     # those that adb has closed
         self.next = 0x40000000  # far above the numbers apksim gives its streams
+        self.most = 1 << 20     # the largest packet both sides take, which each says in CNXN
 
     def start(self):
         for source, handle in ((self.adb, self.from_adb), (self.device, self.from_device)):
@@ -1777,12 +1780,10 @@ class AdbConnection:
 
     def from_adb(self, command, a, b, data):
         debug = self.relay.home.debug
-        if command == b"CNXN":
-            self.payload = min(self.payload, b)
-        elif b in self.streams:
+        if b in self.streams:
             self.streams[b].take(command, data, a)
             return
-        elif command == b"OPEN":
+        if command == b"OPEN":
             service = data.rstrip(b"\0").decode(errors="replace")
             for each in (debug, self.relay.home.studio, self.relay.home.mirror):
                 if each.serves(service):
@@ -1792,9 +1793,13 @@ class AdbConnection:
             if command == b"WRTE":
                 self.send(self.to_adb, self.adb, b"OKAY", b, a)
             else:
+                if command == b"CLSE":
+                    self.closed.add(b)
                 self.own[b].set()
             return
-        if command == b"CLSE":
+        if command == b"CNXN":
+            self.most = min(self.most, b)
+        elif command == b"CLSE":
             self.corrected.pop(a, None)
         if command == b"OPEN":
             match = re.fullmatch(r"(shell(?:,[^:]*)?|exec):(.*)", data.rstrip(b"\0").decode(errors="replace"), re.S)
@@ -1803,6 +1808,9 @@ class AdbConnection:
             except ValueError:
                 tokens = []
             v2 = bool(match) and "v2" in match.group(1).split(",")
+            if match and (words := self.relay.reader.words(match.group(2))):
+                self.relay.home.background(self.answer, self.relay.screen.answer, words, a, data, v2)
+                return
             if tokens and not re.search(r"[;&|<>`\n]|\$\(", match.group(2)):
                 answer = debug.command(tokens) or (self.relay.am_start if tokens[:2] in (["am", "start"], ["am", "start-activity"])
                           else self.relay.am_broadcast if tokens[:2] == ["am", "broadcast"]
@@ -1818,6 +1826,7 @@ class AdbConnection:
 
     def from_device(self, command, a, b, data):
         if command == b"CNXN":
+            self.most = min(self.most, b)
             data = re.sub(rb"(ro\.product\.(?:name|model|device)=)[^;]*", rb"\g<1>" + AdbDevice.NAME.encode(), data)
             data = re.sub(rb"(features=[^;\0]*)", rb"\g<1>,track_app", data)     # debugger.py answers it
         elif command == b"CLSE":
@@ -1852,20 +1861,25 @@ class AdbConnection:
             if result is None:
                 self.send(self.to_device, self.device, b"OPEN", stream, 0, opening)
                 return
-            text, code = result
-            output = text.encode()
+            text, code, *errors = result
+            output = text if isinstance(text, bytes) else text.encode()
+            errors = errors[0].encode() if errors else b""
             if v2:
-                output = struct.pack("<BI", 1, len(output)) + output if output else b""
-                output += struct.pack("<BIB", 3, 1, code & 255)
+                frame = lambda kind, data: struct.pack("<BI", kind, len(data)) + data if data else b""
+                output = frame(1, output) + frame(2, errors) + struct.pack("<BIB", 3, 1, code & 255)
+            else:
+                output += errors
             with self.to_adb:
                 self.next += 1
                 mine = self.next
                 taken = self.own[mine] = threading.Event()
                 self.adb.sendall(adb_packet(b"OKAY", mine, stream))
-                if output:
-                    self.adb.sendall(adb_packet(b"WRTE", mine, stream, output))
-            if output:
-                taken.wait(10)
+            # Each packet waits until adb has taken the one before.
+            for at in range(0, len(output), self.most):
+                taken.clear()
+                self.send(self.to_adb, self.adb, b"WRTE", mine, stream, output[at:at + self.most])
+                if not taken.wait(10) or mine in self.closed:
+                    break
             self.send(self.to_adb, self.adb, b"CLSE", mine, stream)
         except OSError:
             pass  # adb went away

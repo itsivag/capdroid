@@ -8,7 +8,7 @@ rm -f "$APP/Contents/MacOS/capdroid-screen"  # macOS stops a signed program whos
 cp ../icon/built/{AppIcon.icns,Assets.car} "$APP/Contents/Resources/"
 if [ -f ../bridge/bridge.dylib ]; then # what capdroid loads into apps, see bridge/README.md
   rm -rf "$APP/Contents/Resources/bridge"; mkdir "$APP/Contents/Resources/bridge"
-  cp ../bridge/bridge.dylib ../bridge/bridge.jar ../bridge/libvulkan.so ../bridge/libcamera2ndk.so ../bridge/switchboard.py ../bridge/installer.py ../bridge/relay.py ../bridge/events.py ../bridge/sides.py ../bridge/permissions.py ../bridge/settings.py ../bridge/debugger.py ../launcher/settings.apk ../bridge/inspector.py ../bridge/inspector.html ../bridge/studio.py ../bridge/mirror.py "$APP/Contents/Resources/bridge/"
+  cp ../bridge/bridge.dylib ../bridge/bridge.jar ../bridge/libvulkan.so ../bridge/libcamera2ndk.so ../bridge/switchboard.py ../bridge/installer.py ../bridge/relay.py ../bridge/events.py ../bridge/sides.py ../bridge/permissions.py ../bridge/settings.py ../bridge/debugger.py ../launcher/settings.apk ../bridge/inspector.py ../bridge/inspector.html ../bridge/studio.py ../bridge/mirror.py ../bridge/uiautomator.py "$APP/Contents/Resources/bridge/"
 fi
 cat > "$APP/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
