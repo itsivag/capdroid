@@ -61,10 +61,12 @@ h3 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.015em; }
 .quiet { color: inherit; font-size: 1.15rem; font-weight: 650; padding-block: .75rem; }
 .need { margin-top: 1.5rem; color: var(--field-soft); max-width: 30em; }
 
-/* The phone runs off the bottom of the green, and the cap hangs on its corner. */
-.wearer { position: relative; height: clamp(34rem, 47vw, 44rem); padding-top: clamp(5rem, 8vw, 7.5rem); }
-.phone { width: 100%; max-width: 30rem; margin-inline: auto; filter: drop-shadow(0 1.5rem 2rem rgb(4 24 40 / .35)); }
-.cap { position: absolute; top: 0; right: -9%; width: 72%; max-width: 23rem; rotate: 9deg; transform-origin: 70% 80%; filter: drop-shadow(0 .7rem .6rem rgb(4 24 40 / .3)); }
+/* The tablet runs off the right edge. The phone in front of it wears the cap. */
+.wearer { position: relative; container-type: inline-size; aspect-ratio: 100 / 168; align-self: center; }
+.wearer img { position: absolute; max-width: none; }
+.tablet { width: 185cqw; left: 12cqw; top: 10cqw; filter: drop-shadow(0 1.5rem 2rem rgb(4 24 40 / .3)); }
+.phone { width: 62cqw; left: -6cqw; top: 40cqw; filter: drop-shadow(0 1.2rem 1.6rem rgb(4 24 40 / .5)); }
+.cap { width: 50cqw; left: 25cqw; top: 6cqw; rotate: 9deg; transform-origin: 70% 80%; filter: drop-shadow(0 .7rem .6rem rgb(4 24 40 / .35)); }
 @media (prefers-reduced-motion: no-preference) {
   .cap { animation: land .75s cubic-bezier(.2, 1.35, .4, 1) .15s backwards; }
   @keyframes land { from { transform: translateY(-5rem) rotate(-20deg); } }
@@ -149,7 +151,7 @@ footer p { max-width: 52em; }
 @media (max-width: 56rem) {
   .open, .duo, #limits .duo, .split, .columns, .heads { grid-template-columns: minmax(0, 1fr); }
   .say { padding-bottom: 0; }
-  .wearer { height: 33rem; width: min(24rem, 88%); margin-inline: auto; padding-top: 5.5rem; }
+  .wearer { width: min(27rem, 86%); }
   #adb .stack img { max-height: 36rem; }
 }
 @media (max-width: 40rem) {
@@ -158,8 +160,17 @@ footer p { max-width: 52em; }
   .films, .layers { grid-template-columns: minmax(0, 1fr); }
   .tabs { display: flex; padding: .3rem; }
   .tabs label { flex: auto; padding: .65rem .2rem; font-size: clamp(.9rem, 4vw, 1rem); }
-  #sizes .stack img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  #sizes .stack img { width: 100%; aspect-ratio: 1.2; object-fit: contain; }
   #sizes .stack img:nth-child(-n+2) { object-fit: cover; }
+  /* Only the top of the phone, so that the commands and what they change fit on one screen. */
+  #adb .duo { gap: 1.75rem; }
+  #adb { padding-bottom: 0; }
+  #adb .stack img { width: 100%; max-height: none; aspect-ratio: 556 / 570; object-fit: cover; object-position: top; }
+  .runs { gap: .5rem; margin-top: 1.75rem; }
+  .runs label { padding: .75rem 1rem; }
+  .facts { gap: 1.75rem; }
+  .links { gap: 0 1.75rem; }
+  .links a { padding-block: .6rem; }
   .four { aspect-ratio: 760 / 660; object-fit: cover; object-position: left; }
   table, tbody, tr, tbody th, tbody td { display: block; }
   thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
