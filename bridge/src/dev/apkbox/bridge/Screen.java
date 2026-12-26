@@ -40,13 +40,14 @@ final class Screen {
     private boolean open = true, next = true;
     private int users = 2;                      // of the socket; the last one closes it
     private volatile long touched;
+    private final Bars.Heard heard = (stream, now, most, show) -> note(0, stream << 16 | now, show ? most : -most, 0);
 
     private Screen(int fd) { this.fd = fd; }
 
     private void start() {
         run("apkbox-touches", this::touches);
         run("apkbox-pictures", this::pictures);
-        Bars.heard = (stream, now, most, show) -> note(0, stream << 16 | now, show ? most : -most, 0);
+        Bars.heard.add(heard);
     }
 
     private synchronized boolean note(int... numbers) {
@@ -67,7 +68,7 @@ final class Screen {
                 open = false;
                 notifyAll();
                 Sockets.shut(fd);
-                if (--users == 0) Sockets.close(fd);
+                if (--users == 0) { Bars.heard.remove(heard); Sockets.close(fd); }
             }
         }, name);
         thread.setDaemon(true);

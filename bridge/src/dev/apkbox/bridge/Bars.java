@@ -344,7 +344,7 @@ final class Bars {
     // Volume
 
     interface Heard { void volume(int stream, int now, int most, boolean show); }
-    static volatile Heard heard;
+    static final java.util.List<Heard> heard = new java.util.concurrent.CopyOnWriteArrayList<>();    // the window, and what shows the phone elsewhere
     private static final ThreadLocal<Boolean> quiet = new ThreadLocal<>();
 
     static void installVolume() {
@@ -389,12 +389,12 @@ final class Bars {
     static final Object DONE = new Object();
 
     private static void tell(int stream, boolean show) {
-        Heard heard = Bars.heard;
-        if (heard == null || quiet.get() != null) return;
+        if (heard.isEmpty() || quiet.get() != null) return;
         if (stream < 0 || stream > 11) stream = AudioManager.STREAM_MUSIC;
         try {
             Object audio = owns.get("audio");
-            heard.volume(stream, (Integer) Hidden.run(audio, "getStreamVolume", stream), (Integer) Hidden.run(audio, "getStreamMaxVolume", stream), show);
+            int now = (Integer) Hidden.run(audio, "getStreamVolume", stream), most = (Integer) Hidden.run(audio, "getStreamMaxVolume", stream);
+            for (Heard each : heard) each.volume(stream, now, most, show);
         } catch (LinkageError | RuntimeException e) {
             Bridge.log("the volume is not shown", e);
         }

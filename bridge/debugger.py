@@ -37,6 +37,10 @@ class Stream:
     def okay(self):
         self.send(b"OKAY")
 
+    def opened(self, seconds):
+        """For one that this side opens, with 0 for the other's number: whether adb has taken it."""
+        return self.ready.acquire(timeout=seconds) and not self.closed.is_set()
+
     def refuse(self):
         """The service cannot be opened: CLSE, with 0 for this side's number."""
         try:
@@ -65,9 +69,10 @@ class Stream:
         self.ready.release()
         self.incoming.put(None)
 
-    def take(self, command, data):
+    def take(self, command, data, theirs=0):
         """A packet from adb for this stream."""
         if command == b"OKAY":
+            self.theirs = self.theirs or theirs
             self.ready.release()
         elif command == b"WRTE":
             self.incoming.put(data)

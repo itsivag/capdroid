@@ -210,15 +210,24 @@ holds a picture of the app and all its texts, so look at it before you share it.
 It works too, for apps whose manifest says `android:debuggable="true"`, as debug builds do. It shows views and Compose, with their
 attributes, and follows the app as it changes.
 
-1. In Android Studio's settings, search for "Layout Inspector" and turn off **Enable embedded Layout Inspector**. The embedded one
-   needs Studio to mirror the screen, which does not work with CapDroid.
-2. Open your app in the phone.
-3. Choose **Tools > Layout Inspector** and, if it does not find the app by itself, the `capdroid` device.
+1. Open your app in the phone.
+2. In Android Studio, choose **View > Tool Windows > Running Devices**, then **+** and the `capdroid` device. The first time, Studio asks
+   before it mirrors the screen.
+3. Turn on the Layout Inspector with the button at the right end of the toolbar above the picture.
+
+The outlines are drawn on the phone's live screen. You can use the phone there too: tap, drag, scroll, type, go back or home, change the
+volume and turn it. It also works with `capdroid home --headless`, and next to the phone's own window.
+
+If you would rather have the inspector in its own window, search for "Layout Inspector" in Studio's settings, turn off **Enable embedded
+Layout Inspector**, and choose **Tools > Layout Inspector**.
 
 - Compose needs version 1.11 or newer: Studio itself does not inspect older ones on this Android version, and says so.
 - The counts of recompositions stay empty.
 - Only an app's main process can be inspected, and only one Android Studio can inspect at a time.
 - While Android Studio is open, it is connected to each debuggable app. To attach another debugger, such as `jdb`, close it first.
+- Running Devices shows the app without the status and navigation bars, and secure windows black. It has no sound and no shared clipboard,
+  pinching does not work, and Studio's panel for device settings is refused. The desktop mode is not mirrored.
+- Mirroring costs about a quarter of one processor core while something moves, and nothing while the screen stands still.
 - Tested with Android Studio Quail 1 (2026.1.1). Another version may need changes in CapDroid.
 
 ## microG

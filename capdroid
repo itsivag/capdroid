@@ -1747,6 +1747,7 @@ class AdbConnection:
         self.to_adb, self.to_device = threading.Lock(), threading.Lock()
         self.corrected = {}     # adb's stream number -> (command, shell v2?)
         self.streams = {}       # our stream number -> one that debugger.py serves
+        self.asked = {}         # the name of a reverse forwarding of Android Studio's -> its port there: see mirror.py
         self.payload = 1 << 18  # the most that a packet to adb may carry: no more than what it said at the start
         self.own = {}           # our stream number -> event, set when adb has taken our answer
         self.next = 0x40000000  # far above the numbers apksim gives its streams
@@ -1779,11 +1780,11 @@ class AdbConnection:
         if command == b"CNXN":
             self.payload = min(self.payload, b)
         elif b in self.streams:
-            self.streams[b].take(command, data)
+            self.streams[b].take(command, data, a)
             return
         elif command == b"OPEN":
             service = data.rstrip(b"\0").decode(errors="replace")
-            for each in (debug, self.relay.home.studio):
+            for each in (debug, self.relay.home.studio, self.relay.home.mirror):
                 if each.serves(service):
                     each.open(self, a, service)
                     return
@@ -1918,6 +1919,8 @@ class Home:
         self.adb = None
         self.debug = load_module("debugger").Debugger(self, HOME, load_module("installer"), installed_apps)
         self.studio = load_module("studio").Studio(self, self.debug, load_module("debugger").Stream, RUNS / "default")
+        self.mirror = load_module("mirror").Mirror(self, load_module("debugger").Stream,
+                                                   Path(__file__).resolve().parent / "CapDroid.app/Contents/MacOS/capdroid-mirror", RUNS, HOME_INSTANCE)
         self.lock = threading.RLock()
         self.front = HOME_INSTANCE  # what the window shows
         self.names = {}             # app id -> its name, as told by the launcher

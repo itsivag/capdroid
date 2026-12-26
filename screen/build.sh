@@ -8,7 +8,7 @@ rm -f "$APP/Contents/MacOS/capdroid-screen"  # macOS stops a signed program whos
 cp ../icon/built/{AppIcon.icns,Assets.car} "$APP/Contents/Resources/"
 if [ -f ../bridge/bridge.dylib ]; then # what capdroid loads into apps, see bridge/README.md
   rm -rf "$APP/Contents/Resources/bridge"; mkdir "$APP/Contents/Resources/bridge"
-  cp ../bridge/bridge.dylib ../bridge/bridge.jar ../bridge/libvulkan.so ../bridge/libcamera2ndk.so ../bridge/switchboard.py ../bridge/installer.py ../bridge/relay.py ../bridge/events.py ../bridge/sides.py ../bridge/permissions.py ../bridge/settings.py ../bridge/debugger.py ../launcher/settings.apk ../bridge/inspector.py ../bridge/inspector.html "$APP/Contents/Resources/bridge/"
+  cp ../bridge/bridge.dylib ../bridge/bridge.jar ../bridge/libvulkan.so ../bridge/libcamera2ndk.so ../bridge/switchboard.py ../bridge/installer.py ../bridge/relay.py ../bridge/events.py ../bridge/sides.py ../bridge/permissions.py ../bridge/settings.py ../bridge/debugger.py ../launcher/settings.apk ../bridge/inspector.py ../bridge/inspector.html ../bridge/studio.py ../bridge/mirror.py "$APP/Contents/Resources/bridge/"
 fi
 cat > "$APP/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -30,7 +30,10 @@ cat > "$APP/Contents/Info.plist" <<'P'
 P
 swiftc -O -swift-version 5 -target arm64-apple-macos14 *.swift -o "$APP/Contents/MacOS/capdroid-screen"
 swiftc -O -swift-version 5 -target arm64-apple-macos14 ../dial/main.swift -o "$APP/Contents/MacOS/capdroid-dial.new"
+swiftc -O -swift-version 5 -target arm64-apple-macos14 mirror/main.swift direct.swift link.swift look.swift -o "$APP/Contents/MacOS/capdroid-mirror.new"
 mv -f "$APP/Contents/MacOS/capdroid-dial.new" "$APP/Contents/MacOS/capdroid-dial"
+mv -f "$APP/Contents/MacOS/capdroid-mirror.new" "$APP/Contents/MacOS/capdroid-mirror"
 codesign --force --sign - "$APP/Contents/MacOS/capdroid-dial" 2>/dev/null
+codesign --force --sign - "$APP/Contents/MacOS/capdroid-mirror" 2>/dev/null
 codesign --force --sign - "$APP" 2>/dev/null
 echo "built CapDroid.app"

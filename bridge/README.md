@@ -200,6 +200,19 @@ methods cannot be watched, which Compose's counts of recompositions need. Before
 app for its name, over `jdwp`. `debugger.py` answers that itself, so that no app gets slower. Test: `test/studio/run.sh`, with the
 parts of an installed Studio, for views only: try Compose with Studio itself.
 
+## Android Studio's Running Devices
+
+For its mirrored screen, which the embedded Layout Inspector draws on, Studio starts another program for Android's own system. `mirror.py`
+takes that command and answers in its place. It opens the three connections Studio waits for (video, sound, control), and does what
+Studio asks. The video comes from `capdroid-mirror` (`screen/mirror/main.swift`), which reads the app's pictures as the phone's window does
+and makes H.264 of them on the Mac's video hardware. Two things to know when changing it:
+
+- adb's server ends itself when a device opens a port that nobody asked for with `reverse:forward`, or no longer. So the relay opens only
+  the port that was asked for on the same connection, and all three at once.
+- Studio's decoder gives up when a frame comes late, so there are no reordered frames. It also takes all colours for BT.601.
+
+Test: `test/mirror/run.sh`, which does not need Studio.
+
 ## Debuggers
 
 `debugger.py` answers adb's `jdwp` services and a few shell commands, in front of apksim's own adb endpoint, which has none of them.
