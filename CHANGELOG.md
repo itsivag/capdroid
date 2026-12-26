@@ -8,6 +8,13 @@ CapDroid.app 1.22, its window still 1.19.
 
 - CapDroid can update itself. When GitHub has a newer version, the menu bar icon's menu shows "Update to …". One click downloads and checks it,
   closes the phone and opens the new version. It looks once a day; "Check for Updates Daily" turns that off.
+- Debuggers work with apps in the phone, over its adb device. An app whose manifest says `android:debuggable="true"` can be attached
+  to while it runs, or started to wait for a debugger with `am start -D`. See [Debuggers](docs/guide.md#debuggers).
+
+**Fixed**
+
+- Apps could end with `SIGBUS` at `0x7000000104`, a fault in apksim's build of Android's runtime. A debugger ran into it on every
+  "step out".
 
 ## 25 December 2026
 

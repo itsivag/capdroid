@@ -79,11 +79,11 @@ def manifest(apk):
         raise Problem(explain("INSTALL_PARSE_FAILED_NOT_APK")[2], "INSTALL_PARSE_FAILED_NOT_APK") from e
 
 
-def attributes(data):
-    """The attributes of the first <manifest> and <uses-sdk> of a compiled manifest, by name or by number."""
+def attributes(data, tags=("manifest", "uses-sdk")):
+    """The attributes of the first element of each tag in a compiled manifest, by name or by number."""
     strings, numbers, found = [], [], {}
     at = struct.unpack_from("<H", data, 2)[0]
-    while at + 8 <= len(data) and len(found) < 2:
+    while at + 8 <= len(data) and len(found) < len(tags):
         kind, header, size = struct.unpack_from("<HHI", data, at)
         if size < 8:
             break
@@ -94,12 +94,12 @@ def attributes(data):
         elif kind == 0x0102:
             name, start, each, count = struct.unpack_from("<4xIHHH", data, at + header)
             tag = strings[name]
-            if tag in ("manifest", "uses-sdk") and tag not in found:
+            if tag in tags and tag not in found:
                 found[tag] = {}
                 for i in range(count):
                     key, raw, type, value = struct.unpack_from("<4xIi3xBI", data, at + header + start + i * each)
                     known = numbers[key] if key < len(numbers) and numbers[key] else strings[key]
-                    found[tag][known] = strings[value] if type == 3 else value if type in (0x10, 0x11) else None
+                    found[tag][known] = strings[value] if type == 3 else value if type in (0x10, 0x11, 0x12) else None
         at += size
     return found
 

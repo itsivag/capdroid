@@ -163,8 +163,29 @@ adb shell input tap X Y                                                         
 As on Android, a receiver or screen has to be exported, a broadcast that names no app reaches only apps that are running,
 and `BOOT_COMPLETED` and other system broadcasts are refused.
 
-`screencap`, `uiautomator`, `pidof`, `ps`, `run-as`, pipes in `adb shell` and debuggers do not work, because apksim's adb
-support does not have them. For screenshots, use the camera beside the phone or `capdroid shot`.
+`screencap`, `uiautomator` and pipes in `adb shell` do not work, because apksim's adb support does not have them. For
+screenshots, use the camera beside the phone or `capdroid shot`.
+
+### Debuggers
+
+A Java debugger can attach to an app in the phone, if the app's manifest says `android:debuggable="true"`, as debug builds do.
+Choose the `capdroid` device in your tool, or connect by hand:
+
+```bash
+adb shell am start -n PACKAGE/ACTIVITY
+adb forward tcp:8700 "jdwp:$(adb shell pidof PACKAGE)"
+jdb -attach localhost:8700
+```
+
+To stop in the code that runs as the app starts, use `adb shell am start -D -n PACKAGE/ACTIVITY`, or
+`adb shell am set-debug-app -w PACKAGE` before you open the app. It then waits until a debugger is there, and goes on once
+the debugger has been quiet for a moment, as on a phone.
+
+- An app runs at full speed until a debugger first attaches. From then until it is closed, its Java code is several times slower.
+- A paused app is not ended for not responding, and `am force-stop` or closing it works as usual.
+- Also answered for debuggers: `pidof`, `ps`, `adb jdwp`, and `run-as PACKAGE true` (other uses of `run-as` are not).
+- Only Java and Kotlin code: native code, and the processes that an app starts besides its main one, cannot be debugged.
+- Tested with `jdb` and with CapDroid's tests. Android Studio has not been tried.
 
 ## microG
 
@@ -418,9 +439,9 @@ Google's apksim describes itself as "No home screen, no system UI: just the app"
 | **Checking many APKs** | One at a time | `smoke`: many APKs on several device types, with screenshots and a report |
 | **Device types** | Phone, small phone, foldable, tablet, TV, watch, car | All of those with `run`, `start` and `smoke`; phone and tablet sizes in the phone window |
 | **Smoothness** | Draws straight to its window | The phone window shows each picture the app draws, up to 120 a second if the Mac's display does |
-| **Java debugger** | `--debug` | With `capdroid run app.apk -- --debug`; not in the phone window |
+| **Java debugger** | `--debug` | [Over adb](#debuggers), for debuggable apps in the phone; `--debug` with `capdroid run` |
 
-**Use Google's apksim, or `capdroid run`,** for one app by itself, for games, or to attach a debugger.
+**Use Google's apksim, or `capdroid run`,** for one app by itself, or for games.
 **Use the phone** when it matters how an app behaves among others: sharing, links, notifications, being sent to the
 background, or work it does while closed.
 

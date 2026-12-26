@@ -189,6 +189,15 @@ apksim's option `--no-activity` keeps an app running without any screen, so micr
   `capdroid microg --push on`.
 - Sign-in, push messages and maps have not been tried. They talk to Google's servers.
 
+## Debuggers
+
+`debugger.py` answers adb's `jdwp` services and a few shell commands, in front of apksim's own adb endpoint, which has none of them.
+In a debuggable app, `Debugger` loads the JDWP agent once a debugger connects, not before: the app's Java code is several times
+slower with it. The agent listens on 127.0.0.1. apksim's agent reports breakpoints to a process's first debugger only, unless
+the app was paused once, so `debugger.py` pauses it for a moment for later ones. An app that waits for a debugger goes on when
+the debugger has been quiet for 1.3 s, not counting "resume", which `jdb` sends for every new thread. `deopt.c` corrects a fault in apksim's `libart.dylib`, see there. Test:
+`test/debugger/run.sh`.
+
 ## Limits
 
 - `taskAffinity` across apps does not exist, and Recents shows one card for each app.

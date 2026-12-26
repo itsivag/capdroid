@@ -13,7 +13,7 @@ javac -nowarn --release 11 -cp "$B/stubs:$JAR" -d "$B/classes" $(find src -name 
 find "$B/classes" -name '*.class' -print0 | xargs -0 "$BT/d8" --min-api 34 --lib "$JAR" --classpath "$B/stubs" --output "$B/bridge.jar"
 JNI="$(find "$SDK/ndk" -path '*sysroot/usr/include/jni.h' | sort | tail -1)"
 mkdir "$B/include" && cp "$JNI" "$B/include/"  # only this header: the rest of the NDK's are for Android
-clang -O2 -Wall -Wno-unused-parameter -arch arm64 -mmacosx-version-min=14 -dynamiclib -I "$B/include" loader.c oldcamera.c natives.c video.c -lffi \
+clang -O2 -Wall -Wno-unused-parameter -arch arm64 -mmacosx-version-min=14 -dynamiclib -I "$B/include" loader.c deopt.c oldcamera.c natives.c video.c -lffi \
   -framework VideoToolbox -framework CoreMedia -framework CoreVideo -framework CoreFoundation -framework Accelerate -o "$B/bridge.dylib"
 codesign --force --sign - "$B/bridge.dylib" 2>/dev/null
 # The empty Vulkan is a library for Android, so this one takes the NDK's compiler. Android loads it only if it is read-only.

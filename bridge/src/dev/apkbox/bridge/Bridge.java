@@ -72,6 +72,7 @@ public final class Bridge {
         String tray = System.getenv("APKBOX_INSTANCE");
         boolean alone = System.getenv("APKBOX_ALONE") != null;
         new java.io.File(folder).mkdirs();
+        if (tray != null && System.getenv("APKBOX_DEBUG") != null) Debugger.listen(folder, tray);
         // Uri and its subclasses need each other to load. The app's thread starts with Uri, and reading manifests (Apps) with a
         // subclass: at the same moment, both would wait for ever. Once Uri is there, the order does not matter.
         android.net.Uri.EMPTY.toString();
@@ -175,6 +176,7 @@ public final class Bridge {
         Grants.load();
         HomeScreen.ready();
         Tidy.begin();
+        Debugger.await(); // Events.ready() gives an app that does not start a few seconds only
         try {
             Events.ready();
         } catch (LinkageError | RuntimeException e) {
@@ -185,11 +187,15 @@ public final class Bridge {
         Apps.view(false); // reads the other apps' manifests before this app asks about them
     }
 
-    /** Called by loader.c on the main thread, before the app's providers start: the highest android:initOrder first. apksim takes the manifest's order. */
+    /**
+     * Called by loader.c on the main thread, before the app's providers start: the highest android:initOrder first. apksim takes the
+     * manifest's order. Then, if asked to, waits for a debugger.
+     */
     static void order() throws Exception {
         Class<?> thread = Hidden.type("android.app.ActivityThread");
         Object bound = Hidden.get(thread, "mBoundApplication", Hidden.run(thread, "currentActivityThread"));
         java.util.List<android.content.pm.ProviderInfo> all = (java.util.List) Hidden.get(bound.getClass(), "providers", bound);
         if (all != null) all.sort((a, b) -> Integer.compare(b.initOrder, a.initOrder));
+        Debugger.await();
     }
 }

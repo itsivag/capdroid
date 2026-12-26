@@ -233,14 +233,16 @@ def launch(args, log_path, settings=None):
         return Run(args, env={**environment(), **(settings or {})}, stdout=log, stderr=subprocess.STDOUT)
 
 
-def wait_until_drawn(process, instance, seconds):
-    """Return None once the app has drawn, or its exit code if it ended first."""
+def wait_until_drawn(process, instance, seconds, held=None):
+    """Return None once the app has drawn, or its exit code if it ended first. No time counts while held() says so."""
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if process.poll() is not None:
             return process.returncode
         if has_drawn(instance):
             return None
+        if held and held():
+            deadline = time.monotonic() + seconds
         time.sleep(0.2)
     raise Error(f"no window after {seconds:g}s")
 
@@ -1740,6 +1742,8 @@ class AdbConnection:
         self.relay, self.adb, self.device = relay, adb, device
         self.to_adb, self.to_device = threading.Lock(), threading.Lock()
         self.corrected = {}     # adb's stream number -> (command, shell v2?)
+        self.streams = {}       # our stream number -> one that debugger.py serves
+        self.payload = 1 << 18  # the most that a packet to adb may carry: no more than what it said at the start
         self.own = {}           # our stream number -> event, set when adb has taken our answer
         self.next = 0x40000000  # far above the numbers apksim gives its streams
 
@@ -1753,6 +1757,8 @@ class AdbConnection:
                 handle(*read_adb_packet(source))
         except (OSError, EOFError):
             pass
+        for stream in list(self.streams.values()):
+            stream.gone()
         for s in (self.adb, self.device):
             try:
                 s.shutdown(socket.SHUT_RDWR)
@@ -1765,6 +1771,15 @@ class AdbConnection:
             connection.sendall(adb_packet(*packet))
 
     def from_adb(self, command, a, b, data):
+        debug = self.relay.home.debug
+        if command == b"CNXN":
+            self.payload = min(self.payload, b)
+        elif b in self.streams:
+            self.streams[b].take(command, data)
+            return
+        elif command == b"OPEN" and debug.serves(service := data.rstrip(b"\0").decode(errors="replace")):
+            debug.open(self, a, service)
+            return
         if b in self.own:
             if command == b"WRTE":
                 self.send(self.to_adb, self.adb, b"OKAY", b, a)
@@ -1781,7 +1796,7 @@ class AdbConnection:
                 tokens = []
             v2 = bool(match) and "v2" in match.group(1).split(",")
             if tokens and not re.search(r"[;&|<>`\n]|\$\(", match.group(2)):
-                answer = (self.relay.am_start if tokens[:2] in (["am", "start"], ["am", "start-activity"])
+                answer = debug.command(tokens) or (self.relay.am_start if tokens[:2] in (["am", "start"], ["am", "start-activity"])
                           else self.relay.am_broadcast if tokens[:2] == ["am", "broadcast"]
                           else self.relay.force_stop if tokens[:2] == ["am", "force-stop"]
                           else self.relay.pm_permission if tokens[:2] in (["pm", "grant"], ["pm", "revoke"])
@@ -1883,6 +1898,7 @@ class Home:
         self.waking = threading.Lock()
         self.turn = threading.Event()   # what is in sight has changed
         self.opening = {}       # instance -> until when it is about to be shown
+        self.opens = {}         # instance -> how many calls of open() are at it
         self.recents = self.asleep = False
         self.closing = set()    # instances being closed
         self.outside = set()    # instances started by someone else, in windows of their own
@@ -1892,6 +1908,7 @@ class Home:
         self.screen = None
         self.camera = None  # what the window was told to use
         self.adb = None
+        self.debug = load_module("debugger").Debugger(self, HOME, load_module("installer"), installed_apps)
         self.lock = threading.RLock()
         self.front = HOME_INSTANCE  # what the window shows
         self.names = {}             # app id -> its name, as told by the launcher
@@ -2066,7 +2083,7 @@ class Home:
                 self.tell(gone=key.split("/")[0])
                 if self.small == key.split("/")[0]:
                     self.small = None
-                if code and key in apps:
+                if code and key in apps and not getattr(process, "quietly", False):
                     self.message = (f"{apps[key]['package']} {outcome(code)}: "
                                     f"{failure_reason(self.log_for(apps[key]))}")
             for instance, key in list(self.keys.items()):
@@ -2521,7 +2538,7 @@ class Home:
                 if alive(instance):
                     return None  # in a window of its own
                 self.quiet[key] = launch(["run", app["package"], "--instance", instance, "--no-activity", *self.flags()],
-                                         self.log_for(app), self.settings_for(instance))
+                                         self.log_for(app), {**self.settings_for(instance), **self.debug.settings(key, app, screen=False)})
                 self.keys[instance] = key
             self.used[key] = time.time()
             process = self.quiet[key]
@@ -2608,6 +2625,8 @@ class Home:
     def put_away(self, key):
         """End an app that is in the background, unless it is doing something there. Its screens are saved already."""
         instance, package = key.split("/")
+        if self.debug.holds(instance):
+            return False
         try:
             if not (self.bus / f"{instance}.life").read_text().startswith("background\t") or json.loads((self.bus / f"{instance}.wake").read_text())["busy"]:
                 return False
@@ -2640,7 +2659,7 @@ class Home:
     def end_quiet(self, key, after=QUIET_SECONDS):
         with self.waking:
             process = self.quiet.get(key)
-            if process and time.time() - self.used.get(key, 0) > after:
+            if process and time.time() - self.used.get(key, 0) > after and not self.debug.holds(key.split("/")[0]):
                 self.stop(process, key.split("/")[0])
                 del self.quiet[key]
 
@@ -2934,11 +2953,16 @@ class Home:
             except subprocess.TimeoutExpired:
                 return "still closing"
             self.publish()
-        self.opening[instance] = float("inf")
+        with self.lock:
+            self.opens[instance] = self.opens.get(instance, 0) + 1
+            self.opening[instance] = float("inf")
         try:
             return self.open_now(key, app, title, activity, start)
         finally:
-            self.opening[instance] = time.time() + 1  # until the window has it
+            with self.lock:
+                self.opens[instance] -= 1
+                if not self.opens[instance]:    # an earlier one may still wait, for an app that waits for a debugger
+                    self.opening[instance] = time.time() + 1  # until the window has it
 
     def open_now(self, key, app, title, activity, start):
         instance = app["instance"]
@@ -2981,11 +3005,11 @@ class Home:
                     return "being replaced"
                 start = ["--activity", activity] if activity else []
                 process = launch(["run", app["package"], "--instance", instance, *start, *self.flags()],
-                                 self.log_for(app), self.settings_for(instance))
+                                 self.log_for(app), {**self.settings_for(instance), **self.debug.settings(key, app)})
                 self.children[key] = process
                 self.keys[instance] = key
         try:
-            code = wait_until_drawn(process, instance, 60)
+            code = wait_until_drawn(process, instance, 60, lambda: self.debug.holds(instance))
             if code is None:
                 if not self.screen:
                     self.front = instance
@@ -3004,7 +3028,12 @@ class Home:
         if process.poll() is None:
             self.closing.add(instance)
             try:
-                quit_app(instance, process)
+                if self.debug.holds(instance):   # it may be paused, and would not answer
+                    process.quietly = True
+                    process.kill()
+                    process.wait(10)
+                else:
+                    quit_app(instance, process)
             except (Error, subprocess.TimeoutExpired):
                 process.kill()
             finally:
