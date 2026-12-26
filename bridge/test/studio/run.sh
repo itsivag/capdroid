@@ -1,0 +1,17 @@
+#!/bin/bash
+# Android Studio's Layout Inspector: a phone without a window, and a stand-in for Studio that takes its steps through adb and uses
+# the parts of the Studio that is installed here ($STUDIO, or the first one found). Without one, there is nothing to test.
+# Needs CapDroid.app and the built library. Exits 1 if a check fails.
+set -euo pipefail
+cd "$(dirname "$0")"
+export ANDROID_CLI_APKSIM=1
+for app in "${STUDIO:-}" /Applications/Android\ Studio*.app "$HOME"/Applications/Android\ Studio*.app; do
+  PARTS="$app/Contents/plugins/android/resources"
+  [ -f "$PARTS/perfa.jar" ] && break
+done
+[ -f "$PARTS/perfa.jar" ] || { echo "skipped: Android Studio is not installed"; exit; }
+B="$(mktemp -d /tmp/apkbox-stu.XXXXXX)"  # a short path: sockets allow 103 characters
+trap 'rm -f "${B:?}"/home/.android; rm -rf "${B:?}"' EXIT
+JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "$app/Contents/jbr/Contents/Home")}" \
+  PATH="${JAVA_HOME:+$JAVA_HOME/bin:}$PATH" ../debugger/build.sh "$B/apps" 2>&1 | grep -v '^Note:' || true
+PYTHONPATH=../debugger:../.. python3 -B check.py "$B" "$PWD/../../.." "$PARTS"

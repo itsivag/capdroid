@@ -1781,9 +1781,12 @@ class AdbConnection:
         elif b in self.streams:
             self.streams[b].take(command, data)
             return
-        elif command == b"OPEN" and debug.serves(service := data.rstrip(b"\0").decode(errors="replace")):
-            debug.open(self, a, service)
-            return
+        elif command == b"OPEN":
+            service = data.rstrip(b"\0").decode(errors="replace")
+            for each in (debug, self.relay.home.studio):
+                if each.serves(service):
+                    each.open(self, a, service)
+                    return
         if b in self.own:
             if command == b"WRTE":
                 self.send(self.to_adb, self.adb, b"OKAY", b, a)
@@ -1913,6 +1916,7 @@ class Home:
         self.camera = None  # what the window was told to use
         self.adb = None
         self.debug = load_module("debugger").Debugger(self, HOME, load_module("installer"), installed_apps)
+        self.studio = load_module("studio").Studio(self, self.debug, load_module("debugger").Stream, RUNS / "default")
         self.lock = threading.RLock()
         self.front = HOME_INSTANCE  # what the window shows
         self.names = {}             # app id -> its name, as told by the launcher
@@ -2629,7 +2633,7 @@ class Home:
     def put_away(self, key):
         """End an app that is in the background, unless it is doing something there. Its screens are saved already."""
         instance, package = key.split("/")
-        if self.debug.holds(instance):
+        if self.debug.holds(instance) or self.studio.holds(instance):
             return False
         try:
             if not (self.bus / f"{instance}.life").read_text().startswith("background\t") or json.loads((self.bus / f"{instance}.wake").read_text())["busy"]:

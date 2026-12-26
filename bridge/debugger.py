@@ -76,6 +76,7 @@ class Stream:
 
 
 HANDSHAKE = b"JDWP-Handshake"
+DDM = 199   # the set of commands that Android added
 
 
 def read(agent, size):
@@ -87,9 +88,36 @@ def read(agent, size):
     return data
 
 
-def only_resumes(data):
-    """Whether these are only VirtualMachine.Resume commands. jdb sends one for every thread that starts, for as long as it is there."""
-    return len(data) % 11 == 0 and all(data[i:i + 4] == b"\0\0\0\x0b" and data[i + 8:i + 11] == b"\0\x01\x09" for i in range(0, len(data), 11))
+def resumes(packet):
+    """VirtualMachine.Resume: jdb sends one for every thread that starts, for as long as it is there."""
+    return packet[8:11] == b"\0\x01\x09"
+
+
+def shake(agent):
+    agent.sendall(HANDSHAKE)
+    if read(agent, len(HANDSHAKE)) != HANDSHAKE:
+        raise OSError("no handshake")
+
+
+class Source:
+    """What adb sends on a stream, in pieces of any size."""
+
+    def __init__(self, stream):
+        self.stream, self.buffer = stream, b""
+
+    def read(self, size):
+        while len(self.buffer) < size:
+            data = self.stream.incoming.get()
+            if data is None:
+                raise EOFError
+            self.stream.okay()
+            self.buffer += data
+        data, self.buffer = self.buffer[:size], self.buffer[size:]
+        return data
+
+    def packet(self):
+        head = self.read(11)
+        return head + self.read(struct.unpack_from(">I", head)[0] - 11)
 
 
 def pulse(agent):
@@ -98,9 +126,7 @@ def pulse(agent):
     In apksim's Android runtime, only the first debugger of a process gets breakpoints and other events, unless the app was
     suspended once since it connected. So the relay does that, before the debugger says a word.
     """
-    agent.sendall(HANDSHAKE)
-    if read(agent, len(HANDSHAKE)) != HANDSHAKE:
-        raise OSError("no handshake")
+    shake(agent)
     said = b""
     for number, command in ((0x7FFFFFF1, 8), (0x7FFFFFF2, 9)):     # VirtualMachine.Suspend and Resume, with numbers of our own
         agent.sendall(struct.pack(">IIBBB", 11, number, 0, 1, command))
@@ -123,6 +149,7 @@ class Debugger:
         self.ready = {}         # process number -> instance, for apps that a debugger can attach to
         self.ports = {}         # process number -> the port its agent listens on
         self.attached = {}      # process number -> instance, while a debugger is connected
+        self.talking = set()    # process numbers that something on the Mac has a jdwp stream to
         self.had = set()        # process numbers that have had a debugger
         self.waiting = set()    # ids of apps that were started to wait for a debugger
         self.once = set()       # ids of apps that the next start of is to wait
@@ -282,79 +309,112 @@ class Debugger:
         stream.close()
 
     def pipe(self, stream, service):
-        """jdwp:PID: a two-way stream between adb and the app's agent."""
-        pid = int(service.split(":")[1])
-        with self.lock:
-            taken = pid in self.attached
-            if not taken:
-                self.attached[pid] = None
-        agent, said = None, None
-        try:
-            port = None if taken else self.port(pid)
-            if port:
-                for _ in range(50):     # the agent opens its port a moment after it has loaded, or after its last debugger
-                    try:
-                        agent = socket.create_connection(("127.0.0.1", port), timeout=5)
-                        if pid in self.had:
-                            said = pulse(agent)
-                        break
-                    except OSError:
-                        if agent:
-                            agent.close()
-                            agent = None
-                        time.sleep(0.1)
-            if not agent:
-                stream.refuse()
-                return
-            agent.settimeout(None)
-            instance = self.attached[pid] = self.ready.get(pid)
-            self.had.add(pid)
-            stream.okay()
-            last = [time.monotonic()]   # when the debugger last said something that is not "resume"
-            if any(k.split("/")[0] == instance for k in self.waiting):
-                threading.Thread(target=self.release, args=(instance, stream, last), daemon=True).start()
+        """jdwp:PID: a two-way stream between adb and the app's agent.
 
-            def forward():
-                if said is not None:    # the handshake with the agent is done: the debugger's own is answered here
-                    start = b""
-                    while len(start) < len(HANDSHAKE) and (data := stream.incoming.get()) is not None:
-                        start += data
-                        stream.okay()
-                    if start != HANDSHAKE or not stream.write(HANDSHAKE + said):
-                        stream.close()
-                threading.Thread(target=back, daemon=True).start()
-                while (data := stream.incoming.get()) is not None:
-                    if not only_resumes(data):
-                        last[0] = time.monotonic()
-                    try:
-                        agent.sendall(data)
-                    except OSError:
+        Android Studio connects to every app that can be debugged, to ask for its name. The relay answers such questions itself, and
+        the agent is loaded only when the first command of a debugger comes.
+        """
+        pid = int(service.split(":")[1])
+        listed = pid in self.jdwp()
+        with self.lock:
+            free = listed and pid not in self.talking
+            if free:
+                self.talking.add(pid)
+        if not free:
+            stream.refuse()
+            return
+        agent, last = None, [0]     # when the debugger last said something that is not "resume"
+        try:
+            stream.okay()
+            source = Source(stream)
+            if source.read(len(HANDSHAKE)) != HANDSHAKE or not stream.write(HANDSHAKE):
+                return
+            while (packet := source.packet()):
+                if packet[8] & 0x80 and not agent:
+                    continue    # the answer to something that the relay said
+                if packet[9] == DDM and not packet[8] & 0x80:
+                    if not stream.write(self.about(pid, packet)):
                         break
-                    stream.okay()
-                # adb closed the stream: the agent lets the app go on, with no breakpoints left. Only this half is shut: what the
-                # agent still sends is read by back() until it closes, as a write to a closed socket would end the app.
+                    continue
+                if not (agent and resumes(packet)):
+                    last[0] = time.monotonic()
+                if not agent:
+                    agent, said = self.enter(pid)
+                    if not agent:
+                        break
+                    if said:
+                        stream.write(said)
+                    last[0] = time.monotonic()  # that took a while
+                    reader = threading.Thread(target=self.back, args=(agent, stream), daemon=True)
+                    reader.start()
+                    instance = self.attached[pid]
+                    if any(k.split("/")[0] == instance for k in self.waiting):
+                        threading.Thread(target=self.release, args=(instance, stream, last), daemon=True).start()
+                agent.sendall(packet)
+        except (OSError, EOFError):
+            pass
+        finally:
+            stream.close()
+            if agent:
+                # The agent lets the app go on, with no breakpoints left. Only this half is shut: what the agent still sends is read
+                # until it closes, as a write to a closed socket would end the app.
                 try:
                     agent.shutdown(socket.SHUT_WR)
                 except OSError:
                     pass
-
-            def back():
-                try:
-                    while data := agent.recv(65536):
-                        stream.write(data)      # nothing, once the stream is closed
-                except OSError:
-                    pass
-                stream.close()
-                over.set()
-
-            over = threading.Event()
-            threading.Thread(target=forward, daemon=True).start()
-            over.wait()
-        finally:
-            if agent:
+                reader.join()
                 agent.close()
-            if not taken:
-                self.attached.pop(pid, None)
+            self.attached.pop(pid, None)
+            self.talking.discard(pid)
+
+    def enter(self, pid):
+        """A connection to the app's agent, and what that said already."""
+        port = self.port(pid)
+        for _ in range(50 if port else 0):  # the agent opens its port a moment after it has loaded, or after its last debugger
+            agent = None
+            try:
+                agent = socket.create_connection(("127.0.0.1", port), timeout=5)
+                if pid in self.had:
+                    said = pulse(agent)
+                else:
+                    said = b""
+                    shake(agent)
+                agent.settimeout(None)
+                self.attached[pid] = self.ready.get(pid)
+                self.had.add(pid)
+                return agent, said
+            except OSError:
+                if agent:
+                    agent.close()
+                time.sleep(0.1)
+        return None, b""
+
+    def back(self, agent, stream):
+        try:
+            while data := agent.recv(65536):
+                stream.write(data)      # nothing, once the stream is closed
+        except OSError:
+            pass
+        stream.close()
+
+    def about(self, pid, packet):
+        """The answer to one of the questions that Android Studio asks an app, not its debug agent: who it is, and what it can do."""
+        number, kind = packet[4:8], packet[11:15]
+        package = next((package for p, _, package in self.processes() if p == pid), "")
+
+        def words(text):
+            return struct.pack(">I", len(text)) + text.encode("utf-16-be")
+        content, more = None, b""
+        if kind == b"HELO":
+            machine = "Dalvik v2.1.0"
+            content = (struct.pack(">IIII", 1, pid, len(machine), len(package)) + machine.encode("utf-16-be") + package.encode("utf-16-be")
+                       + struct.pack(">I", 0) + words("64-bit (arm64)") + words("CheckJNI=false") + b"\0" + words(package))
+            if any(k.split("/")[0] == self.ready.get(pid) for k in self.waiting):
+                more = struct.pack(">IIBBB", 20, 0x7FFFFFF3, 0, DDM, 1) + b"WAIT" + struct.pack(">IB", 1, 0)
+        elif kind == b"FEAT":
+            content = struct.pack(">I", 0)
+        data = kind + struct.pack(">I", len(content)) + content if content is not None else b""
+        return struct.pack(">I", 11 + len(data)) + number + b"\x80\0\0" + data + more
 
     # Shell commands. Each returns (output, exit code). None lets apksim answer.
 

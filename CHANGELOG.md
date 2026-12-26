@@ -12,6 +12,8 @@ CapDroid.app 1.22, its window still 1.19.
   to while it runs, or started to wait for a debugger with `am start -D`. See [Debuggers](docs/guide.md#debuggers).
 - `capdroid inspect`, a layout inspector: the app on screen with its view tree and the properties of each view, in your browser.
   `-o FILE.html` saves it as a page that works offline. Also as **Device > Inspect Layout** in the phone's window.
+- Android Studio's own Layout Inspector works with debuggable apps in the phone, for views and Compose. Turn off its embedded mode first:
+  see [Layout inspector](docs/guide.md#android-studios-layout-inspector).
 
 **Fixed**
 

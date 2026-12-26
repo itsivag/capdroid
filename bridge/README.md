@@ -191,6 +191,15 @@ apksim's option `--no-activity` keeps an app running without any screen, so micr
   `capdroid microg --push on`.
 - Sign-in, push messages and maps have not been tried. They talk to Google's servers.
 
+## Android Studio's Layout Inspector
+
+Studio puts a helper, a library and its inspectors on a device. The helper is a program for Android's own system, so it cannot run
+here: `studio.py` answers in its place, over gRPC. `Studio` loads Studio's library and inspectors in the app, from copies in the
+phone's folder, and answers for the library's native half. Nothing of Studio's is in CapDroid. What is missing: calls to the app's
+methods cannot be watched, which Compose's counts of recompositions need. Before it does any of this, Studio asks each debuggable
+app for its name, over `jdwp`. `debugger.py` answers that itself, so that no app gets slower. Test: `test/studio/run.sh`, with the
+parts of an installed Studio, for views only: try Compose with Studio itself.
+
 ## Debuggers
 
 `debugger.py` answers adb's `jdwp` services and a few shell commands, in front of apksim's own adb endpoint, which has none of them.

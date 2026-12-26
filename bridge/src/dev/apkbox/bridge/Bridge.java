@@ -72,7 +72,10 @@ public final class Bridge {
         String tray = System.getenv("APKBOX_INSTANCE");
         boolean alone = System.getenv("APKBOX_ALONE") != null;
         new java.io.File(folder).mkdirs();
-        if (tray != null && System.getenv("APKBOX_DEBUG") != null) Debugger.listen(folder, tray);
+        if (tray != null && System.getenv("APKBOX_DEBUG") != null) {
+            Debugger.listen(folder, tray);
+            Studio.listen(folder, tray);
+        }
         // Uri and its subclasses need each other to load. The app's thread starts with Uri, and reading manifests (Apps) with a
         // subclass: at the same moment, both would wait for ever. Once Uri is there, the order does not matter.
         android.net.Uri.EMPTY.toString();

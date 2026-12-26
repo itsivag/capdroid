@@ -205,7 +205,21 @@ It shows what Compose tells screen readers: each element's text, state and test 
 The page comes from your Mac only, at an address with a random key, and ends with Ctrl-C or when the app closes. A saved page
 holds a picture of the app and all its texts, so look at it before you share it.
 
-Android Studio's Layout Inspector does not work, as it needs parts of adb that apksim does not have.
+### Android Studio's Layout Inspector
+
+It works too, for apps whose manifest says `android:debuggable="true"`, as debug builds do. It shows views and Compose, with their
+attributes, and follows the app as it changes.
+
+1. In Android Studio's settings, search for "Layout Inspector" and turn off **Enable embedded Layout Inspector**. The embedded one
+   needs Studio to mirror the screen, which does not work with CapDroid.
+2. Open your app in the phone.
+3. Choose **Tools > Layout Inspector** and, if it does not find the app by itself, the `capdroid` device.
+
+- Compose needs version 1.11 or newer: Studio itself does not inspect older ones on this Android version, and says so.
+- The counts of recompositions stay empty.
+- Only an app's main process can be inspected, and only one Android Studio can inspect at a time.
+- While Android Studio is open, it is connected to each debuggable app. To attach another debugger, such as `jdb`, close it first.
+- Tested with Android Studio Quail 1 (2026.1.1). Another version may need changes in CapDroid.
 
 ## microG
 
