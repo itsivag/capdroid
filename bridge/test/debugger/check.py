@@ -44,7 +44,7 @@ def adb(*args, timeout=60):
     try:
         done = subprocess.run([SDK / "platform-tools/adb", "-s", serial, *args], env=env, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        phone.send_signal(signal.SIGABRT)   # every thread of the phone says where it is, see faulthandler below
+        phone.send_signal(signal.SIGUSR1)   # every thread of the phone says where it is, see STACKS below
         time.sleep(1)
         raise
     return done.stdout.strip(), done.returncode, done.stderr.strip()
@@ -103,7 +103,10 @@ def left():
 
 subprocess.run([SDK / "platform-tools/adb", "start-server"], env=env, capture_output=True, timeout=30)
 out = open(B / "phone.log", "w")
-phone = subprocess.Popen([sys.executable, "-X", "faulthandler", "-B", str(ROOT / "capdroid"), "home", "--headless"], env=env, stdin=subprocess.DEVNULL,
+# capdroid, which writes down where its threads are on SIGUSR1. A signal that ends Python would have macOS show the user a window.
+STACKS = ("import faulthandler, runpy, signal, sys; faulthandler.register(signal.SIGUSR1); del sys.argv[0]; "
+          "runpy.run_path(sys.argv[0], run_name='__main__')")
+phone = subprocess.Popen([sys.executable, "-B", "-c", STACKS, str(ROOT / "capdroid"), "home", "--headless"], env=env, stdin=subprocess.DEVNULL,
                          stdout=out, stderr=out, start_new_session=True)
 began, apps = time.monotonic(), []
 try:
