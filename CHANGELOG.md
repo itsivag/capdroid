@@ -11,6 +11,9 @@ CapDroid.app 1.22, its window still 1.19.
 
 **Fixed**
 
+- When the phone crashed while it started, CapDroid showed only the size of the screen as the reason. Now it shows the crash itself, from
+  the phone's log or from macOS's own crash report. Show Log has the end of the phone's log and the versions of macOS and the Android CLI,
+  ready to put in an issue: home folders are left out.
 - Ending `capdroid home` from outside, with `kill` or by closing its terminal window, left its apps and helpers running. Now everything ends
   with it, as with Ctrl-C, and a recording is saved.
 - The releases 1.22.1 and 1.22.2 were each signed with a key of their own, so that a phone from another version did not start with them

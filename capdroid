@@ -15,6 +15,7 @@ import importlib.util
 import json
 import mimetypes
 import os
+import pwd
 import re
 import select
 import shlex
@@ -267,12 +268,127 @@ def failure_reason(log_path):
                     causes = [re.search(r"Caused by: (.*)", x) for x in lines[i:i + 80]]
                     causes = [c.group(1) for c in causes if c]
                     return causes[-1] if causes else match.group(1)
+    if crash := crash_reason(lines):
+        return crash
     for line in reversed(lines):
         if line.startswith("droidsim run: "):
             return line.split(": ", 1)[1]
-        if line.startswith("droidsim: ") or "INSTALL_" in line:
+        if line.startswith("droidsim: ") and not PROFILE_LINE.match(line) or "INSTALL_" in line:
             return line.replace("droidsim: ", "", 1)
-    return lines[-1] if lines else ""
+    said = [line for line in lines if line.strip() and not PROFILE_LINE.match(line)]
+    return LOG_HEAD.sub("", said[-1]) if said else ""
+
+
+PROFILE_LINE = re.compile(r"droidsim: \S+: profile ")      # the first line of each log. It only tells the screen's size
+LOG_HEAD = re.compile(r"\d\d-\d\d [\d:.]+ +\d+ +\d+ ([A-Z]) ")
+
+FRAME = re.compile(r"\s+#\d+ 0x\w+ (?:\((?P<name>\S+) in (?P<file>.+)\)$|(?P<file2>.+)\+0x\w+ (?P<name2>\S+))")    # Android's form, and apksim's
+
+
+def plain(name):
+    """A C++ function's name as its source has it, without what it takes."""
+    with contextlib.suppress(OSError, AttributeError):
+        demangle = ctypes.CDLL("/usr/lib/libc++abi.dylib").__cxa_demangle
+        demangle.restype, demangle.argtypes = ctypes.c_void_p, [ctypes.c_char_p] + [ctypes.c_void_p] * 3
+        if found := demangle(name.encode(), None, None, None):
+            return ctypes.string_at(found).decode(errors="replace").split("(")[0]
+    return name
+
+
+def without_home(text):
+    """Text that people can show others: the home folder has their name."""
+    return re.sub(r"/Users/[^/\s:]+", "~", text.replace(str(Path.home()), "~"))
+
+
+def crash_reason(lines):
+    """Why the engine itself crashed, from its log, or None. Android's own words come first, then the function it was in."""
+    for i, line in enumerate(lines):
+        if match := re.match(r"dyld\[\d+\]: (.*)", line):     # macOS could not load it
+            why = next((x.strip() for x in lines[i + 1:i + 4] if x.strip().startswith("Reason: ")), "")
+            return f"{match.group(1)} {why}".strip()
+        if line.startswith(("libc++abi: ", "JNI DETECTED ERROR")):
+            return line
+        if (head := LOG_HEAD.match(line)) and head.group(1) == "F":
+            return line[head.end():]
+    for i, line in enumerate(lines):
+        if match := re.match(r"Fatal signal \d+ \((\w+)\)", line):
+            frames = [FRAME.match(x) for x in lines[i + 1:i + 60]]
+            frames = [(f["name"] or f["name2"], f["file"] or f["file2"]) for f in frames if f]
+            at = next((n + 1 for n, (name, _) in enumerate(frames) if name == "_sigtramp"), 0)  # before it: those that wrote the log
+            own = next((f for f in frames[at:] if not f[1].startswith(("/usr/lib/", "/System/")) and not f[1].endswith("/libc++.dylib")), None)
+            return match.group(1) + (f" in {plain(own[0])} ({own[1].rsplit('/', 1)[-1]})" if own else "")
+    return None
+
+
+def outcome(code):
+    """How a run ended, in words. A signal comes as a negative number, or from android as 128 and the signal's number."""
+    number = -code if code < 0 else code - 128
+    if code not in OUTCOMES and 0 < number < 32:
+        with contextlib.suppress(ValueError):
+            return f"crashed ({signal.Signals(number).name})"
+    return OUTCOMES.get(code, f"exit {code}")
+
+
+def mac_report(pids, since, seconds=5):
+    """What macOS noted about a crash of one of these processes or their children: the engine can end before it writes a word itself."""
+    if sys.platform != "darwin":
+        return []
+    folder = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library/Logs/DiagnosticReports"
+    end = time.monotonic() + seconds    # macOS writes it a moment later
+    while True:
+        for file in [*folder.glob("apksim*.ips"), *folder.glob("android*.ips")]:
+            try:
+                if file.stat().st_mtime < since:
+                    continue
+                report = json.loads(file.read_text(errors="replace").split("\n", 1)[1])
+                if not pids & {report["pid"], report.get("parentPid")}:
+                    continue
+                return report_lines(report)
+            except (OSError, ValueError, LookupError, TypeError, AttributeError):
+                continue    # half written, or in a new form
+        if time.monotonic() > end:
+            return []
+        time.sleep(0.25)
+
+
+def report_lines(report):
+    """The parts of a macOS crash report that tell why, without the Mac's identifiers."""
+    end = report.get("termination") or {}
+    lines = [f"macOS crash report: {report.get('procName')}, {(report.get('exception') or {}).get('type')}, {end.get('indicator')}"]
+    lines += [f"  {text}" for text in end.get("reasons") or []]
+    lines += [f"  {file}: {text}" for file, texts in (report.get("asi") or {}).items() for text in texts]
+    images = report["usedImages"]
+    for frame in report["threads"][report["faultingThread"]]["frames"][:25]:
+        if file := images[frame["imageIndex"]].get("name"):
+            lines.append(f"  {file} {frame.get('symbol', hex(frame['imageOffset']))}")
+    return lines
+
+
+def report_reason(lines):
+    """The most useful line of report_lines()."""
+    noted = [line for line in lines[1:] if ": " in line]
+    for line in noted:
+        if not line.endswith("abort() called"):
+            return line.strip()
+    skip = ("libsystem_", "dyld ", "libc++")
+    frame = next((line.strip() for line in lines[1:] if line not in noted and not line.strip().startswith(skip)), None)
+    file, _, name = (frame or "").partition(" ")
+    return f"in {name.split('(')[0]} ({file})" if frame else ""
+
+
+def about_this_mac():
+    """What someone needs to know to look into a problem on another Mac."""
+    def ask(*args):
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            return subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=10).stdout.strip()
+        return ""
+    lines = []
+    if sys.platform == "darwin":
+        lines.append(f"macOS {ask('sw_vers', '-productVersion')} ({ask('sw_vers', '-buildVersion')}), {ask('sysctl', '-n', 'hw.model')}, "
+                     f"{ask('sysctl', '-n', 'machdep.cpu.brand_string')}")
+    with contextlib.suppress(Error):
+        lines.append("Android CLI " + ask(command([])[0], "--version"))
+    return lines
 
 
 # --- view tree ---------------------------------------------------------------
@@ -345,7 +461,7 @@ def cmd_start(o):
         quit_app(instance, process)
         raise
     if code is not None:
-        raise Error(f"{OUTCOMES.get(code, f'exit {code}')}: {failure_reason(log)} (log: {log})")
+        raise Error(f"{outcome(code)}: {failure_reason(log)} (log: {log})")
     print(instance)
 
 
@@ -467,7 +583,7 @@ def smoke_one(apk, profile, out, settle, wait):
         elif code == 0:
             result.update(outcome="closed itself", reason="the app finished before drawing")
         result["exit"] = code
-        result.setdefault("outcome", OUTCOMES.get(code, f"exit {code}"))
+        result.setdefault("outcome", outcome(code))
         if code:
             result["reason"] = failure_reason(log)
     except Error as e:
@@ -1951,7 +2067,7 @@ class Home:
                 if self.small == key.split("/")[0]:
                     self.small = None
                 if code and key in apps:
-                    self.message = (f"{apps[key]['package']} {OUTCOMES.get(code, f'exit {code}')}: "
+                    self.message = (f"{apps[key]['package']} {outcome(code)}: "
                                     f"{failure_reason(self.log_for(apps[key]))}")
             for instance, key in list(self.keys.items()):
                 if key not in apps:  # it was uninstalled
@@ -2628,7 +2744,7 @@ class Home:
             if self.stopping:
                 return
             if process.poll() is not None:
-                raise Error(f"microG {OUTCOMES.get(process.returncode, 'ended')}: {failure_reason(log)}")
+                raise Error(f"microG {outcome(process.returncode)}: {failure_reason(log)}")
             if f" {package} is on the bus" in log.read_text(errors="replace"):
                 return
             time.sleep(0.1)
@@ -2878,7 +2994,7 @@ class Home:
                 # A new app's name may have just arrived.
                 self.tell(show=instance, title=self.names.get(key, title), icon=str(self.icon(key)))
                 return None
-            return f"{app['package']} {OUTCOMES.get(code, f'exit {code}')}: {failure_reason(self.log_for(app))}"
+            return f"{app['package']} {outcome(code)}: {failure_reason(self.log_for(app))}"
         except Error as e:
             self.message = f"{title}: {e}"
             self.stop(process, instance)
@@ -3076,7 +3192,7 @@ class Home:
             (self.folder / "window.pid").write_text(f"{self.screen.pid}\n")  # for the menu bar icon
             self.background(self.listen_to_screen)
             self.tell(night=self.dark)
-        log = self.folder / "launcher.log"
+        log, began = self.folder / "launcher.log", time.time()
         look = self.flags()
         room = []
         if not self.options.profile:
@@ -3135,7 +3251,21 @@ class Home:
             if log.exists() and "library load disallowed by system policy" in log.read_text(errors="replace"):
                 raise Error("macOS blocked a part of CapDroid, because it was downloaded and is not registered with Apple. Allow it in "
                             "System Settings > Privacy & Security, with Open Anyway")
-            raise Error(f"home screen {OUTCOMES.get(code, f'exit {code}')}: {failure_reason(log)}")
+            raise self.home_problem(code, log, {process.pid, process.child or process.pid}, began)
+
+
+    @staticmethod
+    def home_problem(code, log, pids, began):
+        """The error for a home screen that ended by itself. CapDroid.app shows it, and its Show Log shows what comes before it."""
+        lines = log.read_text(errors="replace").splitlines() if log.exists() else []
+        told = crash_reason(lines) or any("FATAL EXCEPTION" in line for line in lines)
+        report = mac_report(pids, began) if not told and outcome(code) not in OUTCOMES.values() else []
+        reason = report_reason(report) or (failure_reason(log) if log.exists() else "") or "it wrote no reason"
+        if not sys.stderr.isatty():
+            tail = [line if len(line) < 400 else line[:400] + " ..." for line in lines[-80:]]
+            text = "\n".join([*about_this_mac(), "", *(["..."] if len(tail) < len(lines) else []), *tail, *report, ""])
+            print(without_home(text), file=sys.stderr)
+        return Error(without_home(f"home screen {outcome(code)}: {reason}"))
 
 
 class Signals:
