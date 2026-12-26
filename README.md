@@ -10,7 +10,7 @@
 [![Licence](https://img.shields.io/github/license/itsivag/capdroid)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20(Apple%20silicon)-lightgrey)
 
-[Download](https://github.com/itsivag/capdroid/releases/latest) · [User guide](docs/guide.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/itsivag/capdroid/issues)
+[Website](https://capdroid.xyz/) · [Download](https://github.com/itsivag/capdroid/releases/latest) · [User guide](docs/guide.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/itsivag/capdroid/issues)
 
 <img src="videos/2-four-phones.jpg" width="800" alt="Four CapDroid phones running side by side on a Mac">
 
