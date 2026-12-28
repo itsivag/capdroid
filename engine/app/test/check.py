@@ -83,6 +83,7 @@ try:
     check(f"is drawn in its colours: {tuple(middle)}", (width, height) == (1080, 2400) and tuple(middle) == (0, 96, 192))
     top = views()[1]["bounds"]
     check("has white letters", any(rows[y][x * 3:x * 3 + 3] == b"\xff\xff\xff" for y in range(top[1], top[3]) for x in range(top[0], top[2])))
+    check("saves a setting and finds no sensors, away from the main thread", until(lambda: views()[6]["text"] == "heard n, 0 sensors, null", 5))
     for n in (1, 2):
         tap(views()[2])
         check(f"counts tap {n}", until(lambda: views()[1]["text"] == f"Counted {n}", 3))

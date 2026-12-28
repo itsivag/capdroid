@@ -33,6 +33,11 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+# CapDroid's own engine, if this copy of CapDroid comes with it (engine/pack.py). All that is started from here gets it from the environment.
+OWN_ENGINE = Path(__file__).resolve().parent / "engine/bin/capdroid-engine"
+if OWN_ENGINE.is_file():
+    os.environ.setdefault("CAPDROID_ENGINE", str(OWN_ENGINE))
+
 PREFIX = "apkbox-"
 SMOKE_PREFIX = PREFIX + "smoke-"
 HOME_INSTANCE = os.environ.get("APKBOX_HOME_INSTANCE", PREFIX + "home")
@@ -79,7 +84,6 @@ def environment(base=None):
     env = dict(os.environ if base is None else base)
     if os.environ.get("CAPDROID_ENGINE"):
         env.pop("ANDROID_CLI_APKSIM", None)
-        env.pop("DYLD_INSERT_LIBRARIES", None)  # bridge.dylib hangs capdroid-engine before main
     else:
         env["ANDROID_CLI_APKSIM"] = "1"
     return env
@@ -642,6 +646,10 @@ def cmd_smoke(o):
 
 # --- home screen -------------------------------------------------------------
 
+# CapDroid's own engine puts its WebView and keyboard into every sandbox: parts of the phone there, not apps of the user's.
+ENGINE_PARTS = ("com.android.webview", "com.google.android.inputmethod.latin")
+
+
 def installed_apps():
     """Every app installed in any apksim sandbox, as {id: {instance, package, apk}}."""
     apps = {}
@@ -651,6 +659,8 @@ def installed_apps():
         instance = apk.relative_to(root).parts[0]
         package = apk.parent.name.split("-", 1)[0]
         if package == HOME_PACKAGE or instance.startswith(SMOKE_PREFIX) or instance in MICROG_INSTANCES:
+            continue
+        if package in ENGINE_PARTS and instance != package:
             continue
         if instance in BUNDLED and not BUNDLED[instance].wanted(config):
             continue
@@ -1421,8 +1431,6 @@ def cmd_cert(o):
 
 def bridge_library():
     """The library that is loaded into apps, or None. See bridge/README.md."""
-    if os.environ.get("CAPDROID_ENGINE"):
-        return None     # CapDroid's own engine answers for the apps; the apksim bridge is not loaded
     library = Path(__file__).resolve().parent / "CapDroid.app/Contents/Resources/bridge/bridge.dylib"
     return library if sys.platform == "darwin" and library.is_file() else None
 
@@ -2762,9 +2770,7 @@ class Home:
             if read_config().get("gboard") == "off":
                 settings["CAPDROID_GBOARD"] = "off"
             return settings
-        settings = {"APKBOX_BUS": str(self.bus), "CAPDROID_PHONE": str(os.getpid())}
-        if not os.environ.get("CAPDROID_ENGINE"):
-            settings["DYLD_INSERT_LIBRARIES"] = str(self.library)
+        settings = {"APKBOX_BUS": str(self.bus), "DYLD_INSERT_LIBRARIES": str(self.library), "CAPDROID_PHONE": str(os.getpid())}
         if instance not in (HOME_INSTANCE, *MICROG_INSTANCES):
             settings["APKBOX_INSTANCE"] = instance
         settings["APKBOX_PHOTOS"] = str(PHOTOS)

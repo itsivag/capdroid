@@ -152,6 +152,10 @@ public class Main {
         java.lang.reflect.Constructor<ActivityThread> made = ActivityThread.class.getDeclaredConstructor();
         made.setAccessible(true);
         ActivityThread thread = made.newInstance();
+        // ActivityThread.main() keeps it for the process, and Android posts to it: listeners of settings, for one
+        java.lang.reflect.Field main = ActivityThread.class.getDeclaredField("sMainThreadHandler");
+        main.setAccessible(true);
+        main.set(null, thread.getHandler());
         java.lang.reflect.Method attach = ActivityThread.class.getDeclaredMethod("attach", boolean.class, long.class);
         attach.setAccessible(true);
         attach.invoke(thread, false, android.os.SystemClock.uptimeMillis());

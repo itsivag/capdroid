@@ -19,7 +19,8 @@ android\.os\.storage\.StorageManager
 android\.os\.incremental\.IncrementalManager
 android\.graphics\.GraphicsStatsService
 android\.hardware\.OverlayProperties
-android\.net\.NetworkUtils""".split("\n")
+android\.net\.NetworkUtils
+android\.hardware\.SystemSensorManager(\$BaseEventQueue)?""".split("\n")
 
 
 def main():
