@@ -149,8 +149,16 @@ public class Main extends Activity {
             say("cipher before: " + cause(e));
         }
         out.init(Cipher.ENCRYPT_MODE, key);
+        Cipher other = Cipher.getInstance("AES/GCM/NoPadding");     // open at the same time, but not what the user is asked for
+        other.init(Cipher.ENCRYPT_MODE, key);
         ask(BIOMETRIC_STRONG, new BiometricPrompt.CryptoObject(out), crypto -> {
             try {
+                try {
+                    other.doFinal(new byte[4]);
+                    say("another cipher works too");
+                } catch (Exception e) {
+                    say("cipher other: " + cause(e));
+                }
                 byte[] hidden = crypto.getCipher().doFinal("secret".getBytes());
                 say("cipher after: " + hidden.length);
                 try {

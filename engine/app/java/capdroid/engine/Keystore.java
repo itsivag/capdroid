@@ -1,6 +1,7 @@
 package capdroid.engine;
 
 import android.hardware.biometrics.IAuthService;
+import android.hardware.security.keymint.HardwareAuthToken;
 import android.hardware.security.keymint.KeyParameter;
 import android.hardware.security.keymint.KeyParameterValue;
 import android.hardware.security.keymint.SecurityLevel;
@@ -10,6 +11,7 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.ServiceSpecificException;
 import android.os.SystemClock;
+import android.security.authorization.IKeystoreAuthorization;
 import android.security.keystore2.AndroidKeyStoreProvider;
 import android.service.gatekeeper.IGateKeeperService;
 import android.system.keystore2.Authorization;
@@ -65,6 +67,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.AEADBadTagException;
 import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
@@ -81,7 +84,7 @@ import javax.security.auth.x500.X500Principal;
 /**
  * Android's keystore daemon, in the app's own process: AndroidKeyStore's classes talk to it as on a phone. The keys are in files of the instance
  * that only the Mac's user can read, and nothing else protects them: they say that they are software keys. Keys that need the user work after
- * the prompt, as told by the "auth" service, which CapDroid's bridge answers.
+ * the prompt, which is CapDroid's bridge's: its "auth" service says when the user passed, and a token says for which operation.
  */
 class Keystore {
     // KeyMint's numbers
@@ -110,6 +113,7 @@ class Keystore {
     private final File folder;
     private final Map<Long, Entry> entries = new HashMap<>();
     private final SecureRandom random = new SecureRandom();
+    private final Map<Long, Integer> open = new ConcurrentHashMap<>();  // operations the user passed for, by their challenge, and how
     private final Service level = new Service(IKeystoreSecurityLevel.class);
     private KeyPair rootKey;
 
@@ -133,6 +137,7 @@ class Keystore {
     static void add(Map<String, Service> services, File folder) {
         Keystore keys = new Keystore(folder);
         services.put("android.system.keystore2.IKeystoreService/default", keys.service());
+        services.put("android.security.authorization", new Service(IKeystoreAuthorization.class).on("addAuthToken", a -> keys.allow((HardwareAuthToken) a[0])));
         services.put("android.service.gatekeeper.IGateKeeperService", new Service(IGateKeeperService.class).on("getSecureUserId", a -> LOCK_SID));
         services.get("auth").on("getAuthenticatorIds", a -> new long[] {FINGER_SID});
     }
@@ -494,9 +499,9 @@ class Keystore {
             throw error(KEY_EXPIRED, "the key has expired");
         }
 
-        // A key that needs the user: for some seconds after the user passed, or for this one operation if the user passes while it is open
+        // A key that needs the user: for some seconds after the user passed, or for the one operation that the user passed for
         CreateOperationResponse response = new CreateOperationResponse();
-        long after = -1;
+        long challenge = 0;
         int by = (int) number(of, Tag.USER_AUTH_TYPE, 0);
         if (number(of, Tag.NO_AUTH_REQUIRED, 0) == 0 && number(of, Tag.USER_SECURE_ID, 0) != 0) {
             long seconds = number(of, Tag.AUTH_TIMEOUT, 0);
@@ -506,9 +511,9 @@ class Keystore {
                     throw error(USER_NOT_AUTHENTICATED, "the user has not passed lately");
                 }
             } else {
-                after = SystemClock.elapsedRealtime();
+                challenge = random.nextLong() | 1;
                 response.operationChallenge = new OperationChallenge();
-                response.operationChallenge.challenge = random.nextLong() | 1;
+                response.operationChallenge.challenge = challenge;
             }
         }
 
@@ -529,12 +534,12 @@ class Keystore {
         }
 
         boolean[] over = {false};
-        long since = after;
+        long own = challenge;
         Check check = () -> {
             if (over[0]) {
                 throw error(BAD_HANDLE, "the operation has ended");
             }
-            if (since >= 0 && passed(by) < since) {
+            if (own != 0 && (open.getOrDefault(own, 0) & by) == 0) {
                 over[0] = true;
                 throw error(USER_NOT_AUTHENTICATED, "the user has not passed for this operation");
             }
@@ -546,12 +551,16 @@ class Keystore {
                 }))
                 .on("update", a -> step(over, check, () -> run.update((byte[]) a[0])))
                 .on("finish", a -> {
-                    byte[] done = step(over, check, () -> run.finish(a[0] == null ? new byte[0] : (byte[]) a[0], (byte[]) a[1]));
-                    over[0] = true;
-                    return done;
+                    try {
+                        return step(over, check, () -> run.finish(a[0] == null ? new byte[0] : (byte[]) a[0], (byte[]) a[1]));
+                    } finally {
+                        over[0] = true;
+                        open.remove(own);
+                    }
                 })
                 .on("abort", a -> {
                     over[0] = true;
+                    open.remove(own);
                     return null;
                 }).proxy;
         return response;
@@ -579,6 +588,14 @@ class Keystore {
                     : e instanceof BadPaddingException ? INVALID_ARGUMENT : ResponseCode.SYSTEM_ERROR;
             throw error(code, e.toString());
         }
+    }
+
+    /** The user passed the prompt. If an app gave it an operation, that one may go on, and no other. */
+    private Object allow(HardwareAuthToken token) {
+        if (token.challenge != 0) {
+            open.put(token.challenge, token.authenticatorType);
+        }
+        return null;
     }
 
     /** When the user last passed what this kind of key accepts (1 the screen lock, 2 a finger), or -1. */

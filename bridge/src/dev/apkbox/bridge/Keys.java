@@ -1,5 +1,6 @@
 package dev.apkbox.bridge;
 
+import android.os.IBinder;
 import android.os.SystemClock;
 import android.security.keystore.KeyStoreCryptoOperation;
 import android.security.keystore.UserNotAuthenticatedException;
@@ -47,9 +48,27 @@ final class Keys {
         wrap("AndroidKeyStore", "KeyAgreement");
     }
 
-    static synchronized void passed(int how, long operation) {
-        passed[how - 1] = SystemClock.elapsedRealtime();
-        if (operation != 0) open.add(operation);
+    static void passed(int how, long operation) {
+        long now = SystemClock.elapsedRealtime();
+        synchronized (Keys.class) {
+            passed[how - 1] = now;
+            if (operation != 0) open.add(operation);
+        }
+        tell(how, operation, now);
+    }
+
+    /** CapDroid's engine has Android's own keys. As on a phone, its keystore learns from a token which operation the user passed for. */
+    private static void tell(int how, long operation, long now) {
+        IBinder keystore = (IBinder) Hidden.run(Hidden.type("android.os.ServiceManager"), "getService", "android.security.authorization");
+        if (keystore == null) return;   // apksim
+        Class<?> type = Hidden.type("android.hardware.security.keymint.HardwareAuthToken"), clock = Hidden.type("android.hardware.security.secureclock.Timestamp");
+        Object token = Hidden.make(type), time = Hidden.make(clock);
+        Hidden.set(clock, "milliSeconds", time, now);
+        Hidden.set(type, "challenge", token, operation);
+        Hidden.set(type, "authenticatorType", token, how);      // HardwareAuthenticatorType has the same numbers
+        Hidden.set(type, "timestamp", token, time);
+        Hidden.set(type, "mac", token, new byte[0]);
+        Hidden.run(Hidden.run(Hidden.type("android.security.authorization.IKeystoreAuthorization$Stub"), "asInterface", keystore), "addAuthToken", token);
     }
 
     /** When the user last passed one of these, or -1. */
@@ -127,6 +146,9 @@ final class Keys {
             if (each) while (id == 0) id = random.nextLong();
         }
 
+        /** What the prompt gets: ours, or that of the engine's keystore, which looks after its keys itself. */
+        long operation(Object own) { return id != 0 || !(own instanceof KeyStoreCryptoOperation) ? id : ((KeyStoreCryptoOperation) own).getOperationHandle(); }
+
         private void forget() {
             synchronized (Keys.class) {
                 open.remove(id);
@@ -151,7 +173,7 @@ final class Keys {
         private final Object own;
         private final Lock lock = new Lock();
         Cipher(Object own) { this.own = own; }
-        @Override public long getOperationHandle() { return lock.id; }
+        @Override public long getOperationHandle() { return lock.operation(own); }
         private Object own(String name, Class<?>[] types, Object... args) { return Hidden.call(CipherSpi.class, name, own, types, args); }
 
         private void check() throws IllegalBlockSizeException {
@@ -215,7 +237,7 @@ final class Keys {
         private final Object own;
         private final Lock lock = new Lock();
         Mac(Object own) { this.own = own; }
-        @Override public long getOperationHandle() { return lock.id; }
+        @Override public long getOperationHandle() { return lock.operation(own); }
         private Object own(String name, Class<?>[] types, Object... args) { return Hidden.call(MacSpi.class, name, own, types, args); }
 
         @Override protected int engineGetMacLength() { return (Integer) own("engineGetMacLength", NONE); }
@@ -244,7 +266,7 @@ final class Keys {
         private final Object own;
         private final Lock lock = new Lock();
         Signature(Object own) { this.own = own; }
-        @Override public long getOperationHandle() { return lock.id; }
+        @Override public long getOperationHandle() { return lock.operation(own); }
         private Object own(String name, Class<?>[] types, Object... args) { return Hidden.call(SignatureSpi.class, name, own, types, args); }
 
         private void check() throws SignatureException { if (lock.closed() != null) throw new SignatureException(lock.closed()); }
@@ -283,7 +305,7 @@ final class Keys {
         private final Object own;
         private final Lock lock = new Lock();
         Agreement(Object own) { this.own = own; }
-        @Override public long getOperationHandle() { return lock.id; }
+        @Override public long getOperationHandle() { return lock.operation(own); }
         private Object own(String name, Class<?>[] types, Object... args) { return Hidden.call(KeyAgreementSpi.class, name, own, types, args); }
 
         @Override protected void engineInit(Key key, SecureRandom random) throws InvalidKeyException {

@@ -94,7 +94,7 @@ if which == "on":
     sys.exit(failed > 0)
 if sensor:
     tap("t-cipher"); tap(FINGER)
-    hear("a cipher's key", "cipher before: IllegalBlockSizeException by KeyStoreException", "passed 2 true", "cipher after: 22", "cipher again: IllegalBlockSizeException by KeyStoreException", "cipher opened: true")
+    hear("a cipher's key", "cipher before: IllegalBlockSizeException by KeyStoreException", "passed 2 true", "cipher other: IllegalBlockSizeException by KeyStoreException", "cipher after: 22", "cipher again: IllegalBlockSizeException by KeyStoreException", "cipher opened: true")
     tap("t-sign"); tap(FINGER)
     hear("a signature's key", "sign before: SignatureException by KeyStoreException", "passed 2 true", "sign after: true")
     time.sleep(3)
