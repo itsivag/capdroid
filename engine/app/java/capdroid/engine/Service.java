@@ -24,6 +24,9 @@ class Service {
         Object to(Object[] a) throws Throwable;
     }
 
+    /** The answer null, for a call whose empty answer would be something else, such as an empty list. */
+    static final Object NULL = new Object();
+
     final Object proxy;
     /** Its class tells CapDroid's bridge where the engine's classes are. */
     static class Local extends Binder {}
@@ -66,7 +69,7 @@ class Service {
         } else if (missing.add(name)) {
             Log.i("capdroid", "nobody answers " + type.getSimpleName() + "." + name);
         }
-        return result != null ? result : nothing(method.getReturnType());
+        return result == NULL ? null : result != null ? result : nothing(method.getReturnType());
     }
 
     private static Object nothing(Class<?> type) throws ReflectiveOperationException {
