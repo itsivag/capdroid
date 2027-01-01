@@ -2,6 +2,7 @@
 // glBlitFramebuffer, asked for by name and linked.
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
+#include <android/native_window_jni.h>
 #include <jni.h>
 #include <stdio.h>
 
@@ -47,4 +48,18 @@ static const char *run(void) {
 
 JNIEXPORT jstring JNICALL Java_org_capdroid_test_gles_Main_look(JNIEnv *env, jclass type) {
     return (*env)->NewStringUTF(env, run());
+}
+
+// Draws into a window without OpenGL: the upper half red, the lower one blue
+JNIEXPORT jint JNICALL Java_org_capdroid_test_gles_Frames_paint(JNIEnv *env, jclass type, jobject surface, jint width, jint height) {
+    ANativeWindow *window = ANativeWindow_fromSurface(env, surface);
+    ANativeWindow_Buffer to;
+    int error = ANativeWindow_setBuffersGeometry(window, width, height, WINDOW_FORMAT_RGBA_8888);
+    if (!error) error = ANativeWindow_lock(window, &to, 0);
+    if (!error && (to.width != width || to.height != height)) error = 1;
+    for (int y = 0; !error && y < height; y++)
+        for (int x = 0; x < width; x++) ((unsigned *) to.bits)[y * to.stride + x] = y < height / 2 ? 0xff0000ff : 0xffff0000;
+    if (!error) error = ANativeWindow_unlockAndPost(window);
+    ANativeWindow_release(window);
+    return error;
 }

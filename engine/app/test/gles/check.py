@@ -61,6 +61,19 @@ try:
         check(f"ES {version} draws its triangle, the right way up: {inside[0]}", all(p == colour for p in inside) and all(p == (0, 0, 255) for p in outside))
     engine("ctl", NAME, "quit")
     check("ends when asked", app.wait(10) == 0)
+
+    log = open(B / "log", "wb")
+    app = subprocess.Popen([ENGINE, "run", "org.capdroid.test.gles", "--instance", NAME, "--activity", "org.capdroid.test.gles.Frames", "--headless", "--timeout", "60"],
+                           stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+    end = time.time() + 30
+    while time.time() < end and app.poll() is None and "frames: end" not in said():
+        time.sleep(0.1)
+    lines = re.findall(r"frames: (.*)", said())
+    for line in lines[:-1]:
+        check(f"frames, {line}", line.endswith(": fine"))
+    check("all kinds of frames were tried", len(lines) == 10 and lines[-1] == "end")
+    engine("ctl", NAME, "quit")
+    app.wait(10)
 finally:
     if app.poll() is None:
         app.kill()

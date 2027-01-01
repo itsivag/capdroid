@@ -1,24 +1,32 @@
 // What libEGL.so does on Android with windows, which ANGLE on macOS can only do with layers of Cocoa. A window surface is a
-// pbuffer here; eglSwapBuffers reads the finished picture and puts it into the Android window, which the processor draws into.
+// pbuffer here. Its pixels lie in memory that the graphics card and the processor share (an IOSurface), and eglSwapBuffers hands that
+// memory to the Android window and goes on with another one. Where that is not possible (see `sharing`), it reads the finished picture
+// and puts it into the window, which the processor draws into.
 // angle.py gives all the other names of EGL to ANGLE's own entry points.
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+#include <EGL/eglext_angle.h>
 #include <GLES3/gl3.h>
 
 #include <android/native_window.h>
 #include <system/window.h>
 
+#include <IOSurface/IOSurfaceRef.h>
 #include <dlfcn.h>
 #include <time.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <vector>
+
+#include "../include/capdroid_shared_frame.h"
 
 extern "C" {
 EGLBoolean EGL_QuerySurface(EGLDisplay, EGLSurface, EGLint, EGLint*);
@@ -36,12 +44,28 @@ __eglMustCastToProperFunctionPointerType EGL_GetProcAddress(const char*);
 
 namespace {
 
+// Pixels that the screen may still show after the window that drew them is gone
+struct Memory {
+    IOSurfaceRef surface;
+    std::atomic<bool> shown{false};
+
+    explicit Memory(IOSurfaceRef s) : surface(s) {}
+    ~Memory() { CFRelease(surface); }
+};
+
+struct Buffer {
+    EGLSurface surface;  // the pbuffer
+    std::shared_ptr<Memory> memory;
+};
+
 struct Window {
     ANativeWindow* window;
     EGLDisplay display;
     EGLConfig config;
     EGLSurface buffer;  // the pbuffer that is drawn into
     int width, height;
+    bool sharing;                 // frames are handed over, not copied
+    std::vector<Buffer> buffers;  // if so: all pbuffers of this size, `buffer` among them
     int interval = 1;
     int64_t shown = 0;
     std::vector<uint8_t> pixels;
@@ -74,24 +98,113 @@ EGLSurface pbuffer(EGLDisplay display, EGLConfig config, int width, int height) 
     return eglCreatePbufferSurface(display, config, size);
 }
 
+int attribute(EGLDisplay display, EGLConfig config, EGLint what) {
+    EGLint value = 0;
+    EGL_GetConfigAttrib(display, config, what, &value);
+    return value;
+}
+
+// Frames of 16 bits have to be converted, and ANGLE puts the samples of a multisampled pbuffer together only when it is read
+bool shareable(EGLDisplay display, EGLConfig config) {
+    return attribute(display, config, EGL_RED_SIZE) == 8 && attribute(display, config, EGL_SAMPLES) <= 1;
+}
+
+// A pbuffer in shared memory. Its surface is EGL_NO_SURFACE if there is none to be had
+Buffer shared(EGLDisplay display, EGLConfig config, int width, int height) {
+    const size_t row = IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, size_t(width) * 4);
+    const int64_t values[] = {width, height, 4, int64_t(row), 'RGBA'};
+    const void* keys[] = {kIOSurfaceWidth, kIOSurfaceHeight, kIOSurfaceBytesPerElement, kIOSurfaceBytesPerRow, kIOSurfacePixelFormat};
+    const void* numbers[5];
+    for (int i = 0; i < 5; i++) numbers[i] = CFNumberCreate(nullptr, kCFNumberSInt64Type, &values[i]);
+    CFDictionaryRef properties = CFDictionaryCreate(nullptr, keys, numbers, 5, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    IOSurfaceRef surface = IOSurfaceCreate(properties);
+    CFRelease(properties);
+    for (const void* number : numbers) CFRelease(number);
+    if (surface == nullptr) return {EGL_NO_SURFACE, nullptr};
+    auto memory = std::make_shared<Memory>(surface);
+    const EGLint how[] = {EGL_WIDTH, width, EGL_HEIGHT, height, EGL_IOSURFACE_PLANE_ANGLE, 0,
+                          EGL_TEXTURE_TARGET, attribute(display, config, EGL_BIND_TO_TEXTURE_TARGET_ANGLE),
+                          EGL_TEXTURE_INTERNAL_FORMAT_ANGLE, attribute(display, config, EGL_ALPHA_SIZE) > 0 ? GL_RGBA : GL_RGB,
+                          EGL_TEXTURE_FORMAT, EGL_TEXTURE_RGBA, EGL_TEXTURE_TYPE_ANGLE, GL_UNSIGNED_BYTE, EGL_NONE};
+    return {eglCreatePbufferFromClientBuffer(display, EGL_IOSURFACE_ANGLE, static_cast<EGLClientBuffer>(surface), config, how), memory};
+}
+
 int64_t now() { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
+
+// What an app has made current stays so when the window goes on with another pbuffer
+void draw(Window* w, EGLSurface into) {
+    w->buffer = into;
+    const EGLContext context = eglGetCurrentContext();
+    const EGLSurface mine = static_cast<EGLSurface>(w);
+    if (context != EGL_NO_CONTEXT && (current[0] == mine || current[1] == mine)) {
+        EGL_MakeCurrent(w->display, real(current[0]), real(current[1]), context);
+    }
+}
+
+// Gives the window its first pbuffer of this size, or returns false
+bool begin(Window* w, int width, int height) {
+    EGLSurface made = EGL_NO_SURFACE;
+    std::vector<Buffer> buffers;
+    if (w->sharing) {
+        buffers.push_back(shared(w->display, w->config, width, height));
+        made = buffers[0].surface;
+        w->sharing = made != EGL_NO_SURFACE;
+    }
+    if (made == EGL_NO_SURFACE) {
+        buffers.clear();
+        made = pbuffer(w->display, w->config, width, height);
+    }
+    if (made == EGL_NO_SURFACE) return false;
+    std::vector<EGLSurface> old;
+    for (const Buffer& b : w->buffers) old.push_back(b.surface);
+    if (old.empty() && w->buffer != EGL_NO_SURFACE) old.push_back(w->buffer);
+    w->buffers = std::move(buffers);
+    w->width = width;
+    w->height = height;
+    draw(w, made);
+    for (EGLSurface surface : old) EGL_DestroySurface(w->display, surface);
+    return true;
+}
 
 // After the window has changed its size, the next frame is drawn in the new one
 void follow(Window* w) {
     const int width = std::max(ask(w->window, NATIVE_WINDOW_WIDTH), 1), height = std::max(ask(w->window, NATIVE_WINDOW_HEIGHT), 1);
-    if (width == w->width && height == w->height) return;
-    EGLSurface made = pbuffer(w->display, w->config, width, height);
-    if (made == EGL_NO_SURFACE) return;
-    EGLSurface old = w->buffer;
-    w->buffer = made;
-    w->width = width;
-    w->height = height;
-    const EGLContext context = eglGetCurrentContext();
-    const EGLSurface draw = static_cast<EGLSurface>(w);
-    if (context != EGL_NO_CONTEXT && (current[0] == draw || current[1] == draw)) {
-        EGL_MakeCurrent(w->display, real(current[0]), real(current[1]), context);
+    if (width != w->width || height != w->height) begin(w, width, height);
+}
+
+// Shows the frame where it is. False if this window takes no such frames
+bool hand(Window* w) {
+    const auto at = std::find_if(w->buffers.begin(), w->buffers.end(), [w](const Buffer& b) { return b.surface == w->buffer; });
+    if (at == w->buffers.end()) return false;
+    const std::shared_ptr<Memory> memory = at->memory;
+    if (IOSurfaceLock(memory->surface, kIOSurfaceLockReadOnly, nullptr) != 0) return false;
+    memory->shown = true;
+    auto* owner = new std::shared_ptr<Memory>(memory);
+    const auto done = [](void* owner) {
+        auto* memory = static_cast<std::shared_ptr<Memory>*>(owner);
+        IOSurfaceUnlock((*memory)->surface, kIOSurfaceLockReadOnly, nullptr);
+        (*memory)->shown = false;
+        delete memory;
+    };
+    CapdroidFrame frame = {IOSurfaceGetBaseAddress(memory->surface), w->width, w->height, int(IOSurfaceGetBytesPerRow(memory->surface)), true, done, owner, false};
+    w->window->perform(w->window, CAPDROID_WINDOW_SHOW, &frame);
+    if (!frame.taken) done(owner);
+    return frame.taken;
+}
+
+// Goes on with a pbuffer that is not on the screen
+void next(Window* w) {
+    for (const Buffer& b : w->buffers) {
+        if (!b.memory->shown) return draw(w, b.surface);
     }
-    EGL_DestroySurface(w->display, old);
+    const Buffer made = shared(w->display, w->config, w->width, w->height);
+    if (made.surface == EGL_NO_SURFACE) {
+        w->sharing = false;
+        begin(w, w->width, w->height);
+        return;
+    }
+    w->buffers.push_back(made);
+    draw(w, made.surface);
 }
 
 // Reads the frame without disturbing what the app has bound
@@ -151,10 +264,12 @@ EGLSurface create(EGLDisplay display, EGLConfig config, ANativeWindow* window) {
         return EGL_NO_SURFACE;
     }
     const int width = std::max(ask(window, NATIVE_WINDOW_WIDTH), 1), height = std::max(ask(window, NATIVE_WINDOW_HEIGHT), 1);
-    EGLSurface buffer = pbuffer(display, config, width, height);
-    if (buffer == EGL_NO_SURFACE) return EGL_NO_SURFACE;
+    Window* w = new Window{window, display, config, EGL_NO_SURFACE, 0, 0, shareable(display, config)};
+    if (!begin(w, width, height)) {
+        delete w;
+        return EGL_NO_SURFACE;
+    }
     window->common.incRef(&window->common);
-    Window* w = new Window{window, display, config, buffer, width, height};
     std::lock_guard held(lock);
     windows.insert(w);
     return static_cast<EGLSurface>(w);
@@ -201,6 +316,9 @@ EGLBoolean EGLAPIENTRY eglDestroySurface(EGLDisplay display, EGLSurface surface)
         windows.erase(w);
     }
     const EGLBoolean done = EGL_DestroySurface(display, w->buffer);
+    for (const Buffer& b : w->buffers) {
+        if (b.surface != w->buffer) EGL_DestroySurface(display, b.surface);
+    }
     w->window->common.decRef(&w->window->common);
     delete w;
     return done;
@@ -224,12 +342,24 @@ EGLBoolean EGLAPIENTRY eglSwapBuffers(EGLDisplay display, EGLSurface surface) {
     if (eglGetCurrentContext() == EGL_NO_CONTEXT || current[0] != surface) {
         return EGL_SwapBuffers(display, EGL_NO_SURFACE);  // fails, and says why
     }
-    read(w);
+    if (w->sharing) {
+        glFinish();
+    } else {
+        read(w);
+    }
     if (w->interval > 0) {
         const int64_t wait = w->shown + w->interval * int64_t(1000000000 / 60) - now();
         if (wait > 0) usleep(useconds_t(wait / 1000));
     }
     w->shown = now();
+    if (w->sharing && !hand(w)) {
+        w->sharing = false;  // an ImageReader, for example
+        read(w);
+    } else if (w->sharing) {
+        next(w);
+        follow(w);
+        return EGL_TRUE;
+    }
     if (!post(w)) return EGL_SwapBuffers(display, EGL_NO_SURFACE);
     follow(w);
     return EGL_TRUE;

@@ -3,6 +3,7 @@
 #include <android-base/logging.h>
 #include <android/graphics/canvas.h>
 #include <capdroid_frames.h>
+#include <capdroid_shared_frame.h>
 #include <utils/Timers.h>
 #include <gui/Surface.h>
 #include <nativehelper/JNIHelp.h>
@@ -35,6 +36,8 @@ void cap_window_free(CapWindow*);
 void cap_window_set(CapWindow*, int32_t layer, int32_t width, int32_t height);
 void* cap_window_pixels(CapWindow*, int32_t* width, int32_t* height);
 uint64_t cap_window_post(CapWindow*, bool in_turn);
+uint64_t cap_window_show(CapWindow*, const void* pixels, int32_t width, int32_t height, int32_t row_bytes, bool bottom_up, void (*done)(void*), void* owner,
+                         bool in_turn);
 float cap_screen_rate_now();
 }
 
@@ -229,12 +232,20 @@ public:
         return OK;
     }
 
-    int queueBuffer(ANativeWindowBuffer*, int) override {
+    int queueBuffer(ANativeWindowBuffer*, int) override { return post(nullptr); }
+
+    /** Shows `frame`, or what was drawn into the buffer if that is null. */
+    int post(const CapdroidFrame* frame) {
         jobject consumer = nullptr;
         std::unique_ptr<Transaction> shown;
         {
             std::lock_guard lock(mLock);
-            mFrames = cap_window_post(mWindow, !mTimed);
+            if (frame != nullptr) {
+                cap_window_set(mWindow, mLayer, mWidth, mHeight);
+                mFrames = cap_window_show(mWindow, frame->pixels, frame->width, frame->height, frame->rowBytes, frame->bottomUp, frame->done, frame->owner, !mTimed);
+            } else {
+                mFrames = cap_window_post(mWindow, !mTimed);
+            }
             if (mSync != nullptr) {
                 consumer = mSync;
                 shown = std::make_unique<Transaction>();
@@ -303,6 +314,11 @@ public:
                 const void* pixels = cap_window_pixels(mWindow, &width, &height);
                 read(to, pixels, width, height, width * 4);
                 break;
+            }
+            case CAPDROID_WINDOW_SHOW: {
+                CapdroidFrame* frame = va_arg(args, CapdroidFrame*);
+                frame->taken = true;
+                return post(frame);
             }
             // Who says when a picture is due plays a video: a newer picture takes the place of one that nobody has seen
             case NATIVE_WINDOW_SET_BUFFERS_TIMESTAMP: {
@@ -509,6 +525,24 @@ extern "C" JNIEXPORT ANativeWindow* ANativeWindow_fromSurface(JNIEnv* env, jobje
         ANativeWindow_acquire(w.get());
     }
     return w.get();
+}
+
+// hwui, which has the other functions of the NDK for windows, is built here without these. They are as in libnativewindow.
+extern "C" JNIEXPORT int32_t ANativeWindow_setBuffersGeometry(ANativeWindow* window, int32_t width, int32_t height, int32_t format) {
+    int32_t error = native_window_set_buffers_format(window, format);
+    if (error == 0) error = native_window_set_buffers_user_dimensions(window, width, height);
+    if (error == 0) {
+        error = native_window_set_scaling_mode(window, width && height ? NATIVE_WINDOW_SCALING_MODE_SCALE_TO_WINDOW : NATIVE_WINDOW_SCALING_MODE_FREEZE);
+    }
+    return error;
+}
+
+extern "C" JNIEXPORT int32_t ANativeWindow_lock(ANativeWindow* window, ANativeWindow_Buffer* out, ARect* dirty) {
+    return window->perform(window, NATIVE_WINDOW_LOCK, out, dirty);
+}
+
+extern "C" JNIEXPORT int32_t ANativeWindow_unlockAndPost(ANativeWindow* window) {
+    return window->perform(window, NATIVE_WINDOW_UNLOCK_AND_POST);
 }
 
 static jlong lockCanvas(JNIEnv* env, jclass, jlong surface, jobject canvas, jobject dirty) {
