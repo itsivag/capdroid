@@ -56,16 +56,19 @@ final class Pip {
         if (!(Boolean) Hidden.run(list, "hasInstance")) return false;
         int[] versions = (int[]) Hidden.get(list, "mSdkFeatureVersions", Hidden.run(list, "getInstance"));
         versions[(Integer) Hidden.run(android.content.pm.PackageManager.class, "maybeGetSdkFeatureIndex", FEATURE)] = 0;
+        versions[(Integer) Hidden.run(android.content.pm.PackageManager.class, "maybeGetSdkFeatureIndex", android.content.pm.PackageManager.FEATURE_MICROPHONE)] = 0;
         return true;
     }
 
     static boolean has(String feature) { return file != null && FEATURE.equals(feature); }
     static Object addTo(Object features) {
         if (file == null) return features;
-        android.content.pm.FeatureInfo info = new android.content.pm.FeatureInfo();
-        info.name = FEATURE;
         List<Object> all = new ArrayList<>((List<?>) Hidden.run(features, "getList"));
-        all.add(info);
+        for (String each : new String[] {FEATURE, android.content.pm.PackageManager.FEATURE_MICROPHONE}) {
+            android.content.pm.FeatureInfo info = new android.content.pm.FeatureInfo();
+            info.name = each;
+            all.add(info);
+        }
         return Hidden.make(features.getClass(), all);
     }
 
