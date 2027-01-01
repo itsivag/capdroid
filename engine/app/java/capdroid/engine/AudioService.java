@@ -57,8 +57,12 @@ class AudioService {
             .on("playerEvent", a -> player((Integer) a[0], (Integer) a[1]))
             .on("releasePlayer", a -> player((Integer) a[0], AudioPlaybackConfiguration.PLAYER_STATE_RELEASED));
 
-    private static int volume(int stream) {
+    static int volume(int stream) {
         return mute[stream] ? 0 : now[stream];
+    }
+
+    static int most(int stream) {
+        return MOST[stream];
     }
 
     static synchronized Object adjust(int stream, int how) {
@@ -74,7 +78,7 @@ class AudioService {
         return null;
     }
 
-    private static synchronized Object set(int stream, int to) {
+    static synchronized Object set(int stream, int to) {
         int before = volume(stream);
         now[stream] = Math.max(LEAST[stream], Math.min(MOST[stream], to));
         mute[stream] = false;
