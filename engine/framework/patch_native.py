@@ -63,6 +63,68 @@ change(CPU + ".cpp", ("    return Frame(mSurface->width(), mSurface->height(), 0
     }
 """, "    mSurface = sk_sp<SkSurface>();\n    mBuffer = nullptr;\n"))
 
+# --- animations of the RenderThread ------------------------------------------------------------------------------------------------
+# A spinner, a ripple and an animated image move without the main thread: RenderThread draws them again with each refresh. The host
+# build never calls back. This is the phone's renderthread/RenderThread.cpp, except that no AChoreographer tells of a refresh: they
+# are at the multiples of the interval, as for the main thread (darwin/jni/vsync.cpp), whose frames tell TimeLord the interval.
+change("frameworks/base/libs/hwui/platform/host/renderthread/RenderThread.cpp",
+       ("""        processQueue();
+        mCacheManager->onThreadIdle();
+""", """        processQueue();
+        if (!mPendingRegistrationFrameCallbacks.empty() && !mFrameCallbackTaskPending) {
+            mFrameCallbacks.insert(mPendingRegistrationFrameCallbacks.begin(), mPendingRegistrationFrameCallbacks.end());
+            mPendingRegistrationFrameCallbacks.clear();
+        }
+        if (!mFrameCallbackTaskPending && !mFrameCallbacks.empty()) requestVsync();
+        mCacheManager->onThreadIdle();
+"""),
+       ("""void RenderThread::postFrameCallback(IFrameCallback* callback) {}
+
+bool RenderThread::removeFrameCallback(IFrameCallback* callback) {
+    return false;
+}
+
+void RenderThread::pushBackFrameCallback(IFrameCallback* callback) {}
+""", """void RenderThread::requestVsync() {
+    if (mVsyncRequested) return;
+    mVsyncRequested = true;
+    const nsecs_t interval = mTimeLord.frameIntervalNanos();
+    const nsecs_t next = (systemTime(SYSTEM_TIME_MONOTONIC) / interval + 1) * interval;
+    queue().postAt(next, [=, this] { frameCallback(UiFrameInfoBuilder::INVALID_VSYNC_ID, next + interval, next, interval); });
+}
+
+void RenderThread::frameCallback(int64_t vsyncId, int64_t frameDeadline, int64_t frameTimeNanos, int64_t frameInterval) {
+    mVsyncRequested = false;
+    mTimeLord.vsyncReceived(frameTimeNanos, frameTimeNanos, vsyncId, frameDeadline, frameInterval);
+    if (mFrameCallbackTaskPending) return;
+    mFrameCallbackTaskPending = true;
+    // Later than the main thread, whose frame for this refresh moves the animations too
+    queue().postAt(frameTimeNanos + (frameDeadline - frameTimeNanos) / 4, [this] { dispatchFrameCallbacks(); });
+}
+
+void RenderThread::dispatchFrameCallbacks() {
+    mFrameCallbackTaskPending = false;
+    std::set<IFrameCallback*> callbacks;
+    mFrameCallbacks.swap(callbacks);
+    if (callbacks.empty()) return;
+    requestVsync();
+    for (IFrameCallback* callback : callbacks) callback->doFrame();
+}
+
+void RenderThread::postFrameCallback(IFrameCallback* callback) {
+    mPendingRegistrationFrameCallbacks.insert(callback);
+}
+
+bool RenderThread::removeFrameCallback(IFrameCallback* callback) {
+    const size_t erased = mFrameCallbacks.erase(callback) + mPendingRegistrationFrameCallbacks.erase(callback);
+    return erased != 0;
+}
+
+void RenderThread::pushBackFrameCallback(IFrameCallback* callback) {
+    if (mFrameCallbacks.erase(callback)) mPendingRegistrationFrameCallbacks.insert(callback);
+}
+"""))
+
 # --- TextureView -----------------------------------------------------------------------------------------------------------------
 # The host build leaves layers out, as it has no GPU: darwin/hwui draws them from a bitmap instead.
 change(CPU + ".h", ('#include "pipeline/skia/SkiaPipeline.h"\n', '#include "DeferredLayerUpdater.h"\n#include "pipeline/skia/SkiaPipeline.h"\n'),
