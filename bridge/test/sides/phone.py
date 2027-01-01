@@ -41,7 +41,8 @@ sides = Sides(folder / "s", bus, launch, lambda instance: library)
 board = Switchboard(bus, lambda: {f"{instance}/{app['package']}": app}, lambda id: None, lambda i: None, lambda url: None, lambda: instance)
 board.side = lambda asking, name: sides.start(asking, app["package"], installed, name)
 board.start()
-before = sorted(str(p) for p in installed.rglob("*"))
+own = lambda: {str(p.relative_to(installed)): p.stat().st_size for p in apk.parent.rglob("*")}   # the engine adds its WebView beside it
+before = own()
 process = launch(["run", app["package"], "--instance", instance, "--headless", "--timeout", "55"], log, library)
 measured = []
 
@@ -64,7 +65,7 @@ check("a side process runs", len(sides.running) == 1, sides.running)
 process.kill() if "kill" in sys.argv else subprocess.run([os.environ["CAPDROID_ENGINE"], "ctl", instance, "quit"], capture_output=True)
 check("it ends with its app", until(lambda: not sides.running, 10), sides.running)
 check("nothing of it is left", not list((folder / "s/run").iterdir()) and not list(bus.glob("99*")), list(bus.iterdir()))
-check("the app's files are as before", before == sorted(str(p) for p in installed.rglob("*")))
+check("the app's files are as before", before == own(), (before, own()))
 process.wait(10)
 sides.end()
 board.stop()

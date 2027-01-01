@@ -127,6 +127,32 @@ class Dispatch(unittest.TestCase):
                 command.assert_called_once()
                 self.assertEqual(handlers["command"](["version"]), [NATIVE, "version"])
 
+    def test_an_app_that_is_still_being_unpacked_is_not_installed(self):
+        runs = Path(os.environ["HOME"]) / "runs"
+        for name in ("org.example-1", ".new-org.example", ".new-com.android.webview"):
+            (runs / "org.example/data/app" / name).mkdir(parents=True)
+            (runs / "org.example/data/app" / name / "base.apk").touch()
+        with patch.dict(self.module["installed_apps"].__globals__, {"RUNS": runs}):
+            self.assertEqual(list(self.module["installed_apps"]()), ["org.example/org.example"])
+
+    def opened_without_a_window(self, meanwhile):
+        """What is in front once an app has drawn, if this happened while it started."""
+        home = self.module["Home"].__new__(self.module["Home"])
+        home.front, home.screen, home.sheet, home.over, home.volume, home.fetching = "other", None, None, None, 100, True
+        home.places, home.kept, home.names, home.children, home.quiet = {}, {}, {}, {"app/app": Mock(**{"poll.return_value": None})}, {}
+        home.lock, home.board = contextlib.nullcontext(), Mock()
+        home.tell, home.tell_app, home.prepare_microg, home.icon = Mock(), Mock(), Mock(), lambda key: Path("icon")
+        drawn = lambda *_: meanwhile(home)
+        with patch.dict(self.module["Home"].open_now.__globals__, {"wait_until_drawn": drawn}):
+            self.assertIsNone(home.open_now("app/app", {"instance": "app", "package": "app"}, "App", None, None))
+        return home.front
+
+    def test_an_app_that_has_drawn_comes_to_the_front(self):
+        self.assertEqual(self.opened_without_a_window(lambda home: None), "app")
+
+    def test_an_app_that_starts_slowly_does_not_cover_what_was_opened_since(self):
+        self.assertEqual(self.opened_without_a_window(lambda home: setattr(home, "front", "other")), "other")
+
     def test_google_provider_activity_has_a_screen_and_returns_to_requester(self):
         home = self.module["Home"].__new__(self.module["Home"])
         provider = self.module["MICROG_INSTANCES"][0]

@@ -614,7 +614,7 @@ def installed_apps():
     apps = {}
     config = read_config()
     root = RUNS
-    for apk in root.glob("*/data/app/*/base.apk"):
+    for apk in root.glob("*/data/app/[!.]*/base.apk"):   # the engine unpacks an app in .new-PACKAGE first
         instance = apk.relative_to(root).parts[0]
         package = apk.parent.name.split("-", 1)[0]
         if package == HOME_PACKAGE or instance.startswith(SMOKE_PREFIX) or instance in MICROG_INSTANCES:
@@ -2950,6 +2950,7 @@ class Home:
     @front.setter
     def front(self, instance):
         self._front = instance
+        self.moves = getattr(self, "moves", 0) + 1  # how often an app or home has come to the front
         if adb := getattr(self, "adb", None):
             adb.tell_front()
 
@@ -3087,7 +3088,7 @@ class Home:
                     self.opening[instance] = time.time() + 1  # until the window has it
 
     def open_now(self, key, app, title, activity, start):
-        instance = app["instance"]
+        instance, moves = app["instance"], self.moves
         place = self.places.pop(key, None)
         if not self.kept.pop(key, None) or self.front != instance:  # else its last picture is there
             self.tell(splash=title, instance=instance, look=str(self.icon(key).with_suffix(".splash.json")), icon=str(self.icon(key)),
@@ -3134,7 +3135,8 @@ class Home:
         try:
             code = wait_until_drawn(process, instance, 60, lambda: self.debug.holds(instance))
             if code is None:
-                if not self.screen and not (self.sheet and self.over == instance):
+                # Without a window nobody else says so. What has come to the front while this app started stays there.
+                if not self.screen and self.moves == moves and not (self.sheet and self.over == instance):
                     self.front = instance
                 if self.volume != 100:
                     self.tell_app(instance, "volume", str(self.volume))
