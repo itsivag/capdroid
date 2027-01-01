@@ -1479,8 +1479,20 @@ class AdbDevice:
         self.reader = load_module("uiautomator")     # uiautomator dump and screencap
         self.screen = self.reader.Screen(home, HOME_INSTANCE, call, RUNS)
         self.stopping, self.starting = threading.Event(), threading.Lock()
+        self.shown, self.telling = home.folder / "adb.front", threading.Lock()
+
+    def tell_front(self):
+        """The engine's adb shell reads here which app is on screen. By itself it only knows which one was started last."""
+        with self.telling:
+            new = self.shown.with_suffix(".new")
+            try:
+                new.write_text(self.home.front)
+                new.replace(self.shown)
+            except OSError:
+                pass
 
     def start(self):
+        self.tell_front()
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             self.inner_port = probe.getsockname()[1]
@@ -1490,7 +1502,7 @@ class AdbDevice:
         with self.starting:     # so that stop() either sees it, or it does not start
             if self.stopping.is_set():
                 return
-            self.process = launch(["adbd", "--port", self.inner_port, "--headless", "--no-register"], log)
+            self.process = launch(["adbd", "--port", self.inner_port, "--headless", "--no-register"], log, {"CAPDROID_FRONT": str(self.shown)})
             self.noted.write_text(f"{self.process.pid} {self.inner_port}")
         deadline = time.monotonic() + 20
         while "listening port=" not in log.read_text(errors="replace"):
@@ -1799,11 +1811,10 @@ class AdbConnection:
             except ValueError:
                 tokens = []
             v2 = bool(match) and "v2" in match.group(1).split(",")
-            native = bool(os.environ.get("CAPDROID_ENGINE"))
-            if not native and match and (words := self.relay.reader.words(match.group(2))):
+            if match and (words := self.relay.reader.words(match.group(2))):
                 self.relay.home.background(self.answer, self.relay.screen.answer, words, a, data, v2)
                 return
-            if not native and tokens and not re.search(r"[;&|<>`\n]|\$\(", match.group(2)):
+            if tokens and not re.search(r"[;&|<>`\n]|\$\(", match.group(2)):
                 answer = debug.command(tokens) or (self.relay.am_start if tokens[:2] in (["am", "start"], ["am", "start-activity"])
                           else self.relay.am_broadcast if tokens[:2] == ["am", "broadcast"]
                           else self.relay.force_stop if tokens[:2] == ["am", "force-stop"]
@@ -2930,6 +2941,17 @@ class Home:
                 self.message = self.message or f"{e}. Reopen the phone to try again."
 
     # The lifecycle. The library in each app takes it to the background and back, and says in a file where it is.
+
+    @property
+    def front(self):
+        """The instance that the window shows."""
+        return self._front
+
+    @front.setter
+    def front(self, instance):
+        self._front = instance
+        if adb := getattr(self, "adb", None):
+            adb.tell_front()
 
     def in_sight(self):
         """The instance of the app on screen. It stays there under the tray, as on Android."""

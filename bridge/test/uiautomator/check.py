@@ -213,6 +213,22 @@ def checks():
     seen = picture(shot())
     check(seen and seen[:2] == (720, 1600) and not any(seen[2]), "a secure window gives a black picture", seen and seen[2][:40])
 
+    # The app goes on without a window, and was started after the home screen: commands are for the one on screen.
+    adb("shell", "input", "keyevent", "HOME")
+    tree, good = until(lambda t: nodes(t, package="dev.apkbox.home") and nodes(t, content_desc="UI test") + nodes(t, text="UI test"))
+    check(good, "with an app in the background, the home screen is dumped", ElementTree.tostring(tree)[:300])
+    running = subprocess.run([NATIVE, "ctl", APP, "ping"], env=env, capture_output=True, text=True, timeout=30).stdout.strip()
+    check(running == "pong", "  while that app still runs", running)
+    time.sleep(1)
+    seen = picture(shot())
+    check(seen and any(seen[2]), "  and the picture is not black")
+    check("dev.apkbox.home" in adb("shell", "dumpsys", "window")[1], "  and dumpsys tells of its window")
+    code, out, err = adb("exec-out", "screencap -p; true", raw=True)   # the engine's own shell answers what has shell syntax
+    check(picture(out) and any(picture(out)[2]), "  also for a picture from the engine's own shell", (code, err))
+    icon = (nodes(tree, content_desc="UI test") + nodes(tree, text="UI test") + [ElementTree.Element("node", bounds="[0,0][0,0]")])[0]
+    tap(icon)
+    check(until(lambda t: nodes(t, package=APP))[1], "  and a tap on its icon opens the app")
+
     adb("shell", "am", "force-stop", APP)
     check(until(lambda t: nodes(t, package="dev.apkbox.home"))[1], "after the app has ended, the home screen is dumped")
 

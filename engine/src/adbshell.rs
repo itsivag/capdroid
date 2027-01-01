@@ -222,9 +222,19 @@ fn processes() -> Vec<Process> {
     found
 }
 
-/// The instance that a command without a package is for.
+/// The process that a command without a package is for: the app on screen. The phone keeps its instance in the file that
+/// CAPDROID_FRONT names, as the one that was started last may have no window. Without a phone, or if that app has ended, it is the
+/// one that was started last.
+fn front_process() -> Result<Process, String> {
+    let shown = env::var_os("CAPDROID_FRONT").and_then(|file| fs::read_to_string(file).ok());
+    let mut all = processes();
+    let at = shown.and_then(|name| all.iter().position(|p| p.instance.name == name.trim()));
+    at.map(|i| all.swap_remove(i)).or_else(|| all.pop()).ok_or_else(|| "no app is running".into())
+}
+
+/// The instance of that process.
 fn front() -> Result<String, String> {
-    processes().pop().map(|p| p.instance.name).ok_or_else(|| "no app is running".into())
+    front_process().map(|p| p.instance.name)
 }
 
 fn instance_of(package: &str) -> Option<Instance> {
@@ -1474,7 +1484,7 @@ fn am_start(args: &[&str], io: &mut Io) -> Result<i32, String> {
         Some(p) => (instance_of(&p).ok_or_else(|| format!("Error: Activity class {{{}}} does not exist.", component.as_ref().unwrap_or(&p)))?, p),
         // An intent for whoever takes it: the app in front finds out
         None => {
-            let p = processes().pop().ok_or("Error: name the app with -n or -p")?;
+            let p = front_process().map_err(|_| "Error: name the app with -n or -p")?;
             (p.instance, p.package)
         }
     };
