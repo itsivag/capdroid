@@ -7,7 +7,8 @@ SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; 
 CC="$(ls "$SDK"/ndk/*/toolchains/llvm/prebuilt/*/bin/aarch64-linux-android34-clang | sort -V | tail -1)"
 export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home -v 21)}" PATH="${JAVA_HOME:-}/bin:$PATH"
 B="$(mktemp -d /tmp/cde-gles.XXXXXX)"; export DROIDSIM_ROOT="$B/phone"
-mkdir -p "$B/lib/arm64-v8a" && "$CC" -shared -fPIC -Wl,-z,max-page-size=16384 lib.c -o "$B/lib/arm64-v8a/libglestest.so" -lEGL -lGLESv3 || exit 1
+# libandroid.so comes first, as in Flutter's library: it must not answer for OpenGL with functions that read their arguments as macOS does
+mkdir -p "$B/lib/arm64-v8a" && "$CC" -shared -fPIC -Wl,-z,max-page-size=16384 lib.c -o "$B/lib/arm64-v8a/libglestest.so" -Wl,--no-as-needed -landroid -lEGL -lGLESv3 || exit 1
 "$JAVA_HOME/bin/javac" -nowarn --release 17 -cp "$JAR" -d "$B/c" src/*.java && find "$B/c" -name '*.class' -print0 | xargs -0 "$BT/d8" --min-api 34 --lib "$JAR" --output "$B" || exit 1
 "$BT/aapt2" link -o "$B/u.apk" -I "$JAR" --manifest AndroidManifest.xml && (cd "$B" && zip -q u.apk classes.dex && zip -q0r u.apk lib)
 "$BT/zipalign" -P 16 -f 4 "$B/u.apk" "$B/a.apk"
