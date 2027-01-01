@@ -15,6 +15,8 @@ HERE = Path(__file__).resolve().parent
 ENGINE = os.environ["CAPDROID_ENGINE"]
 B = Path(sys.argv[1]).resolve()
 HZ, SPIN = int(os.environ.get("HZ", 60)), "SPIN" in os.environ
+TOUCHES = int(os.environ.get("TOUCHES", 120))     # a second; 120 is a trackpad
+DRAGS = os.environ.get("DRAGS", "drag,drag,fling,fling back").split(",")
 DOWN, MOVE, UP, NEXT = 0, 1, 2, 100
 W, H = 720, 1600
 
@@ -152,19 +154,21 @@ def finger(how, t):
     if how == "drag":       # never lifted, 1500 px a second, up and down
         way = t * 1500 % 2000
         return 0, 1300 - (way if way < 1000 else 2000 - way)
+    if how == "pull":       # the same the other way round: from its start, the page only stretches
+        return 0, 1600 - finger("drag", t)[1]
     n, t = divmod(t, 0.9)   # a quick swipe, and what moves on by itself until the next one
     way = 900 * t / 0.18
     return (int(n), 1300 - way if how == "fling" else 400 + way) if t < 0.18 else None    # "fling back": or a page comes to its end
 
 
-def scroll(app, line, how, seconds=10):
+def scroll(app, line, how, seconds=float(os.environ.get("SECONDS_EACH", 10))):
     line.rest()
     app.ctl("input key R")
     line.rest()
     shown, cpu, start, times, last, sent, y = app.shown(), app.cpu(), time.perf_counter(), [], None, -1, 0
     while (t := time.perf_counter() - start) < seconds:
-        if int(t * 120) > sent:             # a trackpad's 120 touches a second
-            sent = int(t * 120)
+        if int(t * TOUCHES) > sent:
+            sent = int(t * TOUCHES)
             now = finger(how, t)
             if last is not None and (now is None or now[0] != last):
                 line.touch(UP, 360, y)
@@ -173,7 +177,7 @@ def scroll(app, line, how, seconds=10):
                 y = now[1]
                 line.touch(DOWN if last is None else MOVE, 360, y)
                 last = now[0]
-        if came := line.picture((sent + 1) / 120 - (time.perf_counter() - start)):
+        if came := line.picture((sent + 1) / TOUCHES - (time.perf_counter() - start)):
             times.append(came)
     shown, cpu = app.shown() - shown, app.cpu() - cpu
     if last is not None:
@@ -182,12 +186,14 @@ def scroll(app, line, how, seconds=10):
     app.ctl("input key P")
     time.sleep(0.3)
     own = re.findall(r"BENCH *: frames (\d+)(?: p50 (\d+) p95 (\d+) p99 (\d+))?", app.log.read_text(errors="replace"))[-1]
+    first = [t for t in times if t - start <= 0.6]
+    first = round(max([(b - a) * 1000 for a, b in zip(first, first[1:])], default=0), 1)
     times = [t for t in times if t - start > 0.5]    # the first half second has the start of the movement
     gaps = [(b - a) * 1000 for a, b in zip(times, times[1:])]
     late = 1500 / HZ
     if len(gaps) < 20:
         return {"how": how, "stalled": True, "pictures": len(times), "engine_fps": round(shown / seconds, 1), "app_frames": int(own[0])}
-    return {"how": how, "engine_fps": round(shown / seconds, 1), "fps": round((len(times) - 1) / (times[-1] - times[0]), 1), "gap_ms": {"p50": round(at(gaps, .5), 1), "p95": round(at(gaps, .95), 1),
+    return {"how": how, "engine_fps": round(shown / seconds, 1), "first_ms": first, "fps": round((len(times) - 1) / (times[-1] - times[0]), 1), "gap_ms": {"p50": round(at(gaps, .5), 1), "p95": round(at(gaps, .95), 1),
             "p99": round(at(gaps, .99), 1), "max": round(max(gaps), 1)}, "late_percent": round(100 * sum(g > late for g in gaps) / len(gaps), 1),
             "app_frames": int(own[0]), "app_frame_ms": {k: round(int(v) / 1e6, 1) for k, v in zip(("p50", "p95", "p99"), own[1:]) if v},
             "cpu_percent": round(100 * cpu / seconds)}
@@ -225,28 +231,47 @@ def cmd_scroll(modes):
             result[mode] = {"fps": round(len(gaps) / (times[-1] - times[0]), 1), "engine_fps": round((app.shown() - shown) / (time.perf_counter() - start), 1), "gap_p50_ms": round(at(gaps, .5), 1), "gap_p99_ms": round(at(gaps, .99), 1),
                             "late_percent": round(100 * sum(g > 1500 / HZ for g in gaps) / len(gaps), 1), "cpu_percent": round(10 * (app.cpu() - cpu))}
         else:
-            result[mode] = {"runs": [scroll(app, line, how) for how in ("drag", "drag", "fling", "fling back")], "memory_mb": app.memory()}
+            result[mode] = {"runs": [scroll(app, line, how) for how in DRAGS], "memory_mb": app.memory()}
         app.end()
     return result
+
+
+def stages(log, touches):
+    """Where the time of a touch goes, in ms since it was sent, up to the picture that shows it. An app begins to draw at a multiple of the period."""
+    marks = [(what, int(at)) for what, at in re.findall(r"TRACE (\w+) (\d+)", log)]
+    period, found = 10 ** 12 // (HZ * 1000), {k: [] for k in ("vsync", "drawn", "posted", "taken", "here")}
+    for start, came in touches:
+        vsync = (start // period + 1) * period
+        inside = [m for m in marks if vsync <= m[1] <= came]
+        drawn = [t for what, t in inside if what == "drawn"]
+        posted = [t for what, t in inside if what == "posted"]
+        taken = [t for what, t in inside if what == "taken"]
+        if drawn and posted and taken:
+            for name, t in zip(found, (vsync, drawn[0], posted[0], taken[-1], came)):
+                found[name].append((t - start) / 1e6)
+    return {"touches": len(found["here"]), **{k: {"p50": round(at(v, .5), 1), "p95": round(at(v, .95), 1)} for k, v in found.items() if v}}
 
 
 def cmd_touch(_):
     app = App(B / "bench.apk", mode="touch")
     app.drawn()
     time.sleep(1.5)
-    line, times = Line(app), []
+    line, times, touches = Line(app), [], []
     line.picture(3)
     line.rest()
     for n in range(120):
         time.sleep(0.05 + n * 7 % 60 / 60 / HZ)     # spread evenly over the display's period: the last picture came with a refresh
-        start = time.perf_counter()
+        start, clock = time.perf_counter(), time.clock_gettime_ns(time.CLOCK_UPTIME_RAW)
         line.touch(DOWN, 360, 800)
         while (came := line.picture(2)) and line.middle > 100:
             pass
         times.append((came - start) * 1000)
+        touches.append((clock, clock + int((came - start) * 1e9)))
         line.touch(UP, 360, 800)
         line.rest(0.08)
     app.end()
+    if "CAPDROID_TRACE" in os.environ:
+        print(json.dumps(stages(app.log.read_text(errors="replace"), touches)), file=sys.stderr)
     return {"touch_ms": {"p50": round(at(times, .5), 1), "p95": round(at(times, .95), 1), "max": round(max(times), 1)}}
 
 
