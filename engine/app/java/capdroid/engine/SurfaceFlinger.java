@@ -13,9 +13,15 @@ class SurfaceFlinger {
         return "latches=" + shown() + " avg_ms=0";
     }
 
+    /** The picture that shown() has counted last. What the app drew since then comes with the next one. */
     static String nativeCapture(ByteBuffer to) {
+        return capture(to, true);
+    }
+
+    /** With `shown`, what the display shows. Otherwise, all that was drawn until now. */
+    static String capture(ByteBuffer to, boolean shown) {
         int[] size = DeviceConfiguration.displaySizePx();
-        return to.capacity() < size[0] * size[1] * 4 || !draw(to, size[0], size[1]) ? null : size[0] + " " + size[1] + " 0";
+        return to.capacity() < size[0] * size[1] * 4 || !draw(to, size[0], size[1], shown) ? null : size[0] + " " + size[1] + " 0";
     }
 
     static byte[] png() {
@@ -23,7 +29,7 @@ class SurfaceFlinger {
         return picture(size[0], size[1]);
     }
 
-    private static native boolean draw(ByteBuffer to, int width, int height);
+    private static native boolean draw(ByteBuffer to, int width, int height, boolean shown);
 
     /** What is on the screen now, as a PNG file. */
     private static native byte[] picture(int width, int height);

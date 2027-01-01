@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ffi::{c_char, c_void, CStr};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 pub struct Pixels {
@@ -52,6 +52,7 @@ pub enum Change {
     Parent(Option<i32>),
 }
 
+#[derive(Clone)]
 struct Layer {
     name: String,
     parent: Option<i32>,
@@ -88,21 +89,31 @@ pub struct Scene {
     /// How many times the display had something new to show, and for which refreshes there is something
     pub shown: u64,
     slots: BTreeSet<u64>,
+    /// The layers as they were at the last of these refreshes: what the display shows. `layers` already has what comes next.
+    latched: BTreeMap<i32, Layer>,
 }
 
 impl Scene {
-    fn changed(&mut self) {
-        self.version += 1;
+    /// Call this before a change: what was there until now may be what the last refresh showed.
+    fn changing(&mut self, slot: u64) {
         self.count();
-        self.slots.insert(slot());
+        self.version += 1;
+        self.slots.insert(slot);
     }
 
     /// What changes before a refresh of the display comes with that refresh, however much it is.
     fn count(&mut self) -> u64 {
-        let now = slot();
+        self.count_to(slot())
+    }
+
+    fn count_to(&mut self, now: u64) -> u64 {
+        let before = self.shown;
         while self.slots.first().is_some_and(|s| *s < now) {
             self.slots.pop_first();
             self.shown += 1;
+        }
+        if self.shown != before {
+            self.latched = self.layers.clone();
         }
         self.shown
     }
@@ -133,8 +144,8 @@ impl Scene {
     }
 
     fn remove(&mut self, id: i32) {
+        self.changing(slot());
         self.layers.remove(&id);
-        self.changed();
         let children: Vec<i32> = self.layers.iter().filter(|(_, l)| l.parent == Some(id)).map(|(i, _)| *i).collect();
         for child in children {
             if self.layers[&child].handles == 0 {
@@ -144,6 +155,9 @@ impl Scene {
     }
 
     pub fn change(&mut self, id: i32, change: &Change) {
+        if self.layers.contains_key(&id) {
+            self.changing(slot());
+        }
         let Some(l) = self.layers.get_mut(&id) else { return };
         match *change {
             Change::Position(x, y) => l.position = (x, y),
@@ -157,7 +171,6 @@ impl Scene {
             Change::Opaque(yes) => l.opaque = yes,
             Change::Parent(p) => l.parent = p,
         }
-        self.changed();
         if let Change::Parent(None) = change {
             if self.layers[&id].handles == 0 {
                 self.remove(id);
@@ -166,11 +179,11 @@ impl Scene {
     }
 
     pub fn show(&mut self, id: i32, frame: Arc<Pixels>, slot: u64) {
+        if self.layers.contains_key(&id) {
+            self.changing(slot);
+        }
         if let Some(l) = self.layers.get_mut(&id) {
             l.front = Some(frame);
-            self.version += 1;
-            self.count();
-            self.slots.insert(slot);
         }
     }
 
@@ -192,6 +205,13 @@ impl Scene {
         for (_, id) in self.children(None) {
             self.layer(id, Place { x: 0., y: 0., sx: 1., sy: 1., alpha: 1., clip }, to, 0);
         }
+    }
+
+    /// As draw, but what the display shows.
+    fn draw_latched(&mut self, to: &mut Pixels) {
+        std::mem::swap(&mut self.layers, &mut self.latched);
+        self.draw(to);
+        std::mem::swap(&mut self.layers, &mut self.latched);
     }
 
     fn layer(&self, id: i32, on: Place, to: &mut Pixels, deep: u32) {
@@ -307,8 +327,10 @@ struct Screen {
     changed: Condvar,
 }
 
-static SCREEN: Screen =
-    Screen { scene: Mutex::new(Scene { layers: BTreeMap::new(), last: 0, version: 0, shown: 0, slots: BTreeSet::new() }), changed: Condvar::new() };
+static SCREEN: Screen = Screen {
+    scene: Mutex::new(Scene { layers: BTreeMap::new(), last: 0, version: 0, shown: 0, slots: BTreeSet::new(), latched: BTreeMap::new() }),
+    changed: Condvar::new(),
+};
 
 fn scene() -> MutexGuard<'static, Scene> {
     SCREEN.scene.lock().unwrap_or_else(|e| e.into_inner())
@@ -318,23 +340,41 @@ pub type Transaction = Vec<(i32, Change)>;
 
 /// The display's refreshes in a second, in thousandths
 static RATE: AtomicU64 = AtomicU64::new(60_000);
-static START: OnceLock<Instant> = OnceLock::new();
+
+/// From one refresh to the next, in nanoseconds: the same whole number as in vsync.cpp, as they count from when the Mac started.
+fn period() -> u64 {
+    1_000_000_000_000 / RATE.load(Relaxed)
+}
+
+/// Apps begin to draw when vsync.cpp tells them, at each multiple of the period. The display takes what is there this much later, so that
+/// it gets the frame that was just begun, if that took no longer.
+fn later() -> u64 {
+    period() * 3 / 4
+}
+
+/// The clock of systemTime(), which vsync.cpp uses
+fn now() -> u64 {
+    extern "C" {
+        fn clock_gettime_nsec_np(clock: u32) -> u64;
+    }
+    const CLOCK_MONOTONIC: u32 = 6;
+    // SAFETY: it only returns a number
+    unsafe { clock_gettime_nsec_np(CLOCK_MONOTONIC) }
+}
 
 /// Which refresh of the display is next.
 fn slot() -> u64 {
-    let since = START.get_or_init(Instant::now).elapsed().as_nanos() as u64;
-    (since as u128 * RATE.load(Relaxed) as u128 / 1_000_000_000_000) as u64
+    now().saturating_sub(later()) / period()
 }
 
 /// Until the refresh with this number.
 fn until(slot: u64) -> Duration {
-    let at = Duration::from_nanos((slot as u128 * 1_000_000_000_000 / RATE.load(Relaxed) as u128) as u64 + 1);
-    at.saturating_sub(START.get_or_init(Instant::now).elapsed())
+    Duration::from_nanos((slot * period() + later() + 1).saturating_sub(now()))
 }
 
 #[no_mangle]
 pub extern "C" fn cap_screen_rate(rate: f32) {
-    RATE.store((rate.clamp(1.0, 1000.0) * 1000.0) as u64, Relaxed);
+    RATE.store((f64::from(rate.clamp(1.0, 1000.0)) * 1000.0).round() as u64, Relaxed);
 }
 
 /// How often the display has had something new to show.
@@ -486,8 +526,8 @@ pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool) -> u64 {
     // As on a phone, each frame drawn in turn has a refresh of its own, and who draws faster than the display shows has to wait
     let now = slot();
     w.slot = if in_turn { now.max(w.slot + 1) } else { now.max(w.slot) };
-    if in_turn && w.slot > now + 1 {
-        std::thread::sleep(until(w.slot - 1));
+    if w.slot > now {   // or it would take the place of the one before, which has not been shown
+        std::thread::sleep(until(w.slot));
     }
     // A frame that neither the screen nor anybody who draws it holds any longer is used again
     let free = w.spare.iter().position(|p| Arc::strong_count(p) == 1);
@@ -518,7 +558,21 @@ pub extern "C" fn cap_screen_wait(seen: u64, ms: u32) -> u64 {
     s.version
 }
 
-/// Draws the whole screen into `out`, which has room for width * height pixels.
+/// What the display shows: the picture that cap_screen_shown has counted last. Each is there until the next refresh, also if the app has
+/// drawn the one after it already.
+/// # Safety
+/// `out` has room for width * height pixels.
+#[no_mangle]
+pub unsafe extern "C" fn cap_screen_draw_shown(out: *mut u32, width: i32, height: i32) {
+    let mut to = Pixels::new(width.max(0) as usize, height.max(0) as usize);
+    let mut s = scene();
+    s.count();
+    s.draw_latched(&mut to);
+    drop(s);
+    std::ptr::copy_nonoverlapping(to.data.as_ptr(), out, to.data.len());
+}
+
+/// Draws the whole screen into `out`, which has room for width * height pixels: all that was drawn until now.
 /// # Safety
 /// See above.
 #[no_mangle]
@@ -636,6 +690,24 @@ mod tests {
         assert_eq!([p.data[0], p.data[5], p.data[10], p.data[15]], [RED, GREEN, GREEN, RED]);
         s.change(a, &Change::Order(1));
         assert_eq!(drawn(&s).data[5], RED);
+    }
+
+    #[test]
+    fn the_display_keeps_a_picture_until_its_next_refresh() {
+        let mut s = Scene::default();
+        let a = s.add("a", None);
+        let (next, mut to) = (slot() + 1000, Pixels::new(4, 4));
+        s.show(a, plain(4, 4, RED), next);
+        assert_eq!(s.count_to(next), 0);
+        s.draw_latched(&mut to);
+        assert_eq!((to.data[0], drawn(&s).data[0]), (BLACK, RED));
+        assert_eq!(s.count_to(next + 1), 1);
+        s.show(a, plain(4, 4, GREEN), next + 1);
+        s.draw_latched(&mut to);
+        assert_eq!((to.data[0], drawn(&s).data[0]), (RED, GREEN));
+        assert_eq!(s.count_to(next + 2), 2);
+        s.draw_latched(&mut to);
+        assert_eq!(to.data[0], GREEN);
     }
 
     #[test]

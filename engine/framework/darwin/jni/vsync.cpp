@@ -17,7 +17,7 @@
 namespace android {
 namespace {
 
-// Between two pictures of the display
+// Between two pictures of the display. crates/surface counts in the same steps of the same clock: see its period()
 nsecs_t kFrame = 1000000000 / 60;
 
 struct {
@@ -130,7 +130,7 @@ jlong nativeInit(JNIEnv* env, jclass, jobject receiver, jobject data, jobject qu
         return 0;
     }
     const double rate = atof(base::GetProperty("debug.capdroid.rate", "60").c_str());
-    if (rate >= 1) kFrame = static_cast<nsecs_t>(1e9 / rate);
+    if (rate >= 1) kFrame = 1000000000000 / llround(rate * 1000);
     auto* r = new Receiver(env, receiver, data, messages->getLooper());
     r->incStrong(&java);
     if (!r->start()) {
