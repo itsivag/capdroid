@@ -84,7 +84,7 @@ pub fn set_host_folder(path: &str) {
 }
 
 /// Only one library is loaded at a time, but its constructors may load others.
-fn turn<T>(f: impl FnOnce() -> T) -> T {
+pub fn turn<T>(f: impl FnOnce() -> T) -> T {
     static WHO: Mutex<(usize, usize)> = Mutex::new((0, 0));
     static FREE: std::sync::Condvar = std::sync::Condvar::new();
     let me = unsafe { pthread_self() } as usize;
