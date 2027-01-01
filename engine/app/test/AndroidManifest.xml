@@ -9,6 +9,7 @@
         </activity>
         <activity android:name=".Second" />
         <activity android:name=".Media" android:exported="true" />
+        <activity android:name=".Spinner" android:exported="true" android:theme="@android:style/Theme.Material.Light" />
         <activity android:name=".Storage" android:exported="true" />
     </application>
 </manifest>
