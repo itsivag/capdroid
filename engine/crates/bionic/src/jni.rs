@@ -68,6 +68,28 @@ const fn load(register: u32, n: u32) -> u32 {
     LOAD | n << 28 | register
 }
 
+/// What an argument of less than 32 bits is.
+#[derive(Clone, Copy)]
+pub enum Narrow {
+    /// An unsigned byte
+    Byte,
+    /// A signed short
+    Short,
+}
+
+/// A function that makes 32 bits of the narrow arguments in these registers and goes on at `function`: a caller of macOS's does that
+/// itself, one of Android's does not. All other registers and the stack stay as they are.
+pub fn widening(function: usize, registers: &[u32], size: Narrow) -> usize {
+    // uxtb or sxth of a register to itself
+    let extend = match size {
+        Narrow::Byte => 0x5300_1c00,
+        Narrow::Short => 0x1300_3c00,
+    };
+    let mut code: Vec<u32> = registers.iter().map(|&r| extend | r << 5 | r).collect();
+    code.extend([load(16, 0), 0xd61f_0200]); // ldr x16; br x16
+    with_addresses(code, &[function])
+}
+
 // ---- native methods
 
 /// The instructions that lay the arguments on the stack anew and call `function`.

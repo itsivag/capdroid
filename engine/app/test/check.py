@@ -64,6 +64,28 @@ def pixels(file):
     return width, height, [raw[y * (width * 3 + 1) + 1:(y + 1) * (width * 3 + 1)] for y in range(height)]
 
 
+def pictures(seconds):
+    """How many pictures the display gets in this time"""
+    def shown():
+        return int(engine("ctl", NAME, "vsync").stdout.split("=")[1])
+    before = shown()
+    time.sleep(seconds)
+    return shown() - before
+
+
+def turns(when):
+    """The spinner gets its pictures from hwui's RenderThread: the main thread draws nothing by now."""
+    time.sleep(1)
+    many = pictures(2)
+    seen = set()
+    for n in range(3):
+        engine("screenshot", NAME, B / "spinner.png")
+        left, top, right, bottom = views()[7]["bounds"]
+        seen.add(b"".join(row[left * 3:right * 3] for row in pixels(B / "spinner.png")[2][top:bottom]))
+        time.sleep(0.15)
+    check(f"turns a spinner {when}: {many} pictures in 2 s, {len(seen)} of 3 differ", many > 60 and len(seen) == 3)
+
+
 done = engine("install", "--instance", NAME, B / "first.apk")
 check("installs", done.stdout.startswith("Success: org.capdroid.test.first"))
 check("refuses a file that is no app", "INSTALL_PARSE_FAILED_NOT_APK" in engine("install", "--instance", NAME, __file__, ok=False).stderr)
@@ -95,12 +117,26 @@ try:
     check("opens its second screen", until(lambda: views()[5]["text"] == 'Heard say "hi"', 5))
     tap(views()[5])
     check("comes back with an answer", until(lambda: views()[1]["text"] == "Back with 7 -1 yes", 5))
+    engine("ctl", NAME, "am", "start", "-n", "org.capdroid.test.first/.Spinner")
+    check("opens its spinner", until(lambda: views()[7] and views()[8], 5))
+    turns("that is there from the start")
+    tap(views()[8])
+    time.sleep(1)
+    many = pictures(2)
+    check(f"draws nothing for a hidden spinner: {many} pictures in 2 s", many == 0)
+    tap(views()[8])
+    turns("that was hidden")
     engine("ctl", NAME, "quit")
     check("ends when asked", app.wait(10) == 0)
     check("is listed as stopped", re.search(rf"(?m)^{NAME} stopped", engine("instances").stdout))
 finally:
     if app.poll() is None:
         app.kill()
+media = engine("run", "org.capdroid.test.first", "--instance", NAME, "--activity", "org.capdroid.test.first.Media", "--headless", "--timeout", "15", ok=False)
+said = [line for line in (media.stdout + media.stderr).splitlines() if "MEDIATEST" in line or "AssertionError" in line]
+check(f"has media sessions and controllers of them ({sum(': pass ' in line for line in said)} checks)", any(line.endswith(": done") for line in said))
+if failed:
+    print(*said[-3:], sep="\n")
 check("uninstalls", not engine("uninstall", "--instance", NAME, "org.capdroid.test.first").returncode and not list((B / "phone/run/first/data/app").glob("org.capdroid.test.first*")))
 check("keeps its WebView", "belongs to the phone itself" in engine("uninstall", "--instance", NAME, "com.android.webview", ok=False).stderr
       and list((B / "phone/run/first/data/app").glob("com.android.webview-*/base.apk")))

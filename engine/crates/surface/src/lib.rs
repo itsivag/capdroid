@@ -19,6 +19,63 @@ impl Pixels {
     }
 }
 
+/// A picture in memory that OpenGL has drawn into, and draws into again once nobody holds this.
+pub struct Shared {
+    width: usize,
+    height: usize,
+    data: *const u8,
+    row_bytes: usize,
+    bottom_up: bool,
+    done: unsafe extern "C" fn(*mut c_void),
+    owner: *mut c_void,
+}
+
+// SAFETY: whoever made it leaves the pixels alone until `done`, which may be called on any thread
+unsafe impl Send for Shared {}
+unsafe impl Sync for Shared {}
+
+impl Drop for Shared {
+    fn drop(&mut self) {
+        // SAFETY: as cap_window_show was promised
+        unsafe { (self.done)(self.owner) }
+    }
+}
+
+/// What a layer shows.
+#[derive(Clone)]
+pub enum Front {
+    Own(Arc<Pixels>),
+    Shared(Arc<Shared>),
+}
+
+impl From<Arc<Pixels>> for Front {
+    fn from(p: Arc<Pixels>) -> Front {
+        Front::Own(p)
+    }
+}
+
+impl Front {
+    fn size(&self) -> (usize, usize) {
+        match self {
+            Front::Own(p) => (p.width, p.height),
+            Front::Shared(s) => (s.width, s.height),
+        }
+    }
+
+    /// A row of pixels; 0 is the highest one.
+    fn row(&self, y: usize) -> &[u32] {
+        match self {
+            Front::Own(p) => &p.data[y * p.width..][..p.width],
+            Front::Shared(s) => {
+                assert!(y < s.height);
+                let y = if s.bottom_up { s.height - 1 - y } else { y };
+                // SAFETY: the memory has `height` rows, and stays as it is for as long as `s` lives
+                unsafe { std::slice::from_raw_parts(s.data.add(y * s.row_bytes).cast(), s.width) }
+            }
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Rect {
     pub left: i32,
@@ -66,7 +123,7 @@ struct Layer {
     crop: Option<Rect>,
     color: Option<[f32; 3]>,
     opaque: bool,
-    front: Option<Arc<Pixels>>,
+    front: Option<Front>,
 }
 
 /// Where a layer ends up: its place, its size, how much of it is seen, and what may be painted.
@@ -178,12 +235,12 @@ impl Scene {
         }
     }
 
-    pub fn show(&mut self, id: i32, frame: Arc<Pixels>, slot: u64) {
+    pub fn show(&mut self, id: i32, frame: impl Into<Front>, slot: u64) {
         if self.layers.contains_key(&id) {
             self.changing(slot);
         }
         if let Some(l) = self.layers.get_mut(&id) {
-            l.front = Some(frame);
+            l.front = Some(frame.into());
         }
     }
 
@@ -243,7 +300,7 @@ impl Scene {
 
     pub fn describe(&self) -> String {
         self.layers.iter().map(|(id, l)| {
-            let size = l.front.as_ref().map_or("no picture".into(), |p| format!("{}x{}", p.width, p.height));
+            let size = l.front.as_ref().map_or("no picture".into(), |p| format!("{}x{}", p.size().0, p.size().1));
             format!("{id} {:?} on {:?} at {:?} order {} {} {size}\n", l.name, l.parent, l.position, l.order, if l.shown { "shown" } else { "hidden" })
         }).collect()
     }
@@ -285,10 +342,11 @@ fn fill(c: [f32; 3], at: &Place, to: &mut Pixels) {
     }
 }
 
-fn paint(from: &Pixels, at: &Place, opaque: bool, to: &mut Pixels) {
-    let whole = place(at, Rect { left: 0, top: 0, right: from.width as i32, bottom: from.height as i32 });
+fn paint(from: &Front, at: &Place, opaque: bool, to: &mut Pixels) {
+    let (width, height) = from.size();
+    let whole = place(at, Rect { left: 0, top: 0, right: width as i32, bottom: height as i32 });
     let seen = whole.and(at.clip);
-    if seen.is_empty() || from.width == 0 || from.height == 0 {
+    if seen.is_empty() || width == 0 || height == 0 {
         return;
     }
     let alpha = (at.alpha * 256.).round() as u32;
@@ -297,7 +355,7 @@ fn paint(from: &Pixels, at: &Place, opaque: bool, to: &mut Pixels) {
         let row = y as usize * to.width;
         let out = &mut to.data[row + seen.left as usize..row + seen.right as usize];
         let sy = if same { y - whole.top } else { ((y - whole.top) as f32 / at.sy) as i32 };
-        let source = &from.data[(sy as usize).min(from.height - 1) * from.width..][..from.width];
+        let source = from.row((sy as usize).min(height - 1));
         if same {
             let start = (seen.left - whole.left) as usize;
             let source = &source[start..start + out.len()];
@@ -313,7 +371,7 @@ fn paint(from: &Pixels, at: &Place, opaque: bool, to: &mut Pixels) {
         } else {
             for (i, p) in out.iter_mut().enumerate() {
                 let sx = ((seen.left - whole.left) as f32 + i as f32) / at.sx;
-                let s = source[(sx as usize).min(from.width - 1)] | if opaque { 0xff00_0000 } else { 0 };
+                let s = source[(sx as usize).min(width - 1)] | if opaque { 0xff00_0000 } else { 0 };
                 *p = over(if alpha == 256 { s } else { scale(s, alpha) }, *p);
             }
         }
@@ -390,6 +448,8 @@ pub struct Window {
     layer: i32,
     back: Pixels,
     spare: Vec<Arc<Pixels>>,
+    /// The last frame, if OpenGL has drawn it: `back` does not have it yet
+    shared: Option<Arc<Shared>>,
     pub frames: u64,
 }
 
@@ -478,7 +538,7 @@ pub unsafe extern "C" fn cap_transaction_apply(t: *mut Transaction) {
 #[no_mangle]
 pub extern "C" fn cap_window_new(layer: i32, width: i32, height: i32) -> *mut Window {
     let back = Pixels::new(width.max(1) as usize, height.max(1) as usize);
-    Box::into_raw(Box::new(Window { layer, back, spare: Vec::new(), frames: 0, slot: 0 }))
+    Box::into_raw(Box::new(Window { layer, back, spare: Vec::new(), shared: None, frames: 0, slot: 0 }))
 }
 
 /// # Safety
@@ -495,6 +555,9 @@ pub unsafe extern "C" fn cap_window_free(w: *mut Window) {
 pub unsafe extern "C" fn cap_window_set(w: *mut Window, layer: i32, width: i32, height: i32) {
     let (width, height) = (width.max(1) as usize, height.max(1) as usize);
     (*w).layer = layer;
+    if (*w).shared.as_ref().is_some_and(|s| (s.width, s.height) != (width, height)) {
+        (*w).shared = None;
+    }
     if ((*w).back.width, (*w).back.height) != (width, height) {
         (*w).back = Pixels::new(width, height);
         (*w).spare.clear();
@@ -505,6 +568,13 @@ pub unsafe extern "C" fn cap_window_set(w: *mut Window, layer: i32, width: i32, 
 /// `w` came from cap_window_new.
 #[no_mangle]
 pub unsafe extern "C" fn cap_window_pixels(w: *mut Window, width: *mut i32, height: *mut i32) -> *mut c_void {
+    if let Some(shared) = (*w).shared.take() {
+        let (from, mut back) = (Front::Shared(shared), Pixels::new(0, 0));
+        (back.width, back.height) = from.size();
+        (0..back.height).for_each(|y| back.data.extend_from_slice(from.row(y)));
+        (*w).back = back;
+        (*w).spare.clear();
+    }
     let back = &mut (*w).back;
     (*width, *height) = (back.width as i32, back.height as i32);
     back.data.as_mut_ptr().cast()
@@ -516,6 +586,16 @@ pub extern "C" fn cap_screen_rate_now() -> f32 {
     RATE.load(Relaxed) as f32 / 1000.0
 }
 
+/// Chooses the refresh for a window's next frame, and waits if it draws faster than the display shows.
+fn take_turn(w: &mut Window, in_turn: bool) {
+    // As on a phone, each frame drawn in turn has a refresh of its own, and who draws faster than the display shows has to wait
+    let now = slot();
+    w.slot = if in_turn { now.max(w.slot + 1) } else { now.max(w.slot) };
+    if w.slot > now {   // or it would take the place of the one before, which has not been shown
+        std::thread::sleep(until(w.slot));
+    }
+}
+
 /// `in_turn`: no picture is left out. Otherwise a newer one replaces one that has not been shown.
 /// Shows what has been drawn. Returns the number of this frame.
 /// # Safety
@@ -523,12 +603,8 @@ pub extern "C" fn cap_screen_rate_now() -> f32 {
 #[no_mangle]
 pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool) -> u64 {
     let w = &mut *w;
-    // As on a phone, each frame drawn in turn has a refresh of its own, and who draws faster than the display shows has to wait
-    let now = slot();
-    w.slot = if in_turn { now.max(w.slot + 1) } else { now.max(w.slot) };
-    if w.slot > now {   // or it would take the place of the one before, which has not been shown
-        std::thread::sleep(until(w.slot));
-    }
+    take_turn(w, in_turn);
+    w.shared = None;
     // A frame that neither the screen nor anybody who draws it holds any longer is used again
     let free = w.spare.iter().position(|p| Arc::strong_count(p) == 1);
     let mut frame = free.map(|i| w.spare.swap_remove(i)).unwrap_or_else(|| Arc::new(Pixels::new(w.back.width, w.back.height)));
@@ -538,6 +614,27 @@ pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool) -> u64 {
     w.spare.push(frame.clone());
     w.spare.truncate(3);
     scene().show(w.layer, frame, w.slot);
+    SCREEN.changed.notify_all();
+    w.frames += 1;
+    w.frames
+}
+
+/// The same for a picture that stays where it is. `done` gets `owner` when nobody looks at it any longer.
+/// # Safety
+/// `w` came from cap_window_new. `data` has `height` rows of `row_bytes`, a multiple of 4, and nobody changes them before `done`.
+#[no_mangle]
+pub unsafe extern "C" fn cap_window_show(
+    w: *mut Window, data: *const c_void, width: i32, height: i32, row_bytes: i32, bottom_up: bool, done: unsafe extern "C" fn(*mut c_void),
+    owner: *mut c_void, in_turn: bool,
+) -> u64 {
+    let w = &mut *w;
+    take_turn(w, in_turn);
+    let frame = Arc::new(Shared {
+        width: width.max(0) as usize, height: height.max(0) as usize, data: data.cast(), row_bytes: row_bytes as usize, bottom_up, done, owner,
+    });
+    w.shared = Some(frame.clone());
+    w.spare.clear();
+    scene().show(w.layer, Front::Shared(frame), w.slot);
     SCREEN.changed.notify_all();
     w.frames += 1;
     w.frames
@@ -658,7 +755,7 @@ pub fn png(p: &Pixels) -> Vec<u8> {
 
 /// The names of all layers with a picture, and its size. For tests.
 pub fn pictures(s: &Scene) -> HashMap<String, (usize, usize)> {
-    s.layers.values().filter_map(|l| l.front.as_ref().map(|p| (l.name.clone(), (p.width, p.height)))).collect()
+    s.layers.values().filter_map(|l| l.front.as_ref().map(|p| (l.name.clone(), p.size()))).collect()
 }
 
 #[cfg(test)]
@@ -678,6 +775,9 @@ mod tests {
         s.draw(&mut to);
         to
     }
+
+    /// Tests run at the same time, and there is one screen: who draws on that one holds this.
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
     #[test]
     fn later_layers_lie_on_top_and_order_wins() {
@@ -774,6 +874,7 @@ mod tests {
 
     #[test]
     fn a_window_shows_only_what_was_posted() {
+        let _mine = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
         // SAFETY: everything comes from the functions that made it
         unsafe {
             let layer = cap_layer_new(c"w".as_ptr(), 0);
@@ -795,6 +896,53 @@ mod tests {
             assert_eq!(screen[0], RED);
             cap_window_free(w);
             cap_layer_release(layer);
+        }
+    }
+
+    #[test]
+    fn a_picture_of_opengl_stays_where_it_is_until_the_next_one() {
+        let _mine = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        static DONE: AtomicU64 = AtomicU64::new(0);
+        unsafe extern "C" fn done(owner: *mut c_void) {
+            DONE.fetch_add(owner as u64, Relaxed);
+        }
+        let at = |p: &[u32]| p.as_ptr().cast::<c_void>();
+        // The display shows a picture until its next refresh, also if there is a newer one
+        let refresh = || {
+            scene().count_to(u64::MAX);
+        };
+        // Two rows of two pixels and one that is not part of them, the lowest row first
+        let (first, second) = ([GREEN, GREEN, 0, RED, RED, 0], [RED; 6]);
+        let mut s = Scene::default();
+        let a = s.add("a", None);
+        let frame = Shared { width: 2, height: 2, data: at(&first).cast(), row_bytes: 12, bottom_up: true, done, owner: 1 as *mut c_void };
+        s.show(a, Front::Shared(Arc::new(frame)), 0);
+        let p = drawn(&s);
+        assert_eq!([p.data[0], p.data[1], p.data[2], p.data[4], p.data[5]], [RED, RED, BLACK, GREEN, GREEN]);
+        assert_eq!(DONE.load(Relaxed), 0);
+        s.show(a, plain(1, 1, RED), 0);
+        assert_eq!(DONE.load(Relaxed), 0);
+        s.count_to(u64::MAX);
+        assert_eq!(DONE.load(Relaxed), 1);
+        // SAFETY: both pictures outlive the window and the layer
+        unsafe {
+            let layer = cap_layer_new(c"gl".as_ptr(), 0);
+            let w = cap_window_new(layer, 1, 1);
+            assert_eq!(cap_window_show(w, at(&first), 2, 2, 12, true, done, 10 as *mut c_void, false), 1);
+            assert_eq!(cap_window_show(w, at(&second), 2, 2, 12, true, done, 100 as *mut c_void, false), 2);
+            refresh();
+            assert_eq!(DONE.load(Relaxed), 11);
+            assert_eq!(cap_window_show(w, at(&first), 2, 2, 12, true, done, 1000 as *mut c_void, false), 3);
+            // Whoever reads the window or draws into it with the processor finds the last picture, the right way up
+            let (mut width, mut height) = (0, 0);
+            let p = cap_window_pixels(w, &mut width, &mut height).cast::<u32>();
+            assert_eq!((width, height, *p, *p.add(3)), (2, 2, RED, GREEN));
+            cap_window_free(w);
+            refresh();
+            assert_eq!(DONE.load(Relaxed), 111);
+            cap_layer_release(layer);
+            refresh();
+            assert_eq!(DONE.load(Relaxed), 1111);
         }
     }
 
