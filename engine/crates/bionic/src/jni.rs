@@ -281,10 +281,9 @@ pub unsafe extern "C" fn capdroid_guest_symbol(library: *const loader::Library, 
     Arc::increment_strong_count(library);
     let library = Arc::from_raw(library);
     let name = CStr::from_ptr(name);
-    let Some(at) = loader::symbol(&library, name) else { return 0 };
     if name.to_bytes().starts_with(b"JNI_On") {
         // two pointers and no JNIEnv before them
-        return capdroid_guest_method(at, c"ILL".as_ptr(), true);
+        return loader::guest_symbol(&library, name).map_or(0, |at| capdroid_guest_method(at, c"ILL".as_ptr(), true));
     }
-    at
+    loader::symbol(&library, name).unwrap_or(0)
 }

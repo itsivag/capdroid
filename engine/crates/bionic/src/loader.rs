@@ -591,6 +591,15 @@ pub fn symbol(l: &Arc<Library>, name: &CStr) -> Option<usize> {
     unsafe { search(&group(l), name) }.map(address)
 }
 
+/// A symbol of a library or of the app's others that it needs, and not of the system's. For `JNI_OnLoad`: libandroid.so leads to
+/// libandroid_runtime.so, whose own would start the runtime a second time.
+pub fn guest_symbol(l: &Arc<Library>, name: &CStr) -> Option<usize> {
+    group(l).iter().find_map(|n| match n {
+        Needed::Ours(l) => own_symbol(l, name),
+        Needed::System(_) => None,
+    })
+}
+
 pub fn own_symbol(l: &Arc<Library>, name: &CStr) -> Option<usize> {
     unsafe { l.dynamic.find(name).map(|s| address(found(l, s))) }
 }
