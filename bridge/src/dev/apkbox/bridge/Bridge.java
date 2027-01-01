@@ -121,6 +121,14 @@ public final class Bridge {
                 log("alarms and jobs end with the app", e);
             }
         }
+        // An app may ask for these two at once, and only what asks after they are loaded gets them
+        try {
+            // An empty Vulkan, which apksim has not even the name of. Whatever asks for libvulkan.so later gets the one that is loaded.
+            load(folder, "libvulkan.so");
+        } catch (LinkageError | RuntimeException | java.io.IOException e) {
+            log("there is no empty Vulkan", e);
+        }
+        Camera.withoutNdk(folder); // apksim's own library for that crashes apps
         Sockets.ready(); // up to here the app has waited; it can do without the rest for a moment
         if (tray != null || !alone) {
             try {
@@ -172,13 +180,6 @@ public final class Bridge {
         } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
             log("there is no text-to-speech", e);
         }
-        try {
-            // An empty Vulkan, which apksim has not even the name of. Whatever asks for libvulkan.so later gets the one that is loaded.
-            load(folder, "libvulkan.so");
-        } catch (LinkageError | RuntimeException | java.io.IOException e) {
-            log("there is no empty Vulkan", e);
-        }
-        Camera.withoutNdk(folder); // apksim's own library for that crashes apps
         if (tray != null || !alone) Screen.watch(folder, tray != null ? tray : instance);
         if (alone) return;
         String self;

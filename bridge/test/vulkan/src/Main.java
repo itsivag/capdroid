@@ -18,6 +18,8 @@ public class Main extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         try {
+            check("an app that looks for Vulkan at once is told that there is no driver", App.early, INCOMPATIBLE_DRIVER);
+            check("and one that is linked with it loads at once", String.valueOf(App.linked), "null");
             System.loadLibrary("looks");
             check("an app that looks for Vulkan is told that there is no driver", looked(), INCOMPATIBLE_DRIVER);
             check("and no extensions", extensions(), 0);

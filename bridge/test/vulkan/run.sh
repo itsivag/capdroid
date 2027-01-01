@@ -20,7 +20,7 @@ cp ../../bridge.dylib ../../bridge.jar ../../libvulkan.so ../../libcamera2ndk.so
 L="$B/lib/arm64-v8a"; mkdir -p "$L"
 "$CC" -shared -fPIC -Wl,-z,max-page-size=16384 lib.c -o "$L/liblooks.so" -lEGL
 "$CC" -shared -fPIC -Wl,-z,max-page-size=16384 -DLINKED lib.c -o "$L/liblinked.so" -lvulkan
-javac -nowarn --release 17 -cp "$JAR" -d "$B/c" src/Main.java
+javac -nowarn --release 17 -cp "$JAR" -d "$B/c" src/*.java
 "$BT/d8" --min-api 34 --lib "$JAR" --output "$B" $(find "$B/c" -name '*.class')
 "$BT/aapt2" link -o "$B/app.zip" -I "$JAR" --manifest AndroidManifest.xml
 (cd "$B" && zip -q app.zip classes.dex && zip -q0r app.zip lib)
