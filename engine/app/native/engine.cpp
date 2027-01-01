@@ -17,6 +17,7 @@ void cap_bytes_free(uint8_t*, size_t);
 void cap_screen_draw(uint32_t* out, int32_t width, int32_t height);
 void cap_screen_draw_shown(uint32_t* out, int32_t width, int32_t height);
 uint64_t cap_screen_shown();
+uint64_t cap_screen_wait_shown(uint64_t seen, uint32_t ms);
 void cap_screen_rate(float rate);
 char* cap_screen_describe();
 void cap_text_free(char*);
@@ -49,6 +50,10 @@ extern "C" JNIEXPORT jboolean Java_capdroid_engine_SurfaceFlinger_draw(JNIEnv* e
 
 extern "C" JNIEXPORT jlong Java_capdroid_engine_SurfaceFlinger_shown(JNIEnv*, jclass) {
     return static_cast<jlong>(cap_screen_shown());
+}
+
+extern "C" JNIEXPORT jlong Java_capdroid_engine_SurfaceFlinger_waitShown(JNIEnv*, jclass, jlong seen, jint ms) {
+    return static_cast<jlong>(cap_screen_wait_shown(static_cast<uint64_t>(seen), static_cast<uint32_t>(ms)));
 }
 
 extern "C" JNIEXPORT void Java_capdroid_engine_SurfaceFlinger_rate(JNIEnv*, jclass, jfloat rate) {

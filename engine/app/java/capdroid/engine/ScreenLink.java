@@ -1,6 +1,5 @@
 package capdroid.engine;
 
-import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -122,11 +121,11 @@ final class ScreenLink {
                     continue;
                 }
                 touched = System.nanoTime();
-                long when = SystemClock.uptimeMillis() - it.getInt(20) / 1000;
+                long when = System.nanoTime() - it.getInt(20) * 1000L;
                 InputDispatcher.get().hostPointerEvents(
                         new int[] {kind},
                         new float[] {it.getFloat(4), it.getFloat(8), it.getFloat(12), it.getFloat(16), 0, 0},
-                        new long[] {when * 1_000_000});
+                        new long[] {when});
             }
         } catch (java.io.IOException e) {
             // the window left
@@ -157,7 +156,7 @@ final class ScreenLink {
                     asked = time;
                 }
                 if (now == last && look == bars && time - looked < (secret || time - Math.max(changed, touched) < QUIET ? LOOK : LOOK_QUIET)) {
-                    Thread.sleep(time - Math.max(changed, touched) < 500_000_000 ? 1 : 8);
+                    SurfaceFlinger.waitShown(now, time - Math.max(changed, touched) < 500_000_000 ? 16 : 50);   // not longer, as the window may leave
                     continue;
                 }
                 sign = now != last || look != bars || time - changed < QUIET;

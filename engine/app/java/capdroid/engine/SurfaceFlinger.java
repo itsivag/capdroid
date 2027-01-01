@@ -37,6 +37,9 @@ class SurfaceFlinger {
     /** How often the screen has changed. */
     static native long shown();
 
+    /** Waits until shown() is no longer `seen`, for at most so many milliseconds, and returns it. */
+    static native long waitShown(long seen, int ms);
+
     /** The refreshes of the display in a second. */
     static native void rate(float rate);
 

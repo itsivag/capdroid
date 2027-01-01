@@ -1,5 +1,9 @@
 // android.view.DisplayEventReceiver, which drives Choreographer. There is no SurfaceFlinger: a thread of the receiver's own
 // waits until the display shows its next picture and wakes the Looper, on whose thread Java's dispatchVsync is then called.
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <mach/thread_policy.h>
+#include <pthread.h>
 #include <android-base/properties.h>
 #include <android_os_MessageQueue.h>
 #include <fcntl.h>
@@ -98,7 +102,18 @@ public:
     }
 
 private:
+    /** macOS wakes a thread up to 5 ms after its time, to save power, and only one with this policy when it asked for. On a phone, too. */
+    static void punctual() {
+        mach_timebase_info_data_t base;
+        mach_timebase_info(&base);
+        const auto ticks = [&](nsecs_t ns) { return static_cast<uint32_t>(ns * base.denom / base.numer); };
+        thread_time_constraint_policy_data_t policy{ticks(kFrame), ticks(200'000), ticks(1'000'000), 1};
+        thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY, reinterpret_cast<thread_policy_t>(&policy),
+                          THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+    }
+
     void run() {
+        punctual();
         std::unique_lock lock(mLock);
         while (true) {
             mChanged.wait(lock, [this] { return mWanted || mStopped; });

@@ -108,6 +108,12 @@ final class Screen {
         return from < 0 || to < from ? all : all.substring(from, to);
     }
 
+    /** Until the display shows something else than `shown`, but not for long: the bars change without it, and the window may leave. */
+    private void rest(Object shown, boolean quiet) throws InterruptedException {
+        if (shown == null) Thread.sleep(quiet ? 8 : 1);     // an engine that cannot say
+        else Hidden.run(flinger, "waitShown", shown, quiet ? 50 : 16);
+    }
+
     private void pictures() {
         Hidden.run(flinger, "configure");
         Class<?> device = Hidden.type("com.droidsim.am.DeviceConfiguration");
@@ -118,6 +124,8 @@ final class Screen {
         String last = "";
         java.util.List<android.graphics.Rect> kept = java.util.List.of();
         long looked = 0, changed = 0, asked = 0;
+        boolean waits = false;
+        for (java.lang.reflect.Method each : flinger.getDeclaredMethods()) waits |= each.getName().equals("waitShown");
         boolean sign = true, secret = false; // secret: once something was drawn without a sign
         try {
             while (true) {
@@ -125,6 +133,7 @@ final class Screen {
                     while (open && !next) wait();
                     if (!open) return;
                 }
+                Object shown = waits ? Hidden.run(flinger, "shown") : null;
                 String now = drawn(); // before the picture, so that nothing drawn meanwhile is missed
                 long time = System.nanoTime();
                 if (!now.equals(last) || time - asked > 16_000_000) {
@@ -134,7 +143,7 @@ final class Screen {
                     if (!areas.equals(kept)) keep(kept = areas);
                 }
                 if (now.equals(last) && look == bars && time - looked < (secret || time - Math.max(changed, touched) < QUIET ? LOOK : LOOK_QUIET)) {
-                    Thread.sleep(time - Math.max(changed, touched) < 500_000_000 ? 1 : 8);
+                    rest(shown, time - Math.max(changed, touched) >= 500_000_000);
                     continue;
                 }
                 sign = !now.equals(last) || look != bars || time - changed < QUIET;

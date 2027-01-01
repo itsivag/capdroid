@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ffi::{c_char, c_void, CStr};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 pub struct Pixels {
@@ -17,6 +17,17 @@ impl Pixels {
     pub fn new(width: usize, height: usize) -> Pixels {
         Pixels { width, height, data: vec![0; width * height] }
     }
+
+    fn canvas(&mut self) -> Canvas<'_> {
+        Canvas { width: self.width, height: self.height, data: &mut self.data }
+    }
+}
+
+/// Where a picture is drawn, whoever has the memory.
+struct Canvas<'a> {
+    width: usize,
+    height: usize,
+    data: &'a mut [u32],
 }
 
 /// A picture in memory that OpenGL has drawn into, and draws into again once nobody holds this.
@@ -257,6 +268,10 @@ impl Scene {
     }
 
     pub fn draw(&self, to: &mut Pixels) {
+        self.draw_on(&mut to.canvas());
+    }
+
+    fn draw_on(&self, to: &mut Canvas) {
         to.data.fill(0xff00_0000);
         let clip = Rect { left: 0, top: 0, right: to.width as i32, bottom: to.height as i32 };
         for (_, id) in self.children(None) {
@@ -265,13 +280,13 @@ impl Scene {
     }
 
     /// As draw, but what the display shows.
-    fn draw_latched(&mut self, to: &mut Pixels) {
+    fn draw_latched(&mut self, to: &mut Canvas) {
         std::mem::swap(&mut self.layers, &mut self.latched);
-        self.draw(to);
+        self.draw_on(to);
         std::mem::swap(&mut self.layers, &mut self.latched);
     }
 
-    fn layer(&self, id: i32, on: Place, to: &mut Pixels, deep: u32) {
+    fn layer(&self, id: i32, on: Place, to: &mut Canvas, deep: u32) {
         let l = &self.layers[&id];
         if !l.shown || deep > 64 {
             return;
@@ -331,7 +346,7 @@ fn over(top: u32, under: u32) -> u32 {
     }
 }
 
-fn fill(c: [f32; 3], at: &Place, to: &mut Pixels) {
+fn fill(c: [f32; 3], at: &Place, to: &mut Canvas) {
     let channel = |v: f32| (v.clamp(0., 1.) * at.alpha * 255.).round() as u32;
     let pixel = channel(1.) << 24 | channel(c[2]) << 16 | channel(c[1]) << 8 | channel(c[0]);
     for y in at.clip.top as usize..at.clip.bottom as usize {
@@ -342,7 +357,7 @@ fn fill(c: [f32; 3], at: &Place, to: &mut Pixels) {
     }
 }
 
-fn paint(from: &Front, at: &Place, opaque: bool, to: &mut Pixels) {
+fn paint(from: &Front, at: &Place, opaque: bool, to: &mut Canvas) {
     let (width, height) = from.size();
     let whole = place(at, Rect { left: 0, top: 0, right: width as i32, bottom: height as i32 });
     let seen = whole.and(at.clip);
@@ -404,20 +419,39 @@ fn period() -> u64 {
     1_000_000_000_000 / RATE.load(Relaxed)
 }
 
+/// So long after a vsync the app's frames are drawn, in nanoseconds: the longest of late, as it is forgotten slowly.
+static DRAWN: AtomicU64 = AtomicU64::new(u64::MAX / 2);
+
 /// Apps begin to draw when vsync.cpp tells them, at each multiple of the period. The display takes what is there this much later, so that
-/// it gets the frame that was just begun, if that took no longer.
+/// it gets the frame that was just begun, if that took no longer. What draws fast is shown earlier.
 fn later() -> u64 {
-    period() * 3 / 4
+    let period = period();
+    (DRAWN.load(Relaxed) + period / 8).clamp(period / 3, period * 3 / 4)
 }
 
-/// The clock of systemTime(), which vsync.cpp uses
+/// A frame is ready now. If it is too late for its refresh, that waits for it at once, for as long as a refresh ever waits.
+fn drawn() {
+    let (took, longest) = (now() % period(), DRAWN.load(Relaxed).min(period()));
+    DRAWN.store(if took > longest { took } else { longest - (longest - took) / 64 }, Relaxed);
+}
+
+/// The clock of systemTime(), which vsync.cpp uses: it stops while the Mac sleeps. CLOCK_MONOTONIC does not, and runs a little faster, so
+/// that the display would take its pictures at another moment after each vsync from one hour to the next.
 fn now() -> u64 {
     extern "C" {
         fn clock_gettime_nsec_np(clock: u32) -> u64;
     }
-    const CLOCK_MONOTONIC: u32 = 6;
+    const CLOCK_UPTIME_RAW: u32 = 8;
     // SAFETY: it only returns a number
-    unsafe { clock_gettime_nsec_np(CLOCK_MONOTONIC) }
+    unsafe { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
+}
+
+/// With CAPDROID_TRACE, writes when something happened to the log, for engine/benchmarks: a name, the time, and a number.
+fn trace(what: &str, number: u64) {
+    static ON: OnceLock<bool> = OnceLock::new();
+    if *ON.get_or_init(|| std::env::var_os("CAPDROID_TRACE").is_some()) {
+        eprintln!("TRACE {what} {} {number}", now());
+    }
 }
 
 /// Which refresh of the display is next.
@@ -588,6 +622,8 @@ pub extern "C" fn cap_screen_rate_now() -> f32 {
 
 /// Chooses the refresh for a window's next frame, and waits if it draws faster than the display shows.
 fn take_turn(w: &mut Window, in_turn: bool) {
+    trace("drawn", w.slot);
+    drawn();
     // As on a phone, each frame drawn in turn has a refresh of its own, and who draws faster than the display shows has to wait
     let now = slot();
     w.slot = if in_turn { now.max(w.slot + 1) } else { now.max(w.slot) };
@@ -614,6 +650,7 @@ pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool) -> u64 {
     w.spare.push(frame.clone());
     w.spare.truncate(3);
     scene().show(w.layer, frame, w.slot);
+    trace("posted", w.slot);
     SCREEN.changed.notify_all();
     w.frames += 1;
     w.frames
@@ -655,18 +692,62 @@ pub extern "C" fn cap_screen_wait(seen: u64, ms: u32) -> u64 {
     s.version
 }
 
+/// macOS wakes a thread up to 5 ms after its time, to save power, and only one with this policy when it asked for. See vsync.cpp.
+fn punctual() {
+    #[repr(C)]
+    struct Policy {
+        period: u32,
+        computation: u32,
+        constraint: u32,
+        preemptible: i32,
+    }
+    extern "C" {
+        fn mach_timebase_info(base: *mut [u32; 2]) -> i32;
+        fn pthread_self() -> *mut c_void;
+        fn pthread_mach_thread_np(thread: *mut c_void) -> u32;
+        fn thread_policy_set(thread: u32, flavor: u32, policy: *const Policy, count: u32) -> i32;
+    }
+    const THREAD_TIME_CONSTRAINT_POLICY: u32 = 2;
+    // SAFETY: as in mach's headers; if it fails, the thread is as it was
+    unsafe {
+        let mut base = [1, 1];
+        mach_timebase_info(&mut base);
+        let ticks = |ns: u64| (ns * u64::from(base[1]) / u64::from(base[0])) as u32;
+        let policy = Policy { period: ticks(period()), computation: ticks(2_000_000), constraint: ticks(5_000_000), preemptible: 1 };
+        thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY, &policy, 4);
+    }
+}
+
+/// Waits until the display shows something newer than `seen`, for at most `ms`. Returns what cap_screen_shown would.
+#[no_mangle]
+pub extern "C" fn cap_screen_wait_shown(seen: u64, ms: u32) -> u64 {
+    thread_local!(static PUNCTUAL: () = punctual());
+    PUNCTUAL.with(|_| ());
+    let end = Instant::now() + Duration::from_millis(ms.into());
+    let mut s = scene();
+    loop {
+        let left = end.saturating_duration_since(Instant::now());
+        if s.count() != seen || left.is_zero() {
+            return s.shown;
+        }
+        // Until the next refresh that has something, or until something comes
+        let wait = s.slots.first().map_or(left, |next| until(*next + 1).min(left));
+        s = SCREEN.changed.wait_timeout(s, wait).map(|(s, _)| s).unwrap_or_else(|e| e.into_inner().0);
+    }
+}
+
 /// What the display shows: the picture that cap_screen_shown has counted last. Each is there until the next refresh, also if the app has
 /// drawn the one after it already.
 /// # Safety
 /// `out` has room for width * height pixels.
 #[no_mangle]
 pub unsafe extern "C" fn cap_screen_draw_shown(out: *mut u32, width: i32, height: i32) {
-    let mut to = Pixels::new(width.max(0) as usize, height.max(0) as usize);
+    let (width, height) = (width.max(0) as usize, height.max(0) as usize);
+    let mut to = Canvas { width, height, data: std::slice::from_raw_parts_mut(out, width * height) };
     let mut s = scene();
     s.count();
     s.draw_latched(&mut to);
-    drop(s);
-    std::ptr::copy_nonoverlapping(to.data.as_ptr(), out, to.data.len());
+    trace("taken", s.shown);
 }
 
 /// Draws the whole screen into `out`, which has room for width * height pixels: all that was drawn until now.
@@ -799,14 +880,14 @@ mod tests {
         let (next, mut to) = (slot() + 1000, Pixels::new(4, 4));
         s.show(a, plain(4, 4, RED), next);
         assert_eq!(s.count_to(next), 0);
-        s.draw_latched(&mut to);
+        s.draw_latched(&mut to.canvas());
         assert_eq!((to.data[0], drawn(&s).data[0]), (BLACK, RED));
         assert_eq!(s.count_to(next + 1), 1);
         s.show(a, plain(4, 4, GREEN), next + 1);
-        s.draw_latched(&mut to);
+        s.draw_latched(&mut to.canvas());
         assert_eq!((to.data[0], drawn(&s).data[0]), (RED, GREEN));
         assert_eq!(s.count_to(next + 2), 2);
-        s.draw_latched(&mut to);
+        s.draw_latched(&mut to.canvas());
         assert_eq!(to.data[0], GREEN);
     }
 
@@ -951,5 +1032,39 @@ mod tests {
         let file = png(&Pixels { width: 1, height: 1, data: vec![RED] });
         assert_eq!(&file[..8], b"\x89PNG\r\n\x1a\n");
         assert_eq!(&file[file.len() - 12..], [0, 0, 0, 0, b'I', b'E', b'N', b'D', 0xae, 0x42, 0x60, 0x82]);
+    }
+
+    #[test]
+    fn who_waits_for_the_display_wakes_at_the_refresh() {
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: as in C++
+        unsafe {
+            let layer = cap_layer_new(c"waits".as_ptr(), 0);
+            let w = cap_window_new(layer, 1, 1);
+            std::thread::sleep(Duration::from_nanos(2 * period()));
+            let seen = cap_screen_shown();
+            assert_eq!(cap_screen_wait_shown(seen, 1), seen, "nothing came");
+            cap_window_post(w, true);
+            let due = until((*w).slot + 1);
+            let start = Instant::now();
+            assert!(cap_screen_wait_shown(seen, 1000) > seen);
+            assert!(start.elapsed() + Duration::from_millis(1) >= due, "not before the refresh");
+            assert!(start.elapsed() < due + Duration::from_millis(50), "{:?}", start.elapsed());
+            cap_window_free(w);
+            cap_layer_release(layer);
+        }
+    }
+
+    #[test]
+    fn the_display_waits_for_as_long_as_the_app_draws() {
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        DRAWN.store(0, Relaxed);
+        assert_eq!(later(), period() / 3);
+        DRAWN.store(period() / 2, Relaxed);
+        assert_eq!(later(), period() / 2 + period() / 8);
+        DRAWN.store(u64::MAX / 2, Relaxed);
+        assert_eq!(later(), period() * 3 / 4);
+        super::drawn();
+        assert!(DRAWN.load(Relaxed) <= period());
     }
 }
