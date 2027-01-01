@@ -237,6 +237,20 @@ change("frameworks/base/libs/hwui/WebViewFunctorManager.cpp",
 }""",
         """void WebViewFunctor::reparentSurfaceControl(ASurfaceControl*) {
 }"""))
+# A list pulled beyond its end: see darwin/include/capdroid_stretch.h
+change("frameworks/base/libs/hwui/pipeline/skia/RenderNodeDrawable.cpp", ('#include "StretchMask.h"\n', '#include "StretchMask.h"\n#include "capdroid_stretch.h"\n'),
+       ("""                sk_sp<SkShader> stretchShader =
+                        stretch.getShader(bounds.width(), bounds.height(), snapshotImage, &matrix);
+                paint.setShader(stretchShader);
+                canvas->drawRect(SkRect::Make(dstBounds), paint);
+""", """                if (sk_sp<SkImage> made = stretchOnCpu(stretch, bounds.width(), bounds.height(), snapshotImage,
+                                                       {offset.x() - srcBounds.left(), offset.y() - srcBounds.top()}, dstBounds)) {
+                    canvas->drawImage(made, dstBounds.left(), dstBounds.top(), sampling, &paint);
+                } else {
+                    paint.setShader(stretch.getShader(bounds.width(), bounds.height(), snapshotImage, &matrix));
+                    canvas->drawRect(SkRect::Make(dstBounds), paint);
+                }
+"""))
 change("frameworks/base/libs/hwui/pipeline/skia/LayerDrawable.cpp", ("#include <shaders/shaders.h>\n", ""), ("if (context == nullptr) {", "if (false) {"))
 change("frameworks/base/libs/hwui/jni/android_graphics_TextureLayer.cpp", ("namespace android {\n", "#include <capdroid_frames.h>\nnamespace android {\n"),
        ("""    ASurfaceTexture* surfaceTexture = ASurfaceTexture_fromSurfaceTexture(env, surface);
