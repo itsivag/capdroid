@@ -249,7 +249,7 @@ final class ScreenView: NSView, NSMenuItemValidation {
     var image: CGImage? {
         didSet {
             let was = bottom
-            layer?.contents = image
+            layer?.contents = image?.surface ?? image
             paintBars()
             if bottom != was || image?.width != oldValue?.width || image?.height != oldValue?.height { needsLayout = true }
         }
