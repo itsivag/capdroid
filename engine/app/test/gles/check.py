@@ -71,7 +71,7 @@ try:
     lines = re.findall(r"frames: (.*)", said())
     for line in lines[:-1]:
         check(f"frames, {line}", line.endswith(": fine"))
-    check("all kinds of frames were tried", len(lines) == 10 and lines[-1] == "end")
+    check("all kinds of frames were tried", len(lines) == 17 and lines[-1] == "end")
     engine("ctl", NAME, "quit")
     app.wait(10)
 finally:

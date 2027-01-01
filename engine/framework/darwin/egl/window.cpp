@@ -1,12 +1,15 @@
 // What libEGL.so does on Android with windows, which ANGLE on macOS can only do with layers of Cocoa. A window surface is a
 // pbuffer here. Its pixels lie in memory that the graphics card and the processor share (an IOSurface), and eglSwapBuffers hands that
-// memory to the Android window and goes on with another one. Where that is not possible (see `sharing`), it reads the finished picture
+// memory to the Android window and goes on with another one. A multisampled window keeps one pbuffer of its own, whose samples the
+// graphics card puts together in such memory. Where sharing is not possible (see `sharing`), eglSwapBuffers reads the finished picture
 // and puts it into the window, which the processor draws into.
 // angle.py gives all the other names of EGL to ANGLE's own entry points.
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <EGL/eglext_angle.h>
 #include <GLES3/gl3.h>
+#include <GLES2/gl2ext.h>
+#include <GLES2/gl2ext_angle.h>
 
 #include <android/native_window.h>
 #include <system/window.h>
@@ -39,6 +42,9 @@ EGLSurface EGL_GetCurrentSurface(EGLint);
 EGLBoolean EGL_Initialize(EGLDisplay, EGLint*, EGLint*);
 EGLBoolean EGL_Terminate(EGLDisplay);
 EGLBoolean EGL_GetConfigAttrib(EGLDisplay, EGLConfig, EGLint, EGLint*);
+EGLBoolean EGL_GetConfigs(EGLDisplay, EGLConfig*, EGLint, EGLint*);
+EGLBoolean EGL_BindTexImage(EGLDisplay, EGLSurface, EGLint);
+EGLBoolean EGL_ReleaseTexImage(EGLDisplay, EGLSurface, EGLint);
 __eglMustCastToProperFunctionPointerType EGL_GetProcAddress(const char*);
 }
 
@@ -62,10 +68,11 @@ struct Window {
     ANativeWindow* window;
     EGLDisplay display;
     EGLConfig config;
+    EGLConfig plain;    // the one for shared memory: another one than `config` if that is multisampled
     EGLSurface buffer;  // the pbuffer that is drawn into
     int width, height;
     bool sharing;                 // frames are handed over, not copied
-    std::vector<Buffer> buffers;  // if so: all pbuffers of this size, `buffer` among them
+    std::vector<Buffer> buffers;  // if so: all pbuffers in shared memory, `buffer` among them unless it is multisampled
     int interval = 1;
     int64_t shown = 0;
     std::vector<uint8_t> pixels;
@@ -104,9 +111,23 @@ int attribute(EGLDisplay display, EGLConfig config, EGLint what) {
     return value;
 }
 
-// Frames of 16 bits have to be converted, and ANGLE puts the samples of a multisampled pbuffer together only when it is read
-bool shareable(EGLDisplay display, EGLConfig config) {
-    return attribute(display, config, EGL_RED_SIZE) == 8 && attribute(display, config, EGL_SAMPLES) <= 1;
+// The config for the shared memory of a window with this one, or null. Frames of 16 bits are not shared, as they have to be converted.
+// ANGLE gives each multisampled pbuffer samples and a depth buffer of its own, which is too much for every frame: so shared memory has none
+EGLConfig sharedConfig(EGLDisplay display, EGLConfig config) {
+    if (attribute(display, config, EGL_RED_SIZE) != 8) return nullptr;
+    if (attribute(display, config, EGL_SAMPLES) <= 1) return config;
+    EGLint count = 0;
+    EGL_GetConfigs(display, nullptr, 0, &count);
+    std::vector<EGLConfig> all(count);
+    EGL_GetConfigs(display, all.data(), count, &count);
+    for (EGLConfig c : all) {
+        const auto same = [&](EGLint what) { return attribute(display, c, what) == attribute(display, config, what); };
+        if (attribute(display, c, EGL_SAMPLES) <= 1 && attribute(display, c, EGL_DEPTH_SIZE) == 0 && attribute(display, c, EGL_STENCIL_SIZE) == 0 &&
+            same(EGL_RED_SIZE) && same(EGL_GREEN_SIZE) && same(EGL_BLUE_SIZE) && same(EGL_ALPHA_SIZE) && same(EGL_COLOR_COMPONENT_TYPE_EXT)) {
+            return c;
+        }
+    }
+    return nullptr;
 }
 
 // A pbuffer in shared memory. Its surface is EGL_NO_SURFACE if there is none to be had
@@ -145,7 +166,7 @@ void draw(Window* w, EGLSurface into) {
 bool begin(Window* w, int width, int height) {
     EGLSurface made = EGL_NO_SURFACE;
     std::vector<Buffer> buffers;
-    if (w->sharing) {
+    if (w->sharing && w->plain == w->config) {
         buffers.push_back(shared(w->display, w->config, width, height));
         made = buffers[0].surface;
         w->sharing = made != EGL_NO_SURFACE;
@@ -156,8 +177,10 @@ bool begin(Window* w, int width, int height) {
     }
     if (made == EGL_NO_SURFACE) return false;
     std::vector<EGLSurface> old;
-    for (const Buffer& b : w->buffers) old.push_back(b.surface);
-    if (old.empty() && w->buffer != EGL_NO_SURFACE) old.push_back(w->buffer);
+    for (const Buffer& b : w->buffers) {
+        if (b.surface != w->buffer) old.push_back(b.surface);
+    }
+    if (w->buffer != EGL_NO_SURFACE) old.push_back(w->buffer);
     w->buffers = std::move(buffers);
     w->width = width;
     w->height = height;
@@ -173,8 +196,8 @@ void follow(Window* w) {
 }
 
 // Shows the frame where it is. False if this window takes no such frames
-bool hand(Window* w) {
-    const auto at = std::find_if(w->buffers.begin(), w->buffers.end(), [w](const Buffer& b) { return b.surface == w->buffer; });
+bool hand(Window* w, EGLSurface finished) {
+    const auto at = std::find_if(w->buffers.begin(), w->buffers.end(), [finished](const Buffer& b) { return b.surface == finished; });
     if (at == w->buffers.end()) return false;
     const std::shared_ptr<Memory> memory = at->memory;
     if (IOSurfaceLock(memory->surface, kIOSurfaceLockReadOnly, nullptr) != 0) return false;
@@ -192,19 +215,63 @@ bool hand(Window* w) {
     return frame.taken;
 }
 
-// Goes on with a pbuffer that is not on the screen
-void next(Window* w) {
+// A pbuffer in shared memory that is not on the screen, or EGL_NO_SURFACE
+EGLSurface spare(Window* w) {
     for (const Buffer& b : w->buffers) {
-        if (!b.memory->shown) return draw(w, b.surface);
+        if (!b.memory->shown) return b.surface;
     }
-    const Buffer made = shared(w->display, w->config, w->width, w->height);
-    if (made.surface == EGL_NO_SURFACE) {
-        w->sharing = false;
-        begin(w, w->width, w->height);
-        return;
+    const Buffer made = shared(w->display, w->plain, w->width, w->height);
+    if (made.surface != EGL_NO_SURFACE) w->buffers.push_back(made);
+    return made.surface;
+}
+
+// Goes on with another pbuffer after a frame was handed over
+void next(Window* w) {
+    if (w->plain != w->config) return;  // that one was a copy
+    const EGLSurface into = spare(w);
+    if (into != EGL_NO_SURFACE) return draw(w, into);
+    w->sharing = false;
+    begin(w, w->width, w->height);
+}
+
+// Puts the samples of the frame together in shared memory, without disturbing what the app has bound. EGL_NO_SURFACE if that fails.
+// What it makes in the app's context is gone afterwards: the app may end the context at any time
+EGLSurface resolve(Window* w) {
+    const EGLSurface into = spare(w);
+    if (into == EGL_NO_SURFACE) return into;
+    const bool flat = attribute(w->display, w->plain, EGL_BIND_TO_TEXTURE_TARGET_ANGLE) == EGL_TEXTURE_2D;
+    const GLenum target = flat ? GL_TEXTURE_2D : GL_TEXTURE_RECTANGLE_ANGLE;
+    EGLint version = 2;
+    eglQueryContext(w->display, eglGetCurrentContext(), EGL_CONTEXT_CLIENT_VERSION, &version);
+    GLint from = 0, to = 0, bound = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &from);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &to);
+    glGetIntegerv(flat ? GL_TEXTURE_BINDING_2D : GL_TEXTURE_BINDING_RECTANGLE_ANGLE, &bound);
+    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+    GLuint texture = 0, framebuffer = 0;
+    glGenTextures(1, &texture);
+    glGenFramebuffers(1, &framebuffer);
+    glBindTexture(target, texture);
+    bool done = EGL_BindTexImage(w->display, into, EGL_BACK_BUFFER);
+    if (done) {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
+        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, target, texture, 0);
+        done = glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+        if (done) {
+            glDisable(GL_SCISSOR_TEST);
+            const auto blit = version >= 3 ? glBlitFramebuffer : glBlitFramebufferANGLE;
+            blit(0, 0, w->width, w->height, 0, 0, w->width, w->height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            if (scissor) glEnable(GL_SCISSOR_TEST);
+        }
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, from);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to);
+        EGL_ReleaseTexImage(w->display, into, EGL_BACK_BUFFER);
     }
-    w->buffers.push_back(made);
-    draw(w, made.surface);
+    glBindTexture(target, bound);
+    glDeleteFramebuffers(1, &framebuffer);
+    glDeleteTextures(1, &texture);
+    return done ? into : EGL_NO_SURFACE;
 }
 
 // Reads the frame without disturbing what the app has bound
@@ -264,7 +331,8 @@ EGLSurface create(EGLDisplay display, EGLConfig config, ANativeWindow* window) {
         return EGL_NO_SURFACE;
     }
     const int width = std::max(ask(window, NATIVE_WINDOW_WIDTH), 1), height = std::max(ask(window, NATIVE_WINDOW_HEIGHT), 1);
-    Window* w = new Window{window, display, config, EGL_NO_SURFACE, 0, 0, shareable(display, config)};
+    const EGLConfig plain = sharedConfig(display, config);
+    Window* w = new Window{window, display, config, plain, EGL_NO_SURFACE, 0, 0, plain != nullptr};
     if (!begin(w, width, height)) {
         delete w;
         return EGL_NO_SURFACE;
@@ -342,6 +410,8 @@ EGLBoolean EGLAPIENTRY eglSwapBuffers(EGLDisplay display, EGLSurface surface) {
     if (eglGetCurrentContext() == EGL_NO_CONTEXT || current[0] != surface) {
         return EGL_SwapBuffers(display, EGL_NO_SURFACE);  // fails, and says why
     }
+    const EGLSurface finished = w->sharing && w->plain != w->config ? resolve(w) : w->buffer;
+    w->sharing = w->sharing && finished != EGL_NO_SURFACE;
     if (w->sharing) {
         glFinish();
     } else {
@@ -352,7 +422,7 @@ EGLBoolean EGLAPIENTRY eglSwapBuffers(EGLDisplay display, EGLSurface surface) {
         if (wait > 0) usleep(useconds_t(wait / 1000));
     }
     w->shown = now();
-    if (w->sharing && !hand(w)) {
+    if (w->sharing && !hand(w, finished)) {
         w->sharing = false;  // an ImageReader, for example
         read(w);
     } else if (w->sharing) {

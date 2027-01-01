@@ -11,6 +11,7 @@ import android.opengl.EGLContext;
 import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
 import android.opengl.GLES20;
+import android.opengl.GLES30;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -61,7 +62,7 @@ public class Frames extends Activity implements SurfaceHolder.Callback {
 
     private void all() throws Exception {
         resized.await(10, TimeUnit.SECONDS);
-        int[][] kinds = {{8, 8, 8, 8, 0}, {8, 8, 8, 0, 0}, {5, 6, 5, 0, 0}, {8, 8, 8, 8, 4}};
+        int[][] kinds = {{8, 8, 8, 8, 0}, {8, 8, 8, 0, 0}, {5, 6, 5, 0, 0}, {8, 8, 8, 8, 4}, {8, 8, 8, 0, 4}};
         for (int[] kind : kinds) {
             String name = "" + kind[0] + kind[1] + kind[2] + kind[3] + (kind[4] > 0 ? " with samples" : "");
             try (Drawing d = new Drawing(view.getHolder().getSurface(), kind)) {
@@ -123,6 +124,7 @@ public class Frames extends Activity implements SurfaceHolder.Callback {
                 say("a frame that is kept is refused", true);
             }
         }
+        for (int version = 2; version <= 3; version++) samples(version);
         try (ImageReader reader = ImageReader.newInstance(64, 32, PixelFormat.RGBA_8888, 2); Drawing d = new Drawing(reader.getSurface(), kinds[0])) {
             boolean fine = true;
             for (int i = 0; i < 4; i++) {
@@ -139,6 +141,59 @@ public class Frames extends Activity implements SurfaceHolder.Callback {
         }
         System.loadLibrary("glestest");
         say("native code without OpenGL", paint(view.getHolder().getSurface(), 100, 50) == 0 && halves(copy(100, 50), true));
+    }
+
+    /** A multisampled window: its edges are smooth, it follows a new size, and a swap leaves alone what the app has set. */
+    private void samples(int version) throws Exception {
+        try (Drawing d = new Drawing(view.getHolder().getSurface(), new int[] {8, 8, 8, 8, 4}, version)) {
+            int w = width, h = height;
+            d.triangle();
+            int[] made = new int[3], got = new int[3];
+            GLES20.glGenTextures(1, made, 0);
+            GLES20.glGenFramebuffers(2, made, 1);
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE3);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, made[0]);
+            if (version == 3) {
+                GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, made[1]);
+                GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, made[2]);
+            } else {
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, made[1]);
+            }
+            GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
+            GLES20.glScissor(0, 0, 3, 3);
+            d.swap();
+            GLES20.glGetIntegerv(GLES20.GL_TEXTURE_BINDING_2D, got, 0);
+            GLES20.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, got, 1);
+            if (version == 3) GLES20.glGetIntegerv(GLES30.GL_READ_FRAMEBUFFER_BINDING, got, 2);
+            boolean kept = got[0] == made[0] && got[1] == made[version == 3 ? 2 : 1] && (version == 2 || got[2] == made[1]) && GLES20.glIsEnabled(GLES20.GL_SCISSOR_TEST);
+            say("samples leave what is bound, ES " + version, kept);
+            GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+
+            Bitmap picture = copy(w, h);
+            int between = 0;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int red = picture.getPixel(x, y) >> 16 & 0xff;
+                    if (red > 20 && red < 235) between++;
+                }
+            }
+            // red below the diagonal from the upper left to the lower right, black above it
+            say("samples make a smooth edge, ES " + version, between > 20 && picture.getPixel(2, h - 3) == 0xffff0000 && picture.getPixel(w - 3, 2) == 0xff000000);
+
+            int newWidth = w == 320 ? 260 : 320;
+            resized = new CountDownLatch(1);
+            runOnUiThread(() -> view.getHolder().setFixedSize(newWidth, 240));
+            resized.await(10, TimeUnit.SECONDS);
+            d.swap(); // the last one in the old size
+            boolean fine = true;
+            for (int i = 0; i < 5; i++) {
+                d.halves(i % 2 == 0, newWidth, 240);
+                d.swap();
+                fine &= halves(copy(newWidth, 240), i % 2 == 0);
+            }
+            say("samples in another size, ES " + version, fine);
+        }
     }
 
     /** The upper half red and the lower one blue, or the other way round. */
@@ -165,6 +220,10 @@ public class Frames extends Activity implements SurfaceHolder.Callback {
         final EGLSurface surface;
 
         Drawing(Surface on, int[] kind) {
+            this(on, kind, 2);
+        }
+
+        Drawing(Surface on, int[] kind, int version) {
             EGL14.eglInitialize(display, new int[1], 0, new int[1], 0);
             EGLConfig[] found = new EGLConfig[64];
             int[] count = new int[1];
@@ -182,7 +241,7 @@ public class Frames extends Activity implements SurfaceHolder.Callback {
                 if (same) config = found[i];
             }
             if (config == null) throw new IllegalStateException("no such config");
-            context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, new int[] {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
+            context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, new int[] {EGL14.EGL_CONTEXT_CLIENT_VERSION, version, EGL14.EGL_NONE}, 0);
             surface = EGL14.eglCreateWindowSurface(display, config, on, new int[] {EGL14.EGL_NONE}, 0);
             if (!EGL14.eglMakeCurrent(display, surface, surface, context)) throw new IllegalStateException("eglMakeCurrent: " + EGL14.eglGetError());
         }
@@ -195,6 +254,27 @@ public class Frames extends Activity implements SurfaceHolder.Callback {
             GLES20.glClearColor(redOnTop ? 1 : 0, 0, redOnTop ? 0 : 1, 1);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+        }
+
+        void triangle() {
+            int program = GLES20.glCreateProgram();
+            String[] sources = {"attribute vec4 at; void main() { gl_Position = at; }", "void main() { gl_FragColor = vec4(1, 0, 0, 1); }"};
+            for (int i = 0; i < 2; i++) {
+                int shader = GLES20.glCreateShader(i == 0 ? GLES20.GL_VERTEX_SHADER : GLES20.GL_FRAGMENT_SHADER);
+                GLES20.glShaderSource(shader, sources[i]);
+                GLES20.glCompileShader(shader);
+                GLES20.glAttachShader(program, shader);
+            }
+            GLES20.glBindAttribLocation(program, 0, "at");
+            GLES20.glLinkProgram(program);
+            GLES20.glUseProgram(program);
+            GLES20.glClearColor(0, 0, 0, 1);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            java.nio.FloatBuffer corners = ByteBuffer.allocateDirect(24).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer();
+            corners.put(new float[] {-1, 1, -1, -1, 1, -1}).position(0);
+            GLES20.glVertexAttribPointer(0, 2, GLES20.GL_FLOAT, false, 0, corners);
+            GLES20.glEnableVertexAttribArray(0);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 3);
         }
 
         void swap() {
