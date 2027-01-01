@@ -1,0 +1,694 @@
+{
+ "date": "2027-01-01",
+ "commit": "48d1795",
+ "mac": "Mac16,12, Apple M4, 16 GB",
+ "macos": "26.6.2",
+ "power": "AC",
+ "refresh_rate": 60,
+ "display": "720x1600",
+ "also_running": "a phone with its home app and a few others, load about 2",
+ "direct_path": {
+  "anim": {
+   "fps": 52.3,
+   "engine_fps": 60.0,
+   "gap_p50_ms": 16.7,
+   "gap_p99_ms": 34.0,
+   "late_percent": 14.8,
+   "cpu_percent": 25
+  },
+  "list": [
+   {
+    "how": "drag",
+    "fps": 51.8,
+    "gap_ms": {
+     "p50": 17.2,
+     "p95": 33.6,
+     "p99": 33.8,
+     "max": 50.1
+    },
+    "late_percent": 15.1,
+    "app_frames": 635,
+    "app_frame_ms": {
+     "p50": 3.0,
+     "p95": 4.7,
+     "p99": 6.7
+    },
+    "cpu_percent": 10
+   },
+   {
+    "how": "drag",
+    "fps": 59.0,
+    "gap_ms": {
+     "p50": 16.7,
+     "p95": 17.8,
+     "p99": 33.4,
+     "max": 34.4
+    },
+    "late_percent": 1.8,
+    "app_frames": 633,
+    "app_frame_ms": {
+     "p50": 4.2,
+     "p95": 5.6,
+     "p99": 5.8
+    },
+    "cpu_percent": 30
+   },
+   {
+    "how": "fling",
+    "fps": 58.0,
+    "gap_ms": {
+     "p50": 16.8,
+     "p95": 18.0,
+     "p99": 33.6,
+     "max": 33.7
+    },
+    "late_percent": 3.5,
+    "app_frames": 685,
+    "app_frame_ms": {
+     "p50": 4.6,
+     "p95": 7.2,
+     "p99": 8.0
+    },
+    "cpu_percent": 29
+   },
+   {
+    "how": "fling",
+    "fps": 59.2,
+    "gap_ms": {
+     "p50": 16.8,
+     "p95": 17.4,
+     "p99": 32.9,
+     "max": 33.9
+    },
+    "late_percent": 1.4,
+    "app_frames": 685,
+    "app_frame_ms": {
+     "p50": 5.1,
+     "p95": 7.5,
+     "p99": 8.0
+    },
+    "cpu_percent": 31
+   },
+   {
+    "how": "drag",
+    "engine_fps": 59.4,
+    "fps": 58.7,
+    "gap_ms": {
+     "p50": 16.8,
+     "p95": 17.6,
+     "p99": 33.5,
+     "max": 65.2
+    },
+    "late_percent": 1.6,
+    "app_frames": 637,
+    "app_frame_ms": {
+     "p50": 5.0,
+     "p95": 6.1,
+     "p99": 6.9
+    },
+    "cpu_percent": 36
+   },
+   {
+    "how": "drag",
+    "engine_fps": 59.9,
+    "fps": 53.9,
+    "gap_ms": {
+     "p50": 16.8,
+     "p95": 33.6,
+     "p99": 33.8,
+     "max": 35.5
+    },
+    "late_percent": 11.4,
+    "app_frames": 633,
+    "app_frame_ms": {
+     "p50": 4.1,
+     "p95": 6.2,
+     "p99": 6.8
+    },
+    "cpu_percent": 24
+   },
+   {
+    "how": "fling",
+    "engine_fps": 59.9,
+    "fps": 59.7,
+    "gap_ms": {
+     "p50": 16.9,
+     "p95": 17.4,
+     "p99": 18.1,
+     "max": 33.9
+    },
+    "late_percent": 0.5,
+    "app_frames": 686,
+    "app_frame_ms": {
+     "p50": 5.6,
+     "p95": 7.2,
+     "p99": 7.8
+    },
+    "cpu_percent": 34
+   },
+   {
+    "how": "fling back",
+    "engine_fps": 59.9,
+    "fps": 59.4,
+    "gap_ms": {
+     "p50": 16.8,
+     "p95": 17.6,
+     "p99": 32.8,
+     "max": 33.9
+    },
+    "late_percent": 1.1,
+    "app_frames": 686,
+    "app_frame_ms": {
+     "p50": 5.6,
+     "p95": 7.4,
+     "p99": 7.9
+    },
+    "cpu_percent": 34
+   }
+  ],
+  "web": {
+   "runs": [
+    {
+     "how": "drag",
+     "engine_fps": 59.8,
+     "fps": 46.7,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 34.0,
+      "p99": 34.4,
+      "max": 34.5
+     },
+     "late_percent": 28.4,
+     "app_frames": 630,
+     "app_frame_ms": {
+      "p50": 7.1,
+      "p95": 7.9,
+      "p99": 8.4
+     },
+     "cpu_percent": 40
+    },
+    {
+     "how": "drag",
+     "engine_fps": 59.8,
+     "fps": 49.3,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 33.8,
+      "p99": 34.3,
+      "max": 34.8
+     },
+     "late_percent": 21.6,
+     "app_frames": 627,
+     "app_frame_ms": {
+      "p50": 4.9,
+      "p95": 7.8,
+      "p99": 8.4
+     },
+     "cpu_percent": 32
+    },
+    {
+     "how": "fling",
+     "engine_fps": 59.8,
+     "fps": 43.9,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 34.2,
+      "p99": 34.5,
+      "max": 50.7
+     },
+     "late_percent": 35.8,
+     "app_frames": 705,
+     "app_frame_ms": {
+      "p50": 6.7,
+      "p95": 8.3,
+      "p99": 8.5
+     },
+     "cpu_percent": 40
+    },
+    {
+     "how": "drag",
+     "engine_fps": 59.8,
+     "fps": 46.0,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 33.9,
+      "p99": 34.2,
+      "max": 34.4
+     },
+     "late_percent": 30.6,
+     "app_frames": 631,
+     "app_frame_ms": {
+      "p50": 6.7,
+      "p95": 8.2,
+      "p99": 8.6
+     },
+     "cpu_percent": 38
+    },
+    {
+     "how": "drag",
+     "engine_fps": 59.8,
+     "fps": 44.9,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 34.0,
+      "p99": 34.3,
+      "max": 34.4
+     },
+     "late_percent": 33.6,
+     "app_frames": 629,
+     "app_frame_ms": {
+      "p50": 6.6,
+      "p95": 8.5,
+      "p99": 9.3
+     },
+     "cpu_percent": 39
+    },
+    {
+     "how": "fling",
+     "engine_fps": 59.9,
+     "fps": 45.6,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 34.0,
+      "p99": 34.3,
+      "max": 34.6
+     },
+     "late_percent": 31.7,
+     "app_frames": 703,
+     "app_frame_ms": {
+      "p50": 6.4,
+      "p95": 8.5,
+      "p99": 8.8
+     },
+     "cpu_percent": 41
+    },
+    {
+     "how": "drag",
+     "engine_fps": 59.8,
+     "fps": 46.7,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 33.9,
+      "p99": 34.2,
+      "max": 34.4
+     },
+     "late_percent": 28.5,
+     "app_frames": 631,
+     "app_frame_ms": {
+      "p50": 6.0,
+      "p95": 8.3,
+      "p99": 8.7
+     },
+     "cpu_percent": 36
+    },
+    {
+     "how": "drag",
+     "engine_fps": 59.8,
+     "fps": 44.2,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 33.9,
+      "p99": 34.1,
+      "max": 34.3
+     },
+     "late_percent": 35.8,
+     "app_frames": 628,
+     "app_frame_ms": {
+      "p50": 6.9,
+      "p95": 8.5,
+      "p99": 9.3
+     },
+     "cpu_percent": 39
+    },
+    {
+     "how": "fling",
+     "engine_fps": 59.8,
+     "fps": 44.0,
+     "gap_ms": {
+      "p50": 17.1,
+      "p95": 34.0,
+      "p99": 34.2,
+      "max": 50.9
+     },
+     "late_percent": 35.6,
+     "app_frames": 709,
+     "app_frame_ms": {
+      "p50": 6.3,
+      "p95": 8.5,
+      "p99": 9.1
+     },
+     "cpu_percent": 39
+    },
+    {
+     "how": "drag",
+     "engine_fps": 59.8,
+     "fps": 57.2,
+     "gap_ms": {
+      "p50": 16.7,
+      "p95": 19.1,
+      "p99": 33.6,
+      "max": 33.8
+     },
+     "late_percent": 5.0,
+     "app_frames": 630,
+     "app_frame_ms": {
+      "p50": 5.1,
+      "p95": 8.1,
+      "p99": 9.0
+     },
+     "cpu_percent": 28
+    },
+    {
+     "how": "drag",
+     "engine_fps": 59.8,
+     "fps": 53.5,
+     "gap_ms": {
+      "p50": 17.0,
+      "p95": 33.5,
+      "p99": 33.7,
+      "max": 34.3
+     },
+     "late_percent": 12.2,
+     "app_frames": 628,
+     "app_frame_ms": {
+      "p50": 5.4,
+      "p95": 8.7,
+      "p99": 9.3
+     },
+     "cpu_percent": 33
+    },
+    {
+     "how": "fling",
+     "engine_fps": 59.8,
+     "fps": 54.9,
+     "gap_ms": {
+      "p50": 17.0,
+      "p95": 33.4,
+      "p99": 33.9,
+      "max": 51.0
+     },
+     "late_percent": 9.0,
+     "app_frames": 701,
+     "app_frame_ms": {
+      "p50": 5.0,
+      "p95": 8.5,
+      "p99": 9.6
+     },
+     "cpu_percent": 33
+    },
+    {
+     "how": "fling back",
+     "engine_fps": 59.8,
+     "fps": 54.5,
+     "gap_ms": {
+      "p50": 17.0,
+      "p95": 33.4,
+      "p99": 33.7,
+      "max": 34.0
+     },
+     "late_percent": 10.1,
+     "app_frames": 707,
+     "app_frame_ms": {
+      "p50": 5.3,
+      "p95": 8.6,
+      "p99": 9.2
+     },
+     "cpu_percent": 37
+    }
+   ],
+   "left_out": "3 flings that stood at the end of the page"
+  },
+  "anim_fps_of_all_runs": [
+   45.0,
+   56.2,
+   52.8,
+   52.3
+  ]
+ },
+ "direct_path_120hz": {
+  "anim": {
+   "fps": 114.4,
+   "engine_fps": 120.1,
+   "gap_p50_ms": 8.3,
+   "gap_p99_ms": 17.0,
+   "late_percent": 4.9,
+   "cpu_percent": 45
+  },
+  "list": {
+   "runs": [
+    {
+     "how": "drag",
+     "engine_fps": 113.5,
+     "fps": 88.2,
+     "gap_ms": {
+      "p50": 8.6,
+      "p95": 17.2,
+      "p99": 41.2,
+      "max": 74.6
+     },
+     "late_percent": 29.3,
+     "app_frames": 1211,
+     "app_frame_ms": {
+      "p50": 2.0,
+      "p95": 3.6,
+      "p99": 43.4
+     },
+     "cpu_percent": 40
+    },
+    {
+     "how": "drag",
+     "engine_fps": 86.7,
+     "fps": 86.5,
+     "gap_ms": {
+      "p50": 8.8,
+      "p95": 17.4,
+      "p99": 18.1,
+      "max": 24.9
+     },
+     "late_percent": 38.5,
+     "app_frames": 930,
+     "app_frame_ms": {
+      "p50": 3.7,
+      "p95": 4.8,
+      "p99": 5.2
+     },
+     "cpu_percent": 43
+    },
+    {
+     "how": "fling",
+     "engine_fps": 119.9,
+     "fps": 110.2,
+     "gap_ms": {
+      "p50": 8.4,
+      "p95": 16.7,
+      "p99": 17.5,
+      "max": 18.5
+     },
+     "late_percent": 8.9,
+     "app_frames": 1368,
+     "app_frame_ms": {
+      "p50": 3.3,
+      "p95": 4.7,
+      "p99": 5.3
+     },
+     "cpu_percent": 41
+    },
+    {
+     "how": "fling back",
+     "engine_fps": 119.4,
+     "fps": 115.2,
+     "gap_ms": {
+      "p50": 8.4,
+      "p95": 9.9,
+      "p99": 17.3,
+      "max": 18.3
+     },
+     "late_percent": 4.2,
+     "app_frames": 1361,
+     "app_frame_ms": {
+      "p50": 3.7,
+      "p95": 4.8,
+      "p99": 5.2
+     },
+     "cpu_percent": 51
+    }
+   ],
+   "memory_mb": 134
+  }
+ },
+ "touch_ms": [
+  {
+   "p50": 28.6,
+   "p95": 36.1,
+   "max": 36.4
+  },
+  {
+   "p50": 26.3,
+   "p95": 34.3,
+   "max": 34.5
+  },
+  {
+   "p50": 12.7,
+   "p95": 36.7,
+   "max": 37.8
+  },
+  {
+   "p50": 28.4,
+   "p95": 35.5,
+   "max": 37.0
+  }
+ ],
+ "screenshot_ms_p50": 7.4,
+ "cold_s": {
+  "bench": {
+   "installing": 1.14,
+   "later": [
+    0.27,
+    0.26,
+    0.27,
+    0.28,
+    0.27,
+    0.28,
+    0.26,
+    0.26
+   ],
+   "median": 0.27
+  },
+  "a photo app": {
+   "installing": 1.15,
+   "later": [
+    0.44,
+    0.42,
+    0.42,
+    0.42,
+    0.42,
+    0.4,
+    0.42,
+    0.42
+   ],
+   "median": 0.42
+  },
+  "a browser": {
+   "installing": 1.9,
+   "later": [
+    0.61,
+    0.56,
+    0.56,
+    0.55,
+    0.55,
+    0.56,
+    0.79,
+    0.59
+   ],
+   "median": 0.56
+  },
+  "a camera app": {
+   "installing": 1.49,
+   "later": [
+    0.39,
+    0.38,
+    0.37,
+    0.35,
+    0.37,
+    0.36,
+    0.44,
+    0.36
+   ],
+   "median": 0.37
+  },
+  "settings": {
+   "installing": 1.12,
+   "later": [
+    0.26,
+    0.28,
+    0.34,
+    0.28,
+    0.29,
+    0.28,
+    0.28,
+    0.27
+   ],
+   "median": 0.28
+  }
+ },
+ "cold_median_s": {
+  "bench": 0.27,
+  "a photo app": 0.42,
+  "a browser": 0.56,
+  "a camera app": 0.37,
+  "settings": 0.28
+ },
+ "idle": {
+  "bench": {
+   "cpu_percent": 0.0,
+   "memory_mb": 97
+  },
+  "a photo app": {
+   "cpu_percent": 0.0,
+   "memory_mb": 118
+  },
+  "a browser": {
+   "cpu_percent": 0.0,
+   "memory_mb": 321
+  },
+  "a camera app": {
+   "cpu_percent": 32.1,
+   "memory_mb": 155
+  },
+  "settings": {
+   "cpu_percent": 0.1,
+   "memory_mb": 99
+  }
+ },
+ "memory_footprint": {
+  "list after scrolling": 128,
+  "web after scrolling": 405
+ },
+ "cpu_percent": {
+  "list while scrolling": [
+   10,
+   30,
+   29,
+   31,
+   36,
+   24,
+   34,
+   34
+  ],
+  "web while scrolling": [
+   40,
+   32,
+   40,
+   38,
+   39,
+   41,
+   36,
+   39,
+   39,
+   28,
+   33,
+   33,
+   37
+  ]
+ },
+ "wikipedia": "not measured",
+ "window_on_the_mac": "not measured",
+ "phone_open_to_home": "not measured",
+ "touch_ms_spread_evenly": [
+  {
+   "p50": 26.1,
+   "p95": 36.6,
+   "max": 38.0
+  },
+  {
+   "p50": 27.1,
+   "p95": 35.7,
+   "max": 36.9
+  },
+  {
+   "p50": 26.9,
+   "p95": 35.2,
+   "max": 36.9
+  }
+ ]
+}
