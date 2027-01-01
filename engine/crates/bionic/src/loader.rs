@@ -84,7 +84,7 @@ pub fn set_host_folder(path: &str) {
 }
 
 /// Only one library is loaded at a time, but its constructors may load others.
-fn turn<T>(f: impl FnOnce() -> T) -> T {
+pub fn turn<T>(f: impl FnOnce() -> T) -> T {
     static WHO: Mutex<(usize, usize)> = Mutex::new((0, 0));
     static FREE: std::sync::Condvar = std::sync::Condvar::new();
     let me = unsafe { pthread_self() } as usize;
@@ -138,6 +138,8 @@ fn system(library: &str, name: &CStr) -> Option<usize> {
     if gl::is(library) {
         return own("libangle.so").map(|a| gl::guest(name, a));
     }
+    // An app that is linked with libandroid.so before libEGL.so asks the former for OpenGL's functions too, and is answered, as it uses ANGLE
+    let own = |file: &str| own(file).map(|a| if defined_in(a).ends_with("/libangle.so") { gl::guest(name, a) } else { a });
     own(library).or_else(|| match library {
         // what these have is part of the runtime itself
         "liblog.so" => found(RTLD_DEFAULT as *mut c_void),

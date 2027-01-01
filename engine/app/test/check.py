@@ -101,6 +101,11 @@ try:
 finally:
     if app.poll() is None:
         app.kill()
+media = engine("run", "org.capdroid.test.first", "--instance", NAME, "--activity", "org.capdroid.test.first.Media", "--headless", "--timeout", "15", ok=False)
+said = [line for line in (media.stdout + media.stderr).splitlines() if "MEDIATEST" in line or "AssertionError" in line]
+check(f"has media sessions and controllers of them ({sum(': pass ' in line for line in said)} checks)", any(line.endswith(": done") for line in said))
+if failed:
+    print(*said[-3:], sep="\n")
 check("uninstalls", not engine("uninstall", "--instance", NAME, "org.capdroid.test.first").returncode and not list((B / "phone/run/first/data/app").glob("org.capdroid.test.first*")))
 check("keeps its WebView", "belongs to the phone itself" in engine("uninstall", "--instance", NAME, "com.android.webview", ok=False).stderr
       and list((B / "phone/run/first/data/app").glob("com.android.webview-*/base.apk")))

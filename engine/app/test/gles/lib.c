@@ -1,10 +1,38 @@
 // Native code with EGL and OpenGL ES, and the calls whose arguments Android and macOS do not pass alike: glTexSubImage3D and
-// glBlitFramebuffer, asked for by name and linked.
+// glBlitFramebuffer, asked for by name and linked, and those with a GLboolean.
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <android/native_window_jni.h>
 #include <jni.h>
 #include <stdio.h>
+
+// Android's compilers leave the upper bits of a register as they were when an argument has only 8: a GL_FALSE can come as 0x100.
+// These types let the test do that on purpose.
+typedef void (*Mask)(unsigned);
+typedef void (*Masks)(unsigned, unsigned, unsigned, unsigned);
+typedef void (*Coverage)(float, unsigned);
+typedef void (*Pointer)(GLuint, GLint, GLenum, unsigned, GLsizei, const void *);
+
+static int narrow(Mask depthMask) {
+    GLboolean depth = 9, colours[4] = {9, 9, 9, 9}, invert = 9;
+    GLfloat coverage = 9;
+    GLint normalized = 9;
+    depthMask(0x100);
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &depth);
+    ((Masks) glColorMask)(0x100, 0x101, 0xff00, 0x1);
+    glGetBooleanv(GL_COLOR_WRITEMASK, colours);
+    ((Coverage) glSampleCoverage)(0.5f, 0x100);
+    glGetFloatv(GL_SAMPLE_COVERAGE_VALUE, &coverage);
+    glGetBooleanv(GL_SAMPLE_COVERAGE_INVERT, &invert);
+    ((Pointer) glVertexAttribPointer)(0, 2, GL_FLOAT, 0x100, 8, 0);
+    glGetVertexAttribiv(0, GL_VERTEX_ATTRIB_ARRAY_NORMALIZED, &normalized);
+    int fine = depth == 0 && colours[0] == 0 && colours[1] == 1 && colours[2] == 0 && colours[3] == 1 && coverage == 0.5f && invert == 0 && normalized == 0;
+    depthMask(0x101);
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &depth);
+    ((Masks) glColorMask)(1, 1, 1, 1);
+    glSampleCoverage(1, GL_FALSE);
+    return fine && depth == 1;
+}
 
 static const char *run(void) {
     static char text[128];
@@ -17,6 +45,8 @@ static const char *run(void) {
     EGLSurface surface = eglCreatePbufferSurface(display, config, (const EGLint[]) {EGL_WIDTH, 4, EGL_HEIGHT, 4, EGL_NONE});
     EGLContext context = eglCreateContext(display, config, EGL_NO_CONTEXT, (const EGLint[]) {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE});
     if (!eglMakeCurrent(display, surface, surface, context)) return "not current";
+
+    if (!narrow((Mask) glDepthMask) || !narrow((Mask) eglGetProcAddress("glDepthMask"))) return "a GLboolean is not read as Android passes it";
 
     GLuint textures[2], frames[2];
     glGenTextures(2, textures);

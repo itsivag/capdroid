@@ -8,6 +8,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".Second" />
+        <activity android:name=".Media" android:exported="true" />
         <activity android:name=".Storage" android:exported="true" />
     </application>
 </manifest>

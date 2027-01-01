@@ -51,11 +51,10 @@ final class Away {
         Trace.expect("  back", "T.restart T.start T.resume T.postResume T.top+ B.restart B.start | T.restart T.start T.resume T.postResume B.restart B.start T.top+", Cases.show());
         Cases.finish("T").run();
         Cases.settle();
-        Trace.onMain(() -> Cases.act("B").finish());
-        Trace.expect("home while B finishes", "", () -> { Cases.home().run(); Cases.settle(); });
+        // expect() says what comes before its work: that B finishes or starts is part of it
+        Trace.expect("home while B finishes", "", () -> { Cases.finish("B").run(); Cases.home().run(); Cases.settle(); });
         Trace.expect("  A comes back", BACK, Cases.show());
-        Trace.onMain(() -> Cases.act("A").startActivity(new Intent(Cases.act("A"), Acts.B.class)));
-        Trace.expect("home while B starts", "", () -> { Cases.home().run(); Cases.settle(); });
+        Trace.expect("home while B starts", "", () -> { Cases.start("A", "B").run(); Cases.home().run(); Cases.settle(); });
         Trace.expect("  B is there afterwards", "", () -> { Cases.show().run(); Cases.settle(); });
         Trace.check("  and in front", () -> Cases.act("B").resumedTop && Cases.act("B").focus);
         Cases.finish("B").run();

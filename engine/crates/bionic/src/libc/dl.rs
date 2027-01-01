@@ -58,7 +58,12 @@ fn handle(h: *mut c_void) -> Option<Handle> {
     loader::loaded().into_iter().find(|l| Arc::as_ptr(l) == h as *const Library).map(Handle::Own)
 }
 
+/// As on Android, whoever asks while another thread loads a library waits for it: one that is listed may not be ready yet.
 unsafe fn load(name: *const c_char, flags: c_int, file: Option<(&std::fs::File, u64)>, caller: usize) -> *mut c_void {
+    loader::turn(|| load_now(name, flags, file, caller))
+}
+
+unsafe fn load_now(name: *const c_char, flags: c_int, file: Option<(&std::fs::File, u64)>, caller: usize) -> *mut c_void {
     if name.is_null() {
         return &EVERYTHING as *const u8 as *mut c_void;
     }
@@ -155,7 +160,7 @@ with_caller! {
 unsafe fn lookup(h: *mut c_void, name: &CStr, caller: usize) -> Option<usize> {
     let everywhere = || loader::SYSTEM.iter().find_map(|s| loader::system_symbol(s, name));
     match handle(h)? {
-        Handle::Everything => loader::loaded().iter().find_map(|l| loader::own_symbol(l, name)).or_else(everywhere),
+        Handle::Everything => loader::turn(|| loader::loaded().iter().find_map(|l| loader::own_symbol(l, name))).or_else(everywhere),
         Handle::Next => loader::at(caller).and_then(|l| loader::next_symbol(&l, name)).or_else(everywhere),
         Handle::System(s) => loader::system_symbol(s, name),
         Handle::Own(l) => loader::symbol(&l, name),
