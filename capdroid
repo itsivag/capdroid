@@ -10,6 +10,7 @@ import ctypes
 import fcntl
 import functools
 import hashlib
+import importlib.machinery
 import importlib.util
 import json
 import mimetypes
@@ -1397,19 +1398,40 @@ def bridge_library():
     return library if sys.platform == "darwin" and library.is_file() else None
 
 
+COMPILED = FIRST_HOME / "compiled"  # not next to the source, which may be in the signed app
+compiling = threading.Lock()
+
+
+def compiled(name, file):
+    """A file's code, which is kept for the next time. Python checks that it is the file's."""
+    with compiling:
+        before = sys.pycache_prefix, sys.dont_write_bytecode
+        sys.pycache_prefix, sys.dont_write_bytecode = str(COMPILED), False
+        try:
+            return importlib.machinery.SourceFileLoader(name, str(file)).get_code(name)
+        finally:
+            sys.pycache_prefix, sys.dont_write_bytecode = before
+
+
+def go_on(*args, env=None):
+    """Become a process that starts with the compiled code. Python compiles the program that it is given each time, and then keeps the 16 MB that
+    this took for as long as it runs."""
+    compiled("__main__", __file__)
+    start = (f"import sys; sys.argv = sys.argv[1:]; __file__ = sys.argv[0]; sys.path = [p or __file__.rpartition('/')[0] for p in sys.path]; "
+             f"import importlib.machinery as m; before, sys.pycache_prefix = sys.pycache_prefix, {str(COMPILED)!r}; "
+             "code = m.SourceFileLoader('__main__', __file__).get_code('__main__'); sys.pycache_prefix = before; gone_on = True; exec(code)")
+    sys.stdout.flush()
+    os.execve(sys.executable, [sys.executable, "-B", "-c", start, os.path.abspath(__file__), *args], os.environ if env is None else env)
+
+
 def load_module(name):
     """switchboard.py, through which apps ask the phone for something, or installer.py. They come with the library."""
     here = Path(__file__).resolve().parent
     file = next((f for f in (here / "CapDroid.app/Contents/Resources/bridge" / f"{name}.py", here / "bridge" / f"{name}.py") if f.is_file()), None)
     if not file:
         raise Error(f"{name}.py is missing next to capdroid ({here}); run screen/build.sh")
-    spec = importlib.util.spec_from_file_location(name, file)
-    module = importlib.util.module_from_spec(spec)
-    keep, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # nothing new in the signed app
-    try:
-        spec.loader.exec_module(module)
-    finally:
-        sys.dont_write_bytecode = keep
+    module = importlib.util.module_from_spec(importlib.util.spec_from_file_location(name, file))
+    exec(compiled(name, file), module.__dict__)
     return module
 
 
@@ -3563,6 +3585,8 @@ def prepare_phone(number):
 
 
 def cmd_home(o):
+    if __name__ == "__main__" and "gone_on" not in globals():
+        go_on(*sys.argv[1:])
     if "APKBOX_HELD" in os.environ:
         held = os.environ.pop("APKBOX_HELD")   # `capdroid new` has it already
         os.set_inheritable(int(held), False)
@@ -3590,8 +3614,7 @@ def cmd_new(o):
             held.close()
             continue
         os.set_inheritable(held.fileno(), True)
-        sys.stdout.flush()
-        os.execve(sys.executable, [sys.executable, "-B", __file__, "home", *(["--headless"] if o.headless else [])], {**env, "APKBOX_HELD": str(held.fileno())})
+        go_on("home", *(["--headless"] if o.headless else []), env={**env, "APKBOX_HELD": str(held.fileno())})
     raise Error("nine phones are open already")
 
 
