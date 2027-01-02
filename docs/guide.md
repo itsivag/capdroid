@@ -248,7 +248,7 @@ Many apps need Google Play services, which CapDroid's engine does not have. [mic
 
 The first time the phone opens, it downloads microG (113 MB, from the microG project's releases on GitHub) and checks it.
 You can use the phone meanwhile; apps that need Play services work once that is done. microG starts with the first app that
-uses Play services and ends 2 minutes after the last one. With push messages on, it runs all the time. While it runs, it takes about 400 MB of memory.
+uses Play services and ends 2 minutes after the last one. With push messages on, it runs all the time.
 
 ```bash
 capdroid microg off    # do without it; before the first start, this also avoids the download
@@ -395,7 +395,8 @@ only one you trust. Apps that are open notice a change the next time they start.
 
 ## Memory
 
-The phone uses about 300 to 420 MB on the home screen.
+The phone has no fixed amount of memory: each open app is a Mac process and uses its own. On one Mac, the home screen took 58 MB and the
+window 47 MB right after opening ([how it was measured](../README.md#measurements)). Helper processes and open apps come on top.
 
 ```bash
 capdroid memory         # what each part of the open phone uses
@@ -447,7 +448,8 @@ are in `~/.apkbox`. `capdroid COMMAND --help` lists the options of a command.
 
 ## Compared with apksim
 
-This compares CapDroid with the `apksim` command in Google's Android CLI. CapDroid no longer uses apksim and has its own engine. The open
+CapDroid up to version 1.22.7 ran apps with the `apksim` command in Google's Android CLI. It now has [its own engine](../README.md#the-engine)
+and does not use apksim any more. This compares CapDroid with apksim as it was in Android CLI 1.1.17205650, the last one that CapDroid was tested with. The open
 source project [aglose/apksim](https://github.com/aglose/apksim) is a separate program with the same name, and is not part of this comparison.
 
 Google's apksim describes itself as "No home screen, no system UI: just the app". CapDroid has the rest:

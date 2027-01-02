@@ -7,7 +7,7 @@ CapDroid's own engine runs one app per process, so every app on the phone is an 
 | Part | What it does |
 |---|---|
 | `capdroid` | One Python file without dependencies. Starts and stops the apps, wakes closed ones, and is the adb device. |
-| `engine/` | CapDroid's engine: Android's runtime and framework, built from AOSP for Apple silicon, and the `capdroid-engine` command. See [engine/README.md](../engine/README.md). |
+| `engine/` | CapDroid's engine: Android's runtime and framework, built from AOSP for Apple silicon, and the `capdroid-engine` command, a host written in Rust. See [engine/README.md](../engine/README.md). |
 | `launcher/` | The home screen, notification tray and quick settings: an ordinary Android app, `launcher.apk`. |
 | `screen/` | The phone's window, `CapDroid.app`: shows the app in front, and draws splash screens, gestures, recent apps, pop-ups and skins. |
 | `bridge/` | A small library loaded into every app: touches and pictures for the window, lifecycle, notifications, and Binder calls, screens and broadcasts between apps. See [bridge/README.md](../bridge/README.md). |
@@ -21,7 +21,7 @@ First [build the engine](../engine/README.md#building) with `engine/build.sh`. `
 Without an engine, `capdroid` stops and says so. That build always packs WebView through `engine/app/webview.py`. Gboard is not part of it.
 
 In a fresh clone, run these in this order; after a change, only what applies. It takes the Android SDK (platform 36,
-build-tools 36.0.0 and an NDK), a JDK (Android Studio's is found by itself) and Xcode's command line tools.
+build-tools 36.0.0 and an NDK), a JDK (Android Studio's is found by itself) and Xcode's command line tools. The engine needs more, see there.
 
 ```bash
 launcher/build.sh      # the home screen
@@ -86,4 +86,24 @@ bridge/test/mirror/run.sh   # the phone in Android Studio's Running Devices; Stu
 bridge/test/bars/run.sh     # status bar, navigation bar and volume, for older and newer apps
 bridge/test/update/run.sh   # updates of the Mac app, with made-up releases; "run.sh github" also tries the real one
 bridge/test/uiautomator/run.sh  # adb's uiautomator dump and screencap
+```
+
+### Test results
+
+On 2 January 2027, at commit `b0506ae`, on a MacBook Air (M4, 16 GB) with macOS 26.6.2:
+
+- All 50 suites of the bridge that were run passed. microG's suite was not run, as something it needs was missing.
+- Of the tests that come with Android's runtime, 891 passed and 1 failed (`674-hiddenapi`, which failed before, too). Another 208 could not be
+  built on this Mac.
+
+### Benchmarks
+
+`engine/benchmarks/run.sh` builds a small test app and measures the engine with it, apart from any phone that is open. Measure one thing at a
+time, on a Mac that is otherwise quiet. The [README](../README.md#measurements) has the latest results.
+
+```bash
+engine/benchmarks/run.sh start          # to the first finished picture
+engine/benchmarks/run.sh touch          # from a touch to the picture that shows it
+engine/benchmarks/run.sh scroll list    # pictures a second while a finger drags and flings
+HZ=120 engine/benchmarks/run.sh touch   # with another refresh rate
 ```

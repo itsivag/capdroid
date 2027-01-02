@@ -4,6 +4,12 @@ Copyright 2026 The CapDroid authors
 CapDroid is not made, endorsed or supported by Google. Its engine is built from the Android Open Source Project and carries Chromium's WebView.
 Android is a trademark of Google LLC.
 
+Android Open Source Project
+Copyright The Android Open Source Project and others
+Most of it is licensed under the Apache License 2.0. Some parts have other licenses, for example BSD, MIT, or the GNU General Public License 2.0
+with the Classpath Exception. In CapDroid's source code, engine/source-lock.tsv lists each repository that the engine is built from, with its commit and address;
+the notices are in those repositories.
+
 Chromium WebView
 Copyright 2015 The Chromium Authors
 Licensed under the BSD 3-Clause license, reproduced in webview/LICENSE beside the bundled WebView.

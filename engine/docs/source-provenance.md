@@ -1,5 +1,8 @@
 # Source provenance and local metadata audit
 
+> A record from before the engine was written. The sources that it is built from today, each with its commit, are in
+> [`engine/source-lock.tsv`](../source-lock.tsv).
+
 This document records Task 0 evidence and proposed inputs to the independent
 CapDroid engine. It is not a grant of rights, a completed SBOM, or proof that
 ART builds on Darwin. No Google pack executable was run, disassembled, copied,

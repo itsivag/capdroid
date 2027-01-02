@@ -1,5 +1,8 @@
 # ART Darwin arm64 source port — checkpoints 1 and 2
 
+> A record of the first steps, from December 2026. Since then the whole runtime has been built and runs apps: `engine/build.sh` builds it, see
+> [the engine's README](../README.md).
+
 This is a reproducible source-port starting point, not an independently runnable Android VM.
 It uses locally clean, pinned AOSP-origin candidate Git checkouts and native Darwin/arm64
 tools; no installed Android VM, reverse-engineered binary, Android device, VM guest, or

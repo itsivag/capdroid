@@ -1,5 +1,5 @@
 CapDroid
-A tiny Android phone that lives in your Mac.
+An Android simulator for your Mac.
 
 
 BEFORE YOU START

@@ -1,9 +1,13 @@
 # Bridge
 
-Lets apps in separate apksim processes open each other's screens, share, and use each other's services, content providers
-and broadcast receivers, as on Android, also when the other app is not running yet. It also adds the parts of Android's lifecycle that apksim leaves
-out. `capdroid home` loads it into every app it opens. `screen/build.sh` puts the built files, `switchboard.py` and `installer.py` in
+Lets apps in separate processes of CapDroid's engine open each other's screens, share, and use each other's services, content providers
+and broadcast receivers, as on Android, also when the other app is not running yet. It also adds the parts of Android's lifecycle that the engine
+leaves out. `capdroid home` loads it into every app it opens. `screen/build.sh` puts the built files, `switchboard.py` and `installer.py` in
 `CapDroid.app`.
+
+**Why does it say apksim below?** The bridge was written when CapDroid ran apps with Google's apksim, and many parts are there because apksim
+lacked something. CapDroid now has [its own engine](../engine/README.md), which keeps apksim's commands and folders and does some of this itself.
+Where a sentence says what apksim does or lacks, read it as the reason why a part was made, not as a description of the engine.
 
 ```bash
 bridge/build.sh       # needs the Android SDK (with an NDK, for one header) and Xcode's command line tools
@@ -40,7 +44,7 @@ bridge/test/desktop/run.sh  # app windows, taskbar and mouse on the desktop, 57 
 bridge/test/microg/run.sh MICROG.apk COMPANION.apk   # microG, used by an app through Google's own client library
 ```
 
-To run an app with it, use the `android` command. (`capdroid` runs on macOS's own Python, and macOS removes such
+To run an app with it, use the engine's own command. (`capdroid` runs on macOS's own Python, and macOS removes such
 library settings for its own programs.) Apps with the same `APKBOX_BUS` see each other. Keep that path short: a socket's
 path can have 103 characters. Without `switchboard.py` behind `apkbox.sock` in that folder, only
 running apps reach each other. `APKBOX_ALONE=1` keeps an app apart from the others, and `APKBOX_INSTANCE=NAME` lists its
@@ -49,12 +53,12 @@ notifications in `NAME.notes` in the bus folder. `APKBOX_ON_DEMAND=1` ends an ap
 shared photos, and `APKBOX_CAMERA=off` leaves the camera out. `APKBOX_PHOTOS_LOG=1` logs what an app asks for.
 
 ```bash
-ANDROID_CLI_APKSIM=1 APKBOX_BUS=~/.apkbox/bus DYLD_INSERT_LIBRARIES="$PWD/bridge/bridge.dylib" android apksim -- run app.apk
+APKBOX_BUS=~/.apkbox/bus DYLD_INSERT_LIBRARIES="$PWD/bridge/bridge.dylib" engine/build/out/home/bin/capdroid-engine run app.apk
 ```
 
 ## How it works
 
-- `loader.c` is loaded into apksim's process next to Google's libraries; no file of apksim changes. It waits until
+- `loader.c` is loaded into the engine's process, next to Android's libraries. It waits until
   Android's runtime is up and starts `bridge.jar` before the app's own code runs.
 - `Bus` is a folder with one socket per running app. Only processes of the same Mac user can connect. Every app gets a
   uid there (20000 and up), because apksim gives each app the same one.
@@ -141,7 +145,7 @@ ANDROID_CLI_APKSIM=1 APKBOX_BUS=~/.apkbox/bus DYLD_INSERT_LIBRARIES="$PWD/bridge
   activities ends it.
 - `Tasks` divides apksim's one list of activities into tasks, following ActivityStarter. A *guest* is an activity in another app's task;
   when the last one ends, that app is shown. The tray command `foreground N` shows task N, 0 the icon's.
-- `Side` and `sides.py` run isolated services, each in a process of its own (about 250 MB while used). Other `android:process` components
+- `Side` and `sides.py` run isolated services, each in a process of its own. Other `android:process` components
   stay in the app's process.
 - `Permits` keeps and checks permissions, `Asks` draws the questions, and `permissions.py` owns the files in `~/.apkbox/permissions`.
   Without `APKBOX_PERMISSIONS` everything is granted. `settings.py` serves `launcher/settings` through `apkbox.sock`.
@@ -173,8 +177,7 @@ Widgets update at most every 30 minutes; tests shorten this with `APKBOX_WIDGET_
 host, and generated previews are not kept over restarts.
 
 **Memory.**
-- `android` starts apksim and then only waits, with about 90 MB. `Run` in `capdroid` ends it 5 seconds after apksim runs, and watches
-  apksim itself. apksim still starts the way Google intends.
+- `Run` in `capdroid` starts `capdroid-engine`, which becomes the app's process itself: no helper waits beside it.
 - Android unpacks an app's code into memory of its own. `loader.c` stands in front of `mprotect`: when such a block becomes
   read-only, it writes the same bytes to a file in `APKBOX_CODE`, compares them, and maps the file in the block's place. If
   anything goes wrong, the block stays as it was.
@@ -246,4 +249,4 @@ the debugger has been quiet for 1.3 s, not counting "resume", which `jdb` sends 
 - A runtime ("dangerous") permission that another app defines is always refused, because nothing asks the user for those.
 - An app says itself which package it is. Any process of the same Mac user could claim a name.
 - The camera has no video, flash or raw pictures, and the NDK finds none, as apksim's `AImageReader` is empty.
-- It depends on internals of apksim and Android, so an update of the Android CLI can break it. Run the test after one.
+- It depends on internals of the engine and of Android, so a change of either can break it. Run the tests after one.
