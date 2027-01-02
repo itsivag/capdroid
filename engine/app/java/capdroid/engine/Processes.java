@@ -47,7 +47,7 @@ class Processes {
                 })
                 .on("finishAttachApplication", a -> {
                     AppProcess.current().bound();
-                    BroadcastQueue.get().processNext();
+                    BroadcastQueue.get().begin();
                     ActivityTasks.get().onProcessBound(AppProcess.current());
                     return null;
                 })

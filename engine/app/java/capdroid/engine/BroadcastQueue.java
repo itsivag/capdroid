@@ -224,6 +224,13 @@ class BroadcastQueue {
 
     // ---- one after the other -----------------------------------------------------------------------------------------------------
 
+    /** The app's process is there. A broadcast that came a moment before may be with its receiver already, which is not done by this. */
+    synchronized void begin() {
+        if (mActive == null) {
+            processNext();
+        }
+    }
+
     /** Goes on with the broadcast in hand, or takes the next one. */
     synchronized void processNext() {
         if (AppProcess.current() == null) {
