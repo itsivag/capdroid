@@ -1,7 +1,7 @@
 //! What SurfaceFlinger does on a phone, for the one app of this process: keeps the tree of layers, takes the frames that are
 //! drawn into them, and puts them together into one picture. Pixels are RGBA, 8 bits each, with the colour already multiplied by alpha.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::ffi::{c_char, c_void, CStr};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
@@ -103,6 +103,31 @@ impl Rect {
     pub fn is_empty(self) -> bool {
         self.left >= self.right || self.top >= self.bottom
     }
+
+    const NONE: Rect = Rect { left: 0, top: 0, right: 0, bottom: 0 };
+
+    fn all(width: usize, height: usize) -> Rect {
+        Rect { left: 0, top: 0, right: width as i32, bottom: height as i32 }
+    }
+
+    /// The smallest one around both.
+    fn with(self, o: Rect) -> Rect {
+        if self.is_empty() {
+            return o;
+        }
+        if o.is_empty() {
+            return self;
+        }
+        Rect { left: self.left.min(o.left), top: self.top.min(o.top), right: self.right.max(o.right), bottom: self.bottom.max(o.bottom) }
+    }
+
+    fn has(self, o: Rect) -> bool {
+        self.and(o) == o
+    }
+
+    fn moved(self, x: i32, y: i32) -> Rect {
+        Rect { left: self.left + x, top: self.top + y, right: self.right + x, bottom: self.bottom + y }
+    }
 }
 
 /// What a transaction changes in a layer.
@@ -135,10 +160,49 @@ struct Layer {
     color: Option<[f32; 3]>,
     opaque: bool,
     front: Option<Front>,
+    /// The latest pictures, the last of which is `front`: a number that only this one has, and where it differs from the one before
+    pictures: VecDeque<(u64, Rect)>,
+}
+
+impl Layer {
+    fn size(&self) -> (usize, usize) {
+        self.front.as_ref().map_or((0, 0), Front::size)
+    }
+
+    fn number(&self) -> u64 {
+        self.pictures.back().map_or(0, |p| p.0)
+    }
+
+    /// Where the picture differs from the one with this number. None: anywhere.
+    fn since(&self, number: u64) -> Option<Rect> {
+        let at = self.pictures.iter().position(|p| p.0 == number)?;
+        Some(self.pictures.iter().skip(at + 1).fold(Rect::NONE, |all, p| all.with(p.1)))
+    }
+}
+
+/// So many pictures of a layer are remembered. Who draws the screen has seen one of the last few.
+const REMEMBERED: usize = 6;
+
+/// A layer as it was drawn into some memory: where, and which picture.
+#[derive(Clone, Copy, PartialEq)]
+struct Seen {
+    layer: i32,
+    at: Place,
+    size: (usize, usize),
+    opaque: bool,
+    color: Option<[f32; 3]>,
+    number: u64,
+}
+
+/// Memory that still has the screen that was drawn there last.
+struct Target {
+    id: u64,
+    size: (usize, usize),
+    seen: Vec<Seen>,
 }
 
 /// Where a layer ends up: its place, its size, how much of it is seen, and what may be painted.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct Place {
     x: f32,
     y: f32,
@@ -159,6 +223,8 @@ pub struct Scene {
     slots: BTreeSet<u64>,
     /// The layers as they were at the last of these refreshes: what the display shows. `layers` already has what comes next.
     latched: BTreeMap<i32, Layer>,
+    /// The one that was used last is the last.
+    targets: Vec<Target>,
 }
 
 impl Scene {
@@ -190,7 +256,7 @@ impl Scene {
         self.last += 1;
         self.layers.insert(self.last, Layer {
             name: name.into(), parent, handles: 1, position: (0., 0.), scale: (1., 1.), order: 0, relative: None, alpha: 1., shown: true,
-            crop: None, color: None, opaque: false, front: None,
+            crop: None, color: None, opaque: false, front: None, pictures: VecDeque::new(),
         });
         self.last
     }
@@ -250,8 +316,28 @@ impl Scene {
         if self.layers.contains_key(&id) {
             self.changing(slot);
         }
+        let number = self.version;
         if let Some(l) = self.layers.get_mut(&id) {
             l.front = Some(frame.into());
+            l.pictures.clear();
+            l.pictures.push_back((number, Rect::NONE));
+        }
+    }
+
+    /// The same for a picture that differs only within `changed` from `before`, if that is what the layer shows.
+    fn show_part(&mut self, id: i32, frame: Arc<Pixels>, slot: u64, before: &Arc<Pixels>, changed: Rect) {
+        let follows = |l: &Layer| matches!(&l.front, Some(Front::Own(p)) if Arc::ptr_eq(p, before)) && (before.width, before.height) == (frame.width, frame.height);
+        if !self.layers.get(&id).is_some_and(follows) {
+            return self.show(id, frame, slot);
+        }
+        self.changing(slot);
+        let number = self.version;
+        if let Some(l) = self.layers.get_mut(&id) {
+            l.front = Some(Front::Own(frame));
+            l.pictures.push_back((number, changed));
+            if l.pictures.len() > REMEMBERED {
+                l.pictures.pop_front();
+            }
         }
     }
 
@@ -272,21 +358,76 @@ impl Scene {
     }
 
     fn draw_on(&self, to: &mut Canvas) {
-        to.data.fill(0xff00_0000);
-        let clip = Rect { left: 0, top: 0, right: to.width as i32, bottom: to.height as i32 };
+        let clip = Rect::all(to.width, to.height);
+        self.paint(&self.seen(clip), clip, to);
+    }
+
+    /// As draw, but what the display shows. `id` stands for the memory of `to`, in which nobody else draws: if it has an earlier picture of
+    /// the screen, only what differs is drawn. With 0, everything is.
+    fn draw_latched(&mut self, to: &mut Canvas, id: u64) {
+        std::mem::swap(&mut self.layers, &mut self.latched);
+        let (all, size) = (Rect::all(to.width, to.height), (to.width, to.height));
+        let seen = self.seen(all);
+        let before = self.targets.iter().position(|t| t.id == id).map(|i| self.targets.remove(i)).filter(|t| t.size == size);
+        let clip = before.map_or(all, |t| self.differs(&t.seen, &seen, all));
+        self.paint(&seen, clip, to);
+        if id != 0 {
+            self.targets.push(Target { id, size, seen });
+            if self.targets.len() > 4 {
+                self.targets.remove(0);
+            }
+        }
+        std::mem::swap(&mut self.layers, &mut self.latched);
+    }
+
+    /// Where the screen differs between two times.
+    fn differs(&self, before: &[Seen], now: &[Seen], all: Rect) -> Rect {
+        if before.len() != now.len() || before.iter().zip(now).any(|(b, n)| *b != Seen { number: b.number, ..*n }) {
+            return all;
+        }
+        let changed = before.iter().zip(now).filter(|(b, n)| b.number != n.number).map(|(b, n)| {
+            let whole = n.at.of(n.size);
+            let part = self.layers[&n.layer].since(b.number).filter(|_| n.at.sx == 1. && n.at.sy == 1.);
+            part.map_or(whole, |p| p.moved(whole.left, whole.top)).and(n.at.clip)
+        });
+        changed.fold(Rect::NONE, Rect::with)
+    }
+
+    /// All layers that can be seen, the lowest first.
+    fn seen(&self, clip: Rect) -> Vec<Seen> {
+        let mut all = Vec::new();
         for (_, id) in self.children(None) {
-            self.layer(id, Place { x: 0., y: 0., sx: 1., sy: 1., alpha: 1., clip }, to, 0);
+            self.layer(id, Place { x: 0., y: 0., sx: 1., sy: 1., alpha: 1., clip }, &mut all, 0);
+        }
+        all
+    }
+
+    fn paint(&self, all: &[Seen], clip: Rect, to: &mut Canvas) {
+        if clip.is_empty() {
+            return;
+        }
+        // Nothing below a picture that covers it all can be seen
+        let covers = |s: &Seen| {
+            s.opaque && s.size != (0, 0) && (s.at.alpha * 256.).round() == 256. && s.at.sx == 1. && s.at.sy == 1. && s.at.of(s.size).and(s.at.clip).has(clip)
+        };
+        let from = all.iter().rposition(covers);
+        if from.is_none() {
+            for y in clip.top as usize..clip.bottom as usize {
+                to.data[y * to.width..][clip.left as usize..clip.right as usize].fill(0xff00_0000);
+            }
+        }
+        for s in &all[from.unwrap_or(0)..] {
+            let at = Place { clip: s.at.clip.and(clip), ..s.at };
+            match (&self.layers[&s.layer].front, s.color) {
+                _ if at.clip.is_empty() => {}
+                (Some(front), _) => paint(front, &at, s.opaque, to),
+                (None, Some(c)) => fill(c, &at, to),
+                _ => {}
+            }
         }
     }
 
-    /// As draw, but what the display shows.
-    fn draw_latched(&mut self, to: &mut Canvas) {
-        std::mem::swap(&mut self.layers, &mut self.latched);
-        self.draw_on(to);
-        std::mem::swap(&mut self.layers, &mut self.latched);
-    }
-
-    fn layer(&self, id: i32, on: Place, to: &mut Canvas, deep: u32) {
+    fn layer(&self, id: i32, on: Place, to: &mut Vec<Seen>, deep: u32) {
         let l = &self.layers[&id];
         if !l.shown || deep > 64 {
             return;
@@ -302,10 +443,8 @@ impl Scene {
             self.layer(*child, at, to, deep + 1);
         }
         if at.alpha > 0. && !at.clip.is_empty() {
-            match (&l.front, l.color) {
-                (Some(front), _) => paint(front, &at, l.opaque, to),
-                (None, Some(c)) => fill(c, &at, to),
-                _ => {}
+            if l.front.is_some() || l.color.is_some() {
+                to.push(Seen { layer: id, at, size: l.size(), opaque: l.opaque, color: l.color, number: l.number() });
             }
         }
         for (_, child) in children.iter().filter(|c| c.0 >= 0) {
@@ -318,6 +457,21 @@ impl Scene {
             let size = l.front.as_ref().map_or("no picture".into(), |p| format!("{}x{}", p.size().0, p.size().1));
             format!("{id} {:?} on {:?} at {:?} order {} {} {size}\n", l.name, l.parent, l.position, l.order, if l.shown { "shown" } else { "hidden" })
         }).collect()
+    }
+}
+
+impl Place {
+    /// Where a picture of this size lies on the screen.
+    fn of(&self, (width, height): (usize, usize)) -> Rect {
+        let mut r = place(self, Rect::all(width, height));
+        // From -0.5, both ends would be rounded away from each other
+        if self.sx == 1. {
+            r.right = r.left + width as i32;
+        }
+        if self.sy == 1. {
+            r.bottom = r.top + height as i32;
+        }
+        r
     }
 }
 
@@ -359,7 +513,7 @@ fn fill(c: [f32; 3], at: &Place, to: &mut Canvas) {
 
 fn paint(from: &Front, at: &Place, opaque: bool, to: &mut Canvas) {
     let (width, height) = from.size();
-    let whole = place(at, Rect { left: 0, top: 0, right: width as i32, bottom: height as i32 });
+    let whole = at.of((width, height));
     let seen = whole.and(at.clip);
     if seen.is_empty() || width == 0 || height == 0 {
         return;
@@ -375,8 +529,7 @@ fn paint(from: &Front, at: &Place, opaque: bool, to: &mut Canvas) {
             let start = (seen.left - whole.left) as usize;
             let source = &source[start..start + out.len()];
             if alpha == 256 && opaque {
-                out.copy_from_slice(source);
-                out.iter_mut().for_each(|p| *p |= 0xff00_0000);
+                out.iter_mut().zip(source).for_each(|(p, s)| *p = *s | 0xff00_0000);
             } else if alpha == 256 {
                 out.iter_mut().zip(source).for_each(|(p, s)| *p = over(*s, *p));
             } else {
@@ -401,7 +554,7 @@ struct Screen {
 }
 
 static SCREEN: Screen = Screen {
-    scene: Mutex::new(Scene { layers: BTreeMap::new(), last: 0, version: 0, shown: 0, slots: BTreeSet::new(), latched: BTreeMap::new() }),
+    scene: Mutex::new(Scene { layers: BTreeMap::new(), last: 0, version: 0, shown: 0, slots: BTreeSet::new(), latched: BTreeMap::new(), targets: Vec::new() }),
     changed: Condvar::new(),
 };
 
@@ -475,16 +628,115 @@ pub extern "C" fn cap_screen_shown() -> u64 {
     scene().count()
 }
 
-/// A layer's drawing surface. The app draws into `back`, which keeps its content, and cap_window_post shows a copy.
+/// A layer's drawing surface. The app draws into `back`, and cap_window_post shows that. Each frame continues the one before, so what the app
+/// does not draw again is copied from there first: see `keep`. When it scrolls, it draws nearly everything again.
 pub struct Window {
     /// The refresh for which it has drawn last
     slot: u64,
     layer: i32,
-    back: Pixels,
-    spare: Vec<Arc<Pixels>>,
-    /// The last frame, if OpenGL has drawn it: `back` does not have it yet
+    size: (usize, usize),
+    /// The last frame
+    front: Option<Arc<Pixels>>,
+    back: Option<Back>,
+    /// Earlier frames, and where they differ from `front`. One that the screen does not show any longer is drawn into again.
+    spare: Vec<(Arc<Pixels>, Rect)>,
+    /// The last frame, if OpenGL has drawn it: `front` does not have it
     shared: Option<Arc<Shared>>,
     pub frames: u64,
+}
+
+struct Back {
+    pixels: Pixels,
+    /// Where it may differ from the last frame, and is not meant to
+    stale: Rect,
+    /// Where it was drawn into
+    drawn: Rect,
+    /// Whoever draws gets all of the last frame, and may ask for it again
+    kept: bool,
+}
+
+/// So many frames besides the last are enough: the one that the display still shows, and one to draw into.
+const SPARE: usize = 2;
+
+impl Window {
+    /// Makes the last frame one of the processor's, if it was OpenGL's.
+    fn own(&mut self) {
+        let Some(shared) = self.shared.take() else { return };
+        let (from, mut own) = (Front::Shared(shared), Pixels::new(0, 0));
+        (own.width, own.height) = from.size();
+        (0..own.height).for_each(|y| own.data.extend_from_slice(from.row(y)));
+        self.forget();
+        self.size = (own.width, own.height);
+        self.front = Some(Arc::new(own));
+    }
+
+    fn forget(&mut self) {
+        (self.front, self.back) = (None, None);
+        self.spare.clear();
+    }
+
+    /// Something to draw the next frame into. What it has is right only after `keep`.
+    fn begin(&mut self) -> &mut Back {
+        self.own();
+        let (width, height) = self.size;
+        let mut back = self.back.take().unwrap_or_else(|| {
+            let free = self.spare.iter().position(|(p, _)| Arc::strong_count(p) == 1).map(|i| self.spare.remove(i));
+            let again = free.and_then(|(p, stale)| Some((Arc::try_unwrap(p).ok()?, stale)));
+            let (pixels, stale) = again.unwrap_or_else(|| (Pixels::new(width, height), Rect::all(width, height)));
+            Back { pixels, stale, drawn: Rect::NONE, kept: false }
+        });
+        // Of a frame that was begun and never shown
+        back.stale = back.stale.with(back.drawn);
+        (back.drawn, back.kept) = (Rect::NONE, false);
+        self.back.insert(back)
+    }
+
+    /// Brings what was begun up to the last frame, except where it is drawn again: in `drawn`.
+    fn keep(&mut self, drawn: Rect) {
+        let (Some(back), (width, height)) = (&mut self.back, self.size) else { return };
+        let (drawn, stale) = (drawn.and(Rect::all(width, height)), back.stale);
+        let drawn = if drawn.is_empty() { Rect::NONE } else { drawn };
+        if let Some(front) = self.front.as_ref().filter(|_| !stale.is_empty()) {
+            let mut copy = |y: i32, left: i32, right: i32| {
+                if left < right {
+                    let row = y as usize * width;
+                    let part = row + left as usize..row + right as usize;
+                    back.pixels.data[part.clone()].copy_from_slice(&front.data[part]);
+                }
+            };
+            for y in stale.top..stale.bottom {
+                if (drawn.top..drawn.bottom).contains(&y) {
+                    copy(y, stale.left, stale.right.min(drawn.left));
+                    copy(y, stale.left.max(drawn.right), stale.right);
+                } else {
+                    copy(y, stale.left, stale.right);
+                }
+            }
+        }
+        (back.stale, back.drawn) = (Rect::NONE, drawn);
+    }
+
+    /// The last frame becomes the one that was begun. Returns the one before, and where they differ.
+    fn swap(&mut self) -> (Option<Arc<Pixels>>, Rect) {
+        let all = Rect::all(self.size.0, self.size.1);
+        let Some(back) = self.back.take() else {
+            // Nothing was drawn
+            self.front.get_or_insert_with(|| Arc::new(Pixels::new(self.size.0, self.size.1)));
+            return (self.front.clone(), Rect::NONE);
+        };
+        let changed = if back.stale.is_empty() { back.drawn } else { all };
+        for (_, stale) in &mut self.spare {
+            *stale = stale.with(changed);
+        }
+        let before = self.front.replace(Arc::new(back.pixels));
+        if let Some(before) = &before {
+            self.spare.push((before.clone(), changed));
+            if self.spare.len() > SPARE {
+                self.spare.remove(0);
+            }
+        }
+        (before, changed)
+    }
 }
 
 /// # Safety
@@ -571,8 +823,8 @@ pub unsafe extern "C" fn cap_transaction_apply(t: *mut Transaction) {
 
 #[no_mangle]
 pub extern "C" fn cap_window_new(layer: i32, width: i32, height: i32) -> *mut Window {
-    let back = Pixels::new(width.max(1) as usize, height.max(1) as usize);
-    Box::into_raw(Box::new(Window { layer, back, spare: Vec::new(), shared: None, frames: 0, slot: 0 }))
+    let size = (width.max(1) as usize, height.max(1) as usize);
+    Box::into_raw(Box::new(Window { layer, size, front: None, back: None, spare: Vec::new(), shared: None, frames: 0, slot: 0 }))
 }
 
 /// # Safety
@@ -592,26 +844,60 @@ pub unsafe extern "C" fn cap_window_set(w: *mut Window, layer: i32, width: i32, 
     if (*w).shared.as_ref().is_some_and(|s| (s.width, s.height) != (width, height)) {
         (*w).shared = None;
     }
-    if ((*w).back.width, (*w).back.height) != (width, height) {
-        (*w).back = Pixels::new(width, height);
-        (*w).spare.clear();
+    if (*w).size != (width, height) {
+        (*w).size = (width, height);
+        (*w).forget();
     }
 }
 
+/// Where the next frame is drawn until cap_window_post. It has what the last one has.
 /// # Safety
 /// `w` came from cap_window_new.
 #[no_mangle]
 pub unsafe extern "C" fn cap_window_pixels(w: *mut Window, width: *mut i32, height: *mut i32) -> *mut c_void {
-    if let Some(shared) = (*w).shared.take() {
-        let (from, mut back) = (Front::Shared(shared), Pixels::new(0, 0));
-        (back.width, back.height) = from.size();
-        (0..back.height).for_each(|y| back.data.extend_from_slice(from.row(y)));
-        (*w).back = back;
-        (*w).spare.clear();
+    let w = &mut *w;
+    w.own();
+    (*width, *height) = (w.size.0 as i32, w.size.1 as i32);
+    if !w.back.as_ref().is_some_and(|b| b.kept) {
+        w.begin();
+        w.keep(Rect::NONE);
     }
-    let back = &mut (*w).back;
-    (*width, *height) = (back.width as i32, back.height as i32);
-    back.data.as_mut_ptr().cast()
+    w.back.as_mut().map_or(std::ptr::null_mut(), |back| {
+        // Nobody says where it is drawn
+        (back.drawn, back.kept) = (Rect::all(w.size.0, w.size.1), true);
+        back.pixels.data.as_mut_ptr().cast()
+    })
+}
+
+/// The same for who says with cap_window_keep what it draws, before it does. `continues`: whether there is a last frame.
+/// # Safety
+/// `w` came from cap_window_new.
+#[no_mangle]
+pub unsafe extern "C" fn cap_window_begin(w: *mut Window, width: *mut i32, height: *mut i32, continues: *mut bool) -> *mut c_void {
+    let w = &mut *w;
+    let pixels = w.begin().pixels.data.as_mut_ptr().cast();
+    (*width, *height, *continues) = (w.size.0 as i32, w.size.1 as i32, w.front.is_some());
+    pixels
+}
+
+/// Everything within these borders is drawn again, and nothing else. There, the memory may have anything now; elsewhere, it has the last frame.
+/// # Safety
+/// `w` came from cap_window_new, and cap_window_begin was called for this frame.
+#[no_mangle]
+pub unsafe extern "C" fn cap_window_keep(w: *mut Window, left: i32, top: i32, right: i32, bottom: i32) {
+    (*w).keep(Rect { left, top, right, bottom });
+}
+
+/// The last frame, for who only looks at it. It stays there until the next cap_window_post.
+/// # Safety
+/// `w` came from cap_window_new.
+#[no_mangle]
+pub unsafe extern "C" fn cap_window_last(w: *mut Window, width: *mut i32, height: *mut i32) -> *const c_void {
+    let w = &mut *w;
+    w.own();
+    (*width, *height) = (w.size.0 as i32, w.size.1 as i32);
+    let size = w.size;
+    w.front.get_or_insert_with(|| Arc::new(Pixels::new(size.0, size.1))).data.as_ptr().cast()
 }
 
 /// How many pictures a second the display shows.
@@ -640,16 +926,14 @@ fn take_turn(w: &mut Window, in_turn: bool) {
 pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool) -> u64 {
     let w = &mut *w;
     take_turn(w, in_turn);
-    w.shared = None;
-    // A frame that neither the screen nor anybody who draws it holds any longer is used again
-    let free = w.spare.iter().position(|p| Arc::strong_count(p) == 1);
-    let mut frame = free.map(|i| w.spare.swap_remove(i)).unwrap_or_else(|| Arc::new(Pixels::new(w.back.width, w.back.height)));
-    if let Some(pixels) = Arc::get_mut(&mut frame) {
-        pixels.data.copy_from_slice(&w.back.data);
+    w.own();
+    let (before, changed) = w.swap();
+    if let Some(frame) = w.front.clone() {
+        match before {
+            Some(before) => scene().show_part(w.layer, frame, w.slot, &before, changed),
+            None => scene().show(w.layer, frame, w.slot),
+        }
     }
-    w.spare.push(frame.clone());
-    w.spare.truncate(3);
-    scene().show(w.layer, frame, w.slot);
     trace("posted", w.slot);
     SCREEN.changed.notify_all();
     w.frames += 1;
@@ -670,6 +954,7 @@ pub unsafe extern "C" fn cap_window_show(
         width: width.max(0) as usize, height: height.max(0) as usize, data: data.cast(), row_bytes: row_bytes as usize, bottom_up, done, owner,
     });
     w.shared = Some(frame.clone());
+    (w.front, w.size) = (None, (frame.width, frame.height));
     w.spare.clear();
     scene().show(w.layer, Front::Shared(frame), w.slot);
     SCREEN.changed.notify_all();
@@ -738,15 +1023,16 @@ pub extern "C" fn cap_screen_wait_shown(seen: u64, ms: u32) -> u64 {
 
 /// What the display shows: the picture that cap_screen_shown has counted last. Each is there until the next refresh, also if the app has
 /// drawn the one after it already.
+/// `id` is for this memory only, and nobody else writes into it: then only what has changed since the last time is drawn. 0 draws everything.
 /// # Safety
 /// `out` has room for width * height pixels.
 #[no_mangle]
-pub unsafe extern "C" fn cap_screen_draw_shown(out: *mut u32, width: i32, height: i32) {
+pub unsafe extern "C" fn cap_screen_draw_shown(out: *mut u32, width: i32, height: i32, id: u64) {
     let (width, height) = (width.max(0) as usize, height.max(0) as usize);
     let mut to = Canvas { width, height, data: std::slice::from_raw_parts_mut(out, width * height) };
     let mut s = scene();
     s.count();
-    s.draw_latched(&mut to);
+    s.draw_latched(&mut to, id);
     trace("taken", s.shown);
 }
 
@@ -880,14 +1166,14 @@ mod tests {
         let (next, mut to) = (slot() + 1000, Pixels::new(4, 4));
         s.show(a, plain(4, 4, RED), next);
         assert_eq!(s.count_to(next), 0);
-        s.draw_latched(&mut to.canvas());
+        s.draw_latched(&mut to.canvas(), 1);
         assert_eq!((to.data[0], drawn(&s).data[0]), (BLACK, RED));
         assert_eq!(s.count_to(next + 1), 1);
         s.show(a, plain(4, 4, GREEN), next + 1);
-        s.draw_latched(&mut to.canvas());
+        s.draw_latched(&mut to.canvas(), 1);
         assert_eq!((to.data[0], drawn(&s).data[0]), (RED, GREEN));
         assert_eq!(s.count_to(next + 2), 2);
-        s.draw_latched(&mut to.canvas());
+        s.draw_latched(&mut to.canvas(), 1);
         assert_eq!(to.data[0], GREEN);
     }
 
@@ -972,6 +1258,8 @@ mod tests {
                 assert_eq!(cap_window_post(w, true), i);
             }
             assert!(cap_screen_wait(before, 1000) > before);
+            let p = cap_window_pixels(w, &mut width, &mut height).cast::<u32>();
+            assert_eq!(*p, RED);
             *p = GREEN;
             cap_screen_draw(screen.as_mut_ptr(), 2, 2);
             assert_eq!(screen[0], RED);
@@ -1066,5 +1354,132 @@ mod tests {
         assert_eq!(later(), period() * 3 / 4);
         super::drawn();
         assert!(DRAWN.load(Relaxed) <= period());
+    }
+
+    /// Numbers that look random and are the same each time.
+    struct Dice(u64);
+
+    impl Dice {
+        fn to(&mut self, n: usize) -> usize {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 >> 20) as usize % n
+        }
+
+        fn pixel(&mut self) -> u32 {
+            let a = [0, 128, 255, 255][self.to(4)];
+            a << 24 | (self.to(a as usize + 1) as u32) << 16 | (self.to(a as usize + 1) as u32) << 8 | self.to(a as usize + 1) as u32
+        }
+
+        fn rect(&mut self, w: usize, h: usize) -> Rect {
+            let (left, top) = (self.to(w) as i32, self.to(h) as i32);
+            Rect { left, top, right: left + 1 + self.to(w - left as usize) as i32, bottom: top + 1 + self.to(h - top as usize) as i32 }
+        }
+    }
+
+    /// Two windows draw, move, and come and go in any way; each picture is the same as one where everything is drawn anew.
+    #[test]
+    fn what_is_kept_is_what_would_be_drawn() {
+        let _mine = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe extern "C" fn done(owner: *mut c_void) {
+            drop(Box::from_raw(owner.cast::<Vec<u32>>()));
+        }
+        const W: usize = 23;
+        const H: usize = 17;
+        let (mut width, mut height, mut continues, mut parts) = (0, 0, false, 0);
+        for seed in 1..=60 {
+            let mut dice = Dice(0x9e37_79b9_7f4a_7c15u64.wrapping_mul(seed));
+            // SAFETY: everything comes from the functions that made it, and all that is written lies within the sizes they gave
+            unsafe {
+                let layers = [cap_layer_new(c"a".as_ptr(), 0), cap_layer_new(c"b".as_ptr(), 0)];
+                let windows = layers.map(|l| cap_window_new(l, W as i32, H as i32));
+                let mut meant = [(W, H, vec![0u32; W * H]), (W, H, vec![0u32; W * H])];
+                let mut memory = [vec![7u32; W * H], vec![7u32; W * H], vec![7u32; W * H]];
+                let mut posted = [false; 2];
+                for step in 0..300 {
+                    let i = dice.to(2);
+                    let (w, (mw, mh, content)) = (windows[i], &mut meant[i]);
+                    match dice.to(16) {
+                        0..=6 => {
+                            let p = cap_window_begin(w, &mut width, &mut height, &mut continues).cast::<u32>();
+                            assert_eq!((width as usize, height as usize, continues), (*mw, *mh, posted[i]));
+                            let r = if continues { dice.rect(*mw, *mh) } else { Rect::all(*mw, *mh) };
+                            cap_window_keep(w, r.left, r.top, r.right, r.bottom);
+                            for (x, y) in (r.top..r.bottom).flat_map(|y| (r.left..r.right).map(move |x| (x as usize, y as usize))) {
+                                content[y * *mw + x] = dice.pixel();
+                                *p.add(y * *mw + x) = content[y * *mw + x];
+                            }
+                            cap_window_post(w, false);
+                            posted[i] = true;
+                        }
+                        7 => {
+                            let p = cap_window_pixels(w, &mut width, &mut height).cast::<u32>();
+                            assert_eq!(std::slice::from_raw_parts(p, *mw * *mh), &content[..], "seed {seed} step {step}");
+                            let at = dice.to(content.len());
+                            content[at] = dice.pixel();
+                            *p.add(at) = content[at];
+                            cap_window_post(w, false);
+                            posted[i] = true;
+                        }
+                        8 => {
+                            // Begun, and never shown
+                            let p = cap_window_begin(w, &mut width, &mut height, &mut continues).cast::<u32>();
+                            let r = dice.rect(*mw, *mh);
+                            if dice.to(2) == 0 {
+                                cap_window_keep(w, r.left, r.top, r.right, r.bottom);
+                                *p.add(r.top as usize * *mw + r.left as usize) = dice.pixel();
+                            }
+                        }
+                        9 => {
+                            content.iter_mut().for_each(|p| *p = dice.pixel());
+                            let owner = Box::into_raw(Box::new(content.clone()));
+                            cap_window_show(w, (*owner).as_ptr().cast(), *mw as i32, *mh as i32, *mw as i32 * 4, false, done, owner.cast(), false);
+                            posted[i] = true;
+                        }
+                        10 if dice.to(3) == 0 => {
+                            (*mw, *mh) = (1 + dice.to(W + 4), 1 + dice.to(H + 4));
+                            *content = vec![0; *mw * *mh];
+                            cap_window_set(w, layers[i], *mw as i32, *mh as i32);
+                            posted[i] = false;
+                        }
+                        n => {
+                            let change = match n {
+                                11 => Change::Position(dice.to(40) as f32 / 2. - 8., dice.to(40) as f32 / 2. - 8.),
+                                12 => Change::Alpha([0., 0.5, 1., 1.][dice.to(4)]),
+                                13 => Change::Opaque(dice.to(2) == 0),
+                                14 => Change::Crop((dice.to(2) == 0).then(|| dice.rect(W, H))),
+                                15 if dice.to(3) == 0 => Change::Scale(1.5, 0.5),
+                                15 => Change::Scale(1., 1.),
+                                _ => Change::Order(dice.to(3) as i32),
+                            };
+                            scene().change(layers[i], &change);
+                        }
+                    }
+                    if posted[i] && dice.to(4) == 0 {
+                        let p = cap_window_last(w, &mut width, &mut height).cast::<u32>();
+                        assert_eq!(std::slice::from_raw_parts(p, meant[i].2.len()), &meant[i].2[..], "seed {seed} step {step}");
+                    }
+                    if dice.to(3) > 0 {
+                        let mut s = scene();
+                        s.count_to(u64::MAX);
+                        let mut all = Pixels::new(W, H);
+                        s.draw_latched(&mut all.canvas(), 0);
+                        let n = dice.to(3);
+                        let before = s.targets.iter().find(|t| t.id == 100 + n as u64).map(|t| t.seen.clone());
+                        if let Some(before) = before {
+                            let now = s.seen(Rect::all(W, H));
+                            parts += usize::from(s.differs(&before, &now, Rect::all(W, H)) != Rect::all(W, H));
+                        }
+                        s.draw_latched(&mut Canvas { width: W, height: H, data: &mut memory[n] }, 100 + n as u64);
+                        assert_eq!(memory[n], all.data, "seed {seed} step {step}");
+                    }
+                }
+                scene().targets.clear();
+                windows.iter().for_each(|w| cap_window_free(*w));
+                layers.iter().for_each(|l| cap_layer_release(*l));
+            }
+        }
+        assert!(parts > 1000, "only {parts} were drawn in part");
     }
 }

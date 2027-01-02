@@ -22,16 +22,28 @@ change(TYPEFACE, ('#include "SkTypeface_fontations.h"\n', '#include "include/cor
 
 # --- drawing on the CPU ----------------------------------------------------------------------------------------------------------
 # Android's CPU pipeline is for tests on a PC: it takes one buffer, and shows it to nobody. Here every frame goes to the window
-# (app/native/surface.cpp), whose one buffer keeps its content, so that only what changed is drawn again.
+# (app/native/surface.cpp), which keeps what is not drawn again, so that only what changed is.
 CPU = "frameworks/base/libs/hwui/pipeline/skia/SkiaCpuPipeline"
 change(CPU + ".h", ("""        *requireSwap = drawResult.success;
         return *requireSwap;
 """, """        *requireSwap = drawResult.success;
         mDrawn = true;
+        mBegun = false;
         return *requireSwap && mBuffer != nullptr && mNativeWindow->queueBuffer(mNativeWindow.get(), mBuffer, -1) == 0;
-"""), ("    sk_sp<SkSurface> mSurface;\n", "    sk_sp<SkSurface> mSurface;\n    ANativeWindowBuffer* mBuffer = nullptr;\n    bool mDrawn = false;\n"),
+"""), ("    sk_sp<SkSurface> mSurface;\n", "    sk_sp<SkSurface> mSurface;\n    ANativeWindowBuffer* mBuffer = nullptr;\n    bool mDrawn = false;\n    bool mBegun = false;\n"),
        ("bool isSurfaceReady() override { return mSurface.get() != nullptr; }", "bool isSurfaceReady() override { return mNativeWindow.get() != nullptr; }"))
-change(CPU + ".cpp", ("    return Frame(mSurface->width(), mSurface->height(), 0);\n", """    if (mNativeWindow->dequeueBuffer(mNativeWindow.get(), &mBuffer, nullptr) != 0) {
+change(CPU + ".cpp", ('#include <system/window.h>\n', '#include <capdroid_frames.h>\n#include <system/window.h>\n'),
+       ("    LightingInfo::updateLighting(lightGeometry, lightInfo);\n", """    if (mBegun) {
+        const SkIRect drawn = dirty.roundOut();  // as renderFrame clips
+        mNativeWindow->perform(mNativeWindow.get(), CAPDROID_WINDOW_KEEP, drawn.fLeft, drawn.fTop, drawn.fRight, drawn.fBottom);
+    }
+    LightingInfo::updateLighting(lightGeometry, lightInfo);
+"""), ("    return Frame(mSurface->width(), mSurface->height(), 0);\n", """    // A window of a layer wants to know what is drawn, as each frame has other memory; one of an ImageReader does not
+    bool continues = false;
+    mBuffer = nullptr;
+    mNativeWindow->perform(mNativeWindow.get(), CAPDROID_WINDOW_BEGIN, &mBuffer, &continues);
+    mBegun = mBuffer != nullptr;
+    if (!mBegun && mNativeWindow->dequeueBuffer(mNativeWindow.get(), &mBuffer, nullptr) != 0) {
         // Whoever read the window is gone: the frame is drawn for nobody (on a phone ReliableSurface does that)
         mBuffer = nullptr;
         mSurface = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(1, 1));
@@ -43,7 +55,7 @@ change(CPU + ".cpp", ("    return Frame(mSurface->width(), mSurface->height(), 0
     if (!mSurface || !mSurface->peekPixels(&now) || now.addr() != pixels || now.width() != mBuffer->width || now.height() != mBuffer->height) {
         SkImageInfo info = SkImageInfo::Make(mBuffer->width, mBuffer->height, mSurfaceColorType, SkAlphaType::kPremul_SkAlphaType, mSurfaceColorSpace);
         mSurface = SkSurfaces::WrapPixels(info, pixels, mBuffer->stride * info.bytesPerPixel());
-        mDrawn = false;
+        mDrawn = mDrawn && continues;
     }
     return Frame(mBuffer->width, mBuffer->height, mDrawn ? 1 : 0);
 """), ("""    if (surface) {

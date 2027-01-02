@@ -35,6 +35,9 @@ CapWindow* cap_window_new(int32_t layer, int32_t width, int32_t height);
 void cap_window_free(CapWindow*);
 void cap_window_set(CapWindow*, int32_t layer, int32_t width, int32_t height);
 void* cap_window_pixels(CapWindow*, int32_t* width, int32_t* height);
+void* cap_window_begin(CapWindow*, int32_t* width, int32_t* height, bool* continues);
+void cap_window_keep(CapWindow*, int32_t left, int32_t top, int32_t right, int32_t bottom);
+const void* cap_window_last(CapWindow*, int32_t* width, int32_t* height);
 uint64_t cap_window_post(CapWindow*, bool in_turn);
 uint64_t cap_window_show(CapWindow*, const void* pixels, int32_t width, int32_t height, int32_t row_bytes, bool bottom_up, void (*done)(void*), void* owner,
                          bool in_turn);
@@ -148,7 +151,7 @@ struct Transaction {
     }
 };
 
-// A layer's drawing surface. It has one buffer, which keeps its content from frame to frame; posting shows a copy of it.
+// A layer's drawing surface. Whoever draws gets a buffer that has the last frame, or only what they do not draw again (CAPDROID_WINDOW_KEEP).
 class Window : public Surface {
 public:
     Window(int32_t layer, int32_t width, int32_t height)
@@ -222,10 +225,7 @@ public:
     int dequeueBuffer(ANativeWindowBuffer** buffer, int* fence) override {
         std::lock_guard lock(mLock);
         cap_window_set(mWindow, mLayer, mWidth, mHeight);
-        mBuffer.reserved[0] = cap_window_pixels(mWindow, &mBuffer.width, &mBuffer.height);
-        mBuffer.stride = mBuffer.width;
-        mBuffer.format = 1;  // RGBA_8888
-        *buffer = &mBuffer;
+        *buffer = give(cap_window_pixels(mWindow, &mBuffer.width, &mBuffer.height));
         if (fence != nullptr) {
             *fence = -1;
         }
@@ -311,8 +311,19 @@ public:
                 std::lock_guard lock(mLock);
                 if (mFrames == 0) return -ENODATA;
                 int width, height;
-                const void* pixels = cap_window_pixels(mWindow, &width, &height);
+                const void* pixels = cap_window_last(mWindow, &width, &height);
                 read(to, pixels, width, height, width * 4);
+                break;
+            }
+            case CAPDROID_WINDOW_BEGIN: {
+                ANativeWindowBuffer** buffer = va_arg(args, ANativeWindowBuffer**);
+                *buffer = begin(va_arg(args, bool*));
+                break;
+            }
+            case CAPDROID_WINDOW_KEEP: {
+                const int left = va_arg(args, int), top = va_arg(args, int), right = va_arg(args, int), bottom = va_arg(args, int);
+                std::lock_guard lock(mLock);
+                cap_window_keep(mWindow, left, top, right, bottom);
                 break;
             }
             case CAPDROID_WINDOW_SHOW: {
@@ -335,14 +346,24 @@ public:
 
     int lock(ANativeWindow_Buffer* out, ARect* dirty) override {
         ANativeWindowBuffer* buffer;
-        dequeueBuffer(&buffer, nullptr);
+        bool continues = true;
+        // Who does not say what is drawn finds all of the last frame
+        if (dirty != nullptr) {
+            buffer = begin(&continues);
+        } else {
+            dequeueBuffer(&buffer, nullptr);
+        }
         *out = {.width = buffer->width, .height = buffer->height, .stride = buffer->stride, .format = buffer->format, .bits = buffer->reserved[0]};
         const ARect all = {0, 0, buffer->width, buffer->height};
         // The buffer keeps its content, except when its size has changed
-        if (dirty != nullptr && (mLocked.right != all.right || mLocked.bottom != all.bottom || dirty->left >= dirty->right)) {
+        if (dirty != nullptr && (!continues || mLocked.right != all.right || mLocked.bottom != all.bottom || dirty->left >= dirty->right)) {
             *dirty = all;
         } else if (dirty != nullptr) {
             *dirty = {std::max(dirty->left, 0), std::max(dirty->top, 0), std::min(dirty->right, all.right), std::min(dirty->bottom, all.bottom)};
+        }
+        if (dirty != nullptr) {
+            std::lock_guard lock(mLock);
+            cap_window_keep(mWindow, dirty->left, dirty->top, dirty->right, dirty->bottom);
         }
         mLocked = all;
         return OK;
@@ -361,6 +382,19 @@ protected:
 
 private:
     static Window* self(ANativeWindow* w) { return static_cast<Window*>(static_cast<Surface*>(getSelf(w))); }
+
+    ANativeWindowBuffer* give(void* pixels) {
+        mBuffer.reserved[0] = pixels;
+        mBuffer.stride = mBuffer.width;
+        mBuffer.format = 1;  // RGBA_8888
+        return &mBuffer;
+    }
+
+    ANativeWindowBuffer* begin(bool* continues) {
+        std::lock_guard lock(mLock);
+        cap_window_set(mWindow, mLayer, mWidth, mHeight);
+        return give(cap_window_begin(mWindow, &mBuffer.width, &mBuffer.height, continues));
+    }
 
     void size(int width, int height) {
         std::lock_guard lock(mLock);

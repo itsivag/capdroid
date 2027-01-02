@@ -19,3 +19,9 @@ public:
 // queued. Fails with -ENODATA if there is none yet.
 #define CAPDROID_WINDOW_READ 1000
 typedef void (*CapdroidRead)(void* to, const void* rgba, int width, int height, int rowBytes);
+
+// For who draws only a part of each frame, in place of dequeueBuffer(). BEGIN, with an ANativeWindowBuffer** and a bool*, gives the buffer,
+// and whether there is a last frame to continue. KEEP, with the four borders as int, says what is drawn again, before it is drawn: the
+// buffer then has the last frame everywhere else, and anything within. A window that does not know BEGIN leaves the buffer as it was.
+#define CAPDROID_WINDOW_BEGIN 1002
+#define CAPDROID_WINDOW_KEEP 1003
