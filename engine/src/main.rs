@@ -281,6 +281,7 @@ fn run(args: &[&str]) -> Done {
         ("ANDROID_STORAGE", instance.path.join("sdcard")),
         ("EXTERNAL_STORAGE", instance.path.join("sdcard")),
         ("TMPDIR", instance.path.join("tmp")),
+        ("HOME", data.clone()),     // not the one on the Mac, which is none of the app's business
     ] {
         vm.env(key, path);
     }

@@ -2799,6 +2799,7 @@ class Home:
             settings["APKBOX_INSTANCE"] = instance
         settings["APKBOX_PHOTOS"] = str(PHOTOS)
         settings["APKBOX_FILES"] = str(FILES)
+        settings["APKBOX_DOWNLOADS"] = os.environ.get("APKBOX_DOWNLOADS") or str(Path.home() / "Downloads")    # the app's HOME is its own folder
         settings["APKBOX_CODE"] = str(CODE / instance)
         settings["APKBOX_PERMISSIONS"] = str(self.permissions.folder)
         if camera_source(read_config()) == "off":
