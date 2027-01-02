@@ -48,7 +48,7 @@
         <a class="button" href="https://github.com/itsivag/capdroid/releases/latest">Download for Mac</a>
         <a class="quiet" href="https://github.com/itsivag/capdroid/blob/main/docs/guide.md">Read the guide</a>
       </p>
-      <p class="need">Needs Apple silicon and macOS 14 or newer. Unofficial and experimental. The current download, 1.22.7, does not have the <a href="#engine">new engine</a> yet and also needs <a href="#install">Google's Android CLI</a>.</p>
+      <p class="need">Needs Apple silicon and macOS 14.4 or newer. Unofficial and experimental.</p>
     </div>
     <div class="wearer">
       <img class="tablet" src="img/size3.avif" width="1140" height="742" alt="An Android tablet in a CapDroid window on a Mac. The gallery app shows rows of colourful landscapes.">
@@ -201,7 +201,7 @@
       <div><dt>Memory</dt><dd><b>35 MB</b>for the test app. The home screen took 58 MB, and the phone's window 47 MB right after opening.</dd></div>
     </dl>
     <p class="note">One Mac's results with a small test app: a MacBook Air (M4, 16 GB) on 2 January 2027. Larger apps take longer and need more. Start and touch are medians. Pictures are counted when they reach CapDroid's window, not when the display shows them. <a href="https://github.com/itsivag/capdroid#measurements">How it was measured</a></p>
-    <p class="note">The engine is new and experimental, and many apps do not work on it yet. It is in the source code, but not in the current download. <a href="https://github.com/itsivag/capdroid#building-from-source">Build it from source</a></p>
+    <p class="note">The engine is new and experimental, and many apps do not work on it yet. It is in CapDroid 2.0 and newer.</p>
   </div>
 </section>
 
@@ -238,9 +238,9 @@
     <div>
       <h3>You need</h3>
       <ul>
-        <li>A Mac with Apple silicon and macOS 14 or newer</li>
+        <li>A Mac with Apple silicon and macOS 14.4 or newer</li>
         <li>Python 3.9 or newer. The one in Apple's command line tools is fine: <code>xcode-select --install</code></li>
-        <li>For the current download, 1.22.7: Google's <a href="https://developer.android.com/tools/agents/android-cli/download">Android CLI</a>. That version still runs apps with Google's apksim. CapDroid's own engine, which does not need it, is so far only in the source code.</li>
+        <li>About 2 GB of free disk space</li>
       </ul>
     <p class="go">
       <a class="button" href="https://github.com/itsivag/capdroid/releases/latest">Download for Mac</a>
@@ -255,7 +255,7 @@
         <li>In <strong>System Settings &gt; Privacy &amp; Security</strong>, scroll down to Security and click <strong>Open Anyway</strong>. macOS warns you once more and asks for your password.</li>
       </ol>
       <img class="shot" src="open-anyway.png" width="964" height="354" loading="lazy" alt="The Security section of System Settings. It says that CapDroid was blocked to protect your Mac, with an Open Anyway button beside it.">
-      <p>The release notes list the SHA-256 of the disk image, so you can check your download first. The first start takes a few minutes: it downloads microG, and a browser, camera and gallery app (about 160 MB). Version 1.22.7 also downloads apksim.</p>
+      <p>The release notes list the SHA-256 of the disk image, so you can check your download first. The first start takes a few minutes: it downloads microG, and a browser, camera and gallery app (about 160 MB).</p>
       <p>You do this once. After that, the menu bar shows when there is a new version, and one click installs it. Your apps and data stay.</p>
     </div>
   </div>

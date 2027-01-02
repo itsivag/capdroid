@@ -19,7 +19,6 @@ env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), ANDROID_USER_HOME=str(ho
            ADB_USB="0", ADB_MDNS="0", ADB_LOCAL_TRANSPORT_MAX_PORT="0")
 env.pop("DYLD_INSERT_LIBRARIES", None)
 env["CAPDROID_ENGINE"] = NATIVE
-env["CAPDROID_ENGINE_HOME"] = os.environ.get("CAPDROID_ENGINE_HOME") or str(ROOT / "engine/build/out/home")
 env["DROIDSIM_ROOT"] = str(B / "phone")
 env["APKBOX_HOME"] = str(home / ".apkbox")
 ADB = str(sdk / "platform-tools/adb")
@@ -231,6 +230,8 @@ def checks():
 
     adb("shell", "am", "force-stop", APP)
     check(until(lambda t: nodes(t, package="dev.apkbox.home"))[1], "after the app has ended, the home screen is dumped")
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+    check(until(lambda t: nodes(t, package=APP))[1], "  and monkey opens the app on the phone")
 
 
 out = open(B / "phone.log", "w")

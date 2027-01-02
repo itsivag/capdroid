@@ -5,7 +5,7 @@ An Android simulator for your Mac.
 BEFORE YOU START
 
 You need:
-  - a Mac with Apple silicon (M1 or newer) and macOS 14 or newer
+  - a Mac with Apple silicon (M1 or newer) and macOS 14.4 or newer
   - Apple's command line tools, for Python. macOS offers to install
     them when CapDroid first needs them.
 

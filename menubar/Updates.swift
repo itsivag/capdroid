@@ -28,7 +28,7 @@ enum Updates {
     static let files = "https://github.com/itsivag/capdroid/releases/download/"
 #endif
     static let identifier = "dev.apkbox.home"
-    static let limit = 200_000_000
+    static let limit = 1_000_000_000    // in 1.22.7 it is 200 MB, so more than that has to be installed by hand from there
 
     static func page(_ version: String) -> URL { URL(string: "https://github.com/itsivag/capdroid/releases/tag/v\(version)")! }
 
@@ -128,7 +128,7 @@ enum Updates {
     private static func fetch(_ url: URL, limit: Int) throws -> URL {
         let settings = URLSessionConfiguration.ephemeral
         settings.timeoutIntervalForRequest = 20
-        settings.timeoutIntervalForResource = 600
+        settings.timeoutIntervalForResource = 3600
         settings.httpAdditionalHeaders = ["User-Agent": "CapDroid"]
         let session = URLSession(configuration: settings), done = DispatchSemaphore(value: 0)
         defer { session.invalidateAndCancel() }

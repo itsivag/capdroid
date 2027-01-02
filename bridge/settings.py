@@ -69,8 +69,11 @@ class Settings:
         config, home = self.read_config(), self.home
         place = {"on": True, "latitude": 37.422, "longitude": -122.0841, **config.get("location", {})}
         out = {**home.quick(), "language": config.get("language", "en-US"), "fontScale": config.get("fontScale", 1.0), "location": place,
-               "microg": bool(home.uses_microg), "fingerprint": config.get("fingerprint") != "off", "gboard": config.get("gboard") != "off", "running": [k for k in (*home.children, *home.quiet) if home.is_running(k) or home.is_running(k, home.quiet)],
+               "microg": bool(home.uses_microg), "fingerprint": config.get("fingerprint") != "off", "running": [k for k in (*home.children, *home.quiet) if home.is_running(k) or home.is_running(k, home.quiet)],
                "adb": getattr(home.adb, "serial", "") if home.adb else ""}
+        # Only an engine that somebody built with Gboard has it. Without this, the Settings app does not show it.
+        if (Path(os.environ.get("CAPDROID_ENGINE", "/")).resolve().parent.parent / "gboard/gboard.apk").is_file():
+            out["gboard"] = config.get("gboard") != "off"
         return out
 
     # An app's files

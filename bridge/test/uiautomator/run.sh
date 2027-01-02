@@ -9,7 +9,6 @@ B="$(mktemp -d /tmp/apkbox-ui.XXXXXX)"  # a short path: sockets allow 103 charac
 # Build with the real home so the SDK and JDK stay visible; the phone itself gets a private HOME in check.py.
 unset ANDROID_CLI_APKSIM || true
 unset DYLD_INSERT_LIBRARIES || true
-export CAPDROID_ENGINE_HOME="${CAPDROID_ENGINE_HOME:-$ROOT/engine/build/out/home}"
 export ANDROID_HOME="${ANDROID_HOME:-/Users/itsivag/Library/Android/sdk}"
 export JAVA_HOME="${JAVA_HOME:-/Users/itsivag/Library/Java/JavaVirtualMachines/ms-21.0.8/Contents/Home}"
 HOME="${CAPDROID_BUILD_HOME:-/Users/itsivag}" ./build.sh "$B" > "$B/build.log" 2>&1 || { cat "$B/build.log"; exit 1; }

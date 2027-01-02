@@ -50,7 +50,7 @@ is the same in all apps and is kept. An app can take the keys for itself.
 **Picture-in-picture.** Drag the small picture, click it to open the app, or point at it for its buttons. There is one at a time, and
 screenshots leave it out.
 
-**Typing and copying.** Type on your keyboard. When Gboard is on, a text field also brings up the on-screen keyboard; Settings can turn Gboard off. Cut and Copy put the text selected in an app on the Mac's clipboard (not
+**Typing and copying.** Type on your keyboard. There is no on-screen keyboard. Cut and Copy put the text selected in an app on the Mac's clipboard (not
 from password fields), and Paste types it.
 
 **Notifications** are in a tray, also over an app. Click one to open it, swipe it away, or use its buttons and reply.

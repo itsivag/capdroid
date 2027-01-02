@@ -23,13 +23,13 @@ cat > "$APP/Contents/Info.plist" <<'P'
   <key>CFBundleName</key><string>CapDroid</string>
   <key>CFBundleExecutable</key><string>capdroid-menu</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.22</string>
+  <key>CFBundleShortVersionString</key><string>2.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIconName</key><string>AppIcon</string>
   <key>NSDesktopFolderUsageDescription</key><string>Screenshots and recordings of the phone are saved here.</string>
   <key>NSCameraUsageDescription</key><string>Apps on the phone that use its camera see the picture of this Mac's camera while you use them.</string>
-  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSMinimumSystemVersion</key><string>14.4</string>
   <key>LSUIElement</key><true/>
   <key>CFBundleDocumentTypes</key><array><dict>
     <key>CFBundleTypeName</key><string>Android app</string>

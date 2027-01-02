@@ -1840,6 +1840,8 @@ class AdbConnection:
                 self.relay.home.background(self.answer, self.relay.screen.answer, words, a, data, v2)
                 return
             if tokens and not re.search(r"[;&|<>`\n]|\$\(", match.group(2)):
+                if tokens[:2] == ["monkey", "-p"] and len(tokens) > 3 and tokens[-1] == "1":
+                    tokens = ["am", "start", "-p", tokens[2]]       # scripts open apps with it
                 answer = debug.command(tokens) or (self.relay.am_start if tokens[:2] in (["am", "start"], ["am", "start-activity"])
                           else self.relay.am_broadcast if tokens[:2] == ["am", "broadcast"]
                           else self.relay.force_stop if tokens[:2] == ["am", "force-stop"]
@@ -3521,7 +3523,7 @@ class Home:
         report = mac_report(pids, began) if not told and outcome(code) not in OUTCOMES.values() else []
         reason = report_reason(report) or (failure_reason(log) if log.exists() else "") or "it wrote no reason"
         if not sys.stderr.isatty():
-            # Redact before shortening: a cut through /Users/name would otherwise leave /Users/ in the log.
+            # Redact before shortening: a cut through the name of a home folder would otherwise leave a part of it in the log.
             shown = [without_home(line) for line in lines]
             tail = [line if len(line) < 400 else line[:400] + " ..." for line in shown[-80:]]
             text = "\n".join([*about_this_mac(), "", *([shown[0], "..."] if len(tail) < len(shown) else []), *tail, *report, ""])

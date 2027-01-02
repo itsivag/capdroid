@@ -8,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/itsivag/capdroid)](https://github.com/itsivag/capdroid/releases/latest)
 [![Licence](https://img.shields.io/github/license/itsivag/capdroid)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20(Apple%20silicon)-lightgrey)
+![Platform](https://img.shields.io/badge/platform-macOS%2014.4%2B%20(Apple%20silicon)-lightgrey)
 
 [Website](https://capdroid.xyz/) · [Download](https://github.com/itsivag/capdroid/releases/latest) · [User guide](docs/guide.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/itsivag/capdroid/issues)
 
@@ -49,14 +49,9 @@ virtual machine and no system image: each app is an ordinary Mac process.
 > [!WARNING]
 > CapDroid is unofficial and experimental. Its engine is still in development, and many apps do not work on it yet.
 
-> [!IMPORTANT]
-> This page describes the `main` branch. The latest download, 1.22.7, is older than CapDroid's own engine: it runs apps with `apksim` from
-> Google's [Android CLI](https://developer.android.com/tools/agents/android-cli/download). To use the new engine now,
-> [build CapDroid from source](#building-from-source).
-
 ## The engine
 
-Up to version 1.22.7, CapDroid used Google's apksim to run apps. Now it has an engine of its own, in [`engine/`](engine/README.md):
+Since version 2.0, CapDroid runs apps on an engine of its own, in [`engine/`](engine/README.md):
 
 - **Android's own code:** ART, the runtime that runs an app's code, and Android's framework, both from the Android 17 sources of AOSP and
   built for macOS. WebView is Chromium's, as AOSP publishes it.
@@ -116,9 +111,9 @@ microG answers apps that ask for Google Play services. Here, a demo app gets a l
 
 ### Requirements
 
-- A Mac with Apple silicon and macOS 14 or newer
+- A Mac with Apple silicon and macOS 14.4 or newer
 - Python 3.9 or newer. The one in Apple's command line tools is fine (`xcode-select --install`).
-- For the current download, 1.22.7: Google's [Android CLI](https://developer.android.com/tools/agents/android-cli/download)
+- About 2 GB of free disk space
 
 ### Install
 
@@ -134,7 +129,7 @@ If the button is not there, open CapDroid once more and look again; macOS shows 
 macOS asks this once for each version that you download yourself. The release notes list the SHA-256 of the DMG, so you can check your download first with
 `shasum -a 256`.
 
-The first start takes a few minutes. It downloads microG, and a browser, camera and gallery app (about 160 MB). Version 1.22.7 also downloads apksim.
+The first start takes a few minutes. It downloads microG, and a browser, camera and gallery app (about 160 MB).
 
 ### Update
 

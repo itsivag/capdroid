@@ -1,23 +1,50 @@
 # Changelog
 
-## 2 January 2027
+## 2.0.0, 2 January 2027
 
-On the `main` branch, not in a release yet.
+CapDroid.app 2.0.0, its window still 1.19.
+
+CapDroid now runs apps on an engine of its own. Up to 1.22.7 it used Google's apksim.
 
 **New**
 
-- **CapDroid has its own engine** and no longer uses Google's apksim. It is a host written in Rust with Android 17's own runtime and framework,
-  built from the Android Open Source Project. Google's Android CLI is not needed any more. The engine is experimental, and many apps do not work
-  on it yet. See [The engine](README.md#the-engine).
-- Chromium's WebView is part of the engine.
-- `engine/benchmarks/run.sh` measures start, touch, scrolling, screenshots and idle apps. The README has the
-  [results from one Mac](README.md#measurements).
+- **CapDroid's own engine.** A host written in Rust starts each app in a process of its own, with Android 17's runtime and framework, built for
+  macOS from the Android Open Source Project. See [The engine](README.md#the-engine).
+- **Nothing from Google to install.** The Android CLI is not needed any more, and the first start no longer downloads apksim.
+- Chromium's WebView is part of the download. The engine also runs OpenGL apps, media sessions, and services that an app puts in processes
+  of their own.
+- `adb shell monkey -p PACKAGE 1` opens the app on the phone, as `am start` does.
+- `capdroid doctor` shows the version of the engine. `engine/benchmarks/run.sh` measures start, touch, scrolling, screenshots and idle apps.
+  The README has the [results from one Mac](README.md#measurements).
+
+**Speed and memory**
+
+Measured with a small test app on a MacBook Air (M4, 16 GB). Larger apps take longer and need more.
+
+- **Start:** 0.13 s to the app's first finished picture, once it is installed. An app's code is checked and prepared when it is installed.
+- **Touch:** 12.6 ms from a touch to the picture that shows it (median, at 60 Hz).
+- **Scrolling:** 60 pictures a second in three of four runs, 58.5 in the other.
+- **Memory:** 35 MB for the test app, 58 MB for the home screen, and 47 MB for the phone's window right after opening. Apps share Android's
+  prepared code, and give back the memory for drawing while nothing moves.
+- Pictures go to the window without being copied in full, and a phone where nothing happens sleeps instead of looking for changes.
 
 **Changed**
 
-- Apps share Android's prepared code instead of each having a copy, and give back the memory for drawing while nothing moves.
+- CapDroid needs **macOS 14.4** or newer. Before, it was 14.0.
+- The download is about 190 MB instead of 6, as the engine and WebView are in it. CapDroid takes about 600 MB in Applications.
+- The download has the notices of all projects that the engine is built from, in `engine/NOTICES`.
 - Building CapDroid from source now includes building the engine, which needs more tools and disk space. See
   [the engine's README](engine/README.md#building).
+
+**Known limits**
+
+- The engine is new and experimental. Many apps do not work on it yet, and some that ran on apksim may not. Please
+  [report them](https://github.com/itsivag/capdroid/issues).
+- There is no on-screen keyboard. Type on your Mac's.
+
+**Updating**
+
+- In 1.22.7, choose **Update to 2.0.0** in the menu bar icon's menu. Apps and data stay. Older versions: install this one over them by hand.
 
 ## 26 December 2026
 

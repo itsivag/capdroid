@@ -32,12 +32,13 @@ screen/build.sh        # the window
 ```
 
 On GitHub, `gh workflow run release.yml` does all this with the `main` branch and publishes the disk image as a release
-(`.github/workflows/release.yml`). A push does not publish anything. The version is the one in `make-mac-app.sh` and the number of the run, for example 1.22.7.
+(`.github/workflows/release.yml`). A push does not publish anything. The version is the one in `make-mac-app.sh` and the number of the run, for example 2.0.8.
 
 The engine source tree is about 12 GB. A standard GitHub macOS runner has 14 GB of disk, which is not enough for a cold fetch and
 build. GitHub's cache is 10 GB, so it cannot hold that source tree either. The release workflow therefore builds the engine only
 when the runner has at least 20 GB free. Otherwise it stops and says so. A release from GitHub needs a runner with more disk, or a
-build folder already prepared on that machine. The build also needs Python 3.10 or newer.
+build folder already prepared on that machine.
+Version 2.0.0 was built on a Mac, with `CAPDROID_VERSION=2.0.0 ./make-dmg.sh`. The build also needs Python 3.10 or newer.
 
 `icon/build.sh` compiles `icon/AppIcon.icon`; open it in Icon Composer to change the icon.
 

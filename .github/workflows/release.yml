@@ -1,6 +1,6 @@
 # Builds the disk image from the main branch and publishes it as a release. It starts only by hand: a push does not publish anything.
 # Start it with "Run workflow" on the Actions page, or with: gh workflow run release.yml
-# The version is the one in make-mac-app.sh plus the number of this workflow's run, for example 1.22.7.
+# The version is the one in make-mac-app.sh plus the number of this workflow's run, for example 2.0.8.
 name: Release
 
 on:
@@ -103,7 +103,7 @@ jobs:
           dmg="out/CapDroid-$CAPDROID_VERSION.dmg"
           sum=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          Needs an Apple silicon Mac with macOS 14 or newer.
+          Needs an Apple silicon Mac with macOS 14.4 or newer.
           Open the disk image, drag CapDroid to Applications and follow *Read Me First*.
 
           SHA-256 of \`CapDroid-$CAPDROID_VERSION.dmg\`:
