@@ -77,6 +77,7 @@ public class Main {
         Log.i("capdroid", "process identity: " + name + " in " + AppRunner.instance);
         Keystore.install();
         SystemAssets.framework = new File(options.get("framework"));
+        ParsedCache.folder = new File(root, "data/system/package_cache");
         InstalledPackages packages = new InstalledPackages(features(root));
         InstalledPackages.choices(new File(root, "data/system/users/0/package-restrictions.json"));
         packages.add(SystemAssets.framework, new File(root, "data/system"), new File("/system/lib64"), Process.SYSTEM_UID, true);

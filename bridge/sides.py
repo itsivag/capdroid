@@ -39,6 +39,8 @@ class Sides:
                 for known in ("packages.json", "features"):
                     with contextlib.suppress(FileNotFoundError):
                         shutil.copy(Path(code).parent / "system" / known, sandbox / "data/system")
+                if (kept := Path(code).parent / "system/package_cache").is_dir():
+                    (sandbox / "data/system/package_cache").symlink_to(kept)    # what was read from the APKs before
                 (self.bus / str(number)).write_text(name)
                 settings = {k: v for k, v in self.settings_for(instance).items() if k not in ("APKBOX_INSTANCE", "APKBOX_PHOTOS")}
                 settings.update(APKBOX_SIDE=name, APKBOX_SIDE_NUMBER=str(number), APKBOX_SIDE_INSTANCE=instance, APKBOX_REST="1",
@@ -112,6 +114,8 @@ class Sides:
                 for known in ("packages.json", "features"):
                     with contextlib.suppress(FileNotFoundError):
                         shutil.copy(Path(code).parent / "system" / known, sandbox / "data/system")
+                if (kept := Path(code).parent / "system/package_cache").is_dir():
+                    (sandbox / "data/system/package_cache").symlink_to(kept)    # what was read from the APKs before
                 with contextlib.suppress(FileNotFoundError):
                     shutil.copy(parent / "profile.json", sandbox / "profile.json")
                 if (parent / "data/system/uids").is_dir():

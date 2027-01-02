@@ -18,7 +18,7 @@ class ApkInstaller {
 
     static ParsedPackage read(File code, Set<String> features, boolean system) throws PackageParserException {
         ApkInstaller.features = features;
-        try (PackageParser2 parser = new PackageParser2(null, null, null, new PackageParser2.Callback() {
+        try (PackageParser2 parser = new PackageParser2(null, null, new ParsedCache(features), new PackageParser2.Callback() {
             @Override
             public boolean isChangeEnabled(long change, ApplicationInfo app) {
                 // Android turns these on only after a target SDK. Always answering yes rejects microG,
@@ -45,12 +45,12 @@ class ApkInstaller {
             int how = ParsingPackageUtils.PARSE_MUST_BE_APK;
             try {
                 if (!system) {
-                    return parser.parsePackage(code, how | ParsingPackageUtils.PARSE_COLLECT_CERTIFICATES, false);
+                    return parser.parsePackage(code, how | ParsingPackageUtils.PARSE_COLLECT_CERTIFICATES, true);
                 }
             } catch (PackageParserException e) {
                 android.util.Log.w("capdroid", "cannot read who signed " + code, e);
             }
-            return parser.parsePackage(code, how, false);
+            return parser.parsePackage(code, how, true);
         }
     }
 }
