@@ -30,6 +30,7 @@ void cap_transaction_free(CapTransaction*);
 void cap_transaction_set(CapTransaction*, int32_t layer, uint32_t what, float, float, float, float);
 void cap_transaction_order(CapTransaction*, int32_t layer, uint32_t what, int32_t other, int32_t order);
 void cap_transaction_merge(CapTransaction* into, CapTransaction* from);
+bool cap_transaction_empty(const CapTransaction*);
 void cap_transaction_apply(CapTransaction*);
 CapWindow* cap_window_new(int32_t layer, int32_t width, int32_t height);
 void cap_window_free(CapWindow*);
@@ -38,9 +39,9 @@ void* cap_window_pixels(CapWindow*, int32_t* width, int32_t* height);
 void* cap_window_begin(CapWindow*, int32_t* width, int32_t* height, bool* continues);
 void cap_window_keep(CapWindow*, int32_t left, int32_t top, int32_t right, int32_t bottom);
 const void* cap_window_last(CapWindow*, int32_t* width, int32_t* height);
-uint64_t cap_window_post(CapWindow*, bool in_turn);
+uint64_t cap_window_post(CapWindow*, bool in_turn, bool alone);
 uint64_t cap_window_show(CapWindow*, const void* pixels, int32_t width, int32_t height, int32_t row_bytes, bool bottom_up, void (*done)(void*), void* owner,
-                         bool in_turn);
+                         bool in_turn, bool alone);
 float cap_screen_rate_now();
 }
 
@@ -121,6 +122,8 @@ struct Transaction {
     std::vector<jobject> committed, completed;  // global references
 
     ~Transaction() { cap_transaction_free(changes); }
+
+    bool empty() const { return cap_transaction_empty(changes) && committed.empty() && completed.empty(); }
 
     void merge(Transaction* other) {
         cap_transaction_merge(changes, other->changes);
@@ -240,11 +243,12 @@ public:
         std::unique_ptr<Transaction> shown;
         {
             std::lock_guard lock(mLock);
+            const bool alone = mSync == nullptr && mNext.empty();
             if (frame != nullptr) {
                 cap_window_set(mWindow, mLayer, mWidth, mHeight);
-                mFrames = cap_window_show(mWindow, frame->pixels, frame->width, frame->height, frame->rowBytes, frame->bottomUp, frame->done, frame->owner, !mTimed);
+                mFrames = cap_window_show(mWindow, frame->pixels, frame->width, frame->height, frame->rowBytes, frame->bottomUp, frame->done, frame->owner, !mTimed, alone);
             } else {
-                mFrames = cap_window_post(mWindow, !mTimed);
+                mFrames = cap_window_post(mWindow, !mTimed, alone);
             }
             if (mSync != nullptr) {
                 consumer = mSync;

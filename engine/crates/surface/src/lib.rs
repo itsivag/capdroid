@@ -227,12 +227,15 @@ pub struct Scene {
     targets: Vec<Target>,
     /// Whoever waits for the display has something else to look at
     nudged: bool,
+    /// When something changed last, by the clock of now()
+    changed: u64,
 }
 
 impl Scene {
     /// Call this before a change: what was there until now may be what the last refresh showed.
     fn changing(&mut self, slot: u64) {
         self.count();
+        self.changed = now();
         self.version += 1;
         self.slots.insert(slot);
     }
@@ -556,7 +559,7 @@ struct Screen {
 }
 
 static SCREEN: Screen = Screen {
-    scene: Mutex::new(Scene { layers: BTreeMap::new(), last: 0, version: 0, shown: 0, slots: BTreeSet::new(), latched: BTreeMap::new(), targets: Vec::new(), nudged: false }),
+    scene: Mutex::new(Scene { layers: BTreeMap::new(), last: 0, version: 0, shown: 0, slots: BTreeSet::new(), latched: BTreeMap::new(), targets: Vec::new(), nudged: false, changed: 0 }),
     changed: Condvar::new(),
 };
 
@@ -898,6 +901,13 @@ pub unsafe extern "C" fn cap_transaction_merge(into: *mut Transaction, from: *mu
 /// # Safety
 /// `t` came from cap_transaction_new.
 #[no_mangle]
+pub unsafe extern "C" fn cap_transaction_empty(t: *const Transaction) -> bool {
+    (*t).is_empty()
+}
+
+/// # Safety
+/// `t` came from cap_transaction_new.
+#[no_mangle]
 pub unsafe extern "C" fn cap_transaction_apply(t: *mut Transaction) {
     let mut s = scene();
     for (layer, change) in (*t).drain(..) {
@@ -995,9 +1005,17 @@ pub extern "C" fn cap_screen_rate_now() -> f32 {
 }
 
 /// Chooses the refresh for a window's next frame, and waits if it draws faster than the display shows.
-fn take_turn(w: &mut Window, in_turn: bool) {
+///
+/// The first picture after a while without any, like the answer to a touch, is shown at once: the margin of later() is there for the one
+/// after it, to come as evenly as the others. `alone`: nothing else has to be seen together with it.
+fn take_turn(w: &mut Window, in_turn: bool, alone: bool) {
+    const WHILE: u64 = 100_000_000;
     trace("drawn", w.slot);
     drawn();
+    if in_turn && alone && now().saturating_sub(scene().changed) > WHILE {
+        w.slot = slot().saturating_sub(1).max(w.slot);  // a refresh that is over
+        return;
+    }
     // As on a phone, each frame drawn in turn has a refresh of its own, and who draws faster than the display shows has to wait
     let now = slot();
     w.slot = if in_turn { now.max(w.slot + 1) } else { now.max(w.slot) };
@@ -1006,14 +1024,14 @@ fn take_turn(w: &mut Window, in_turn: bool) {
     }
 }
 
-/// `in_turn`: no picture is left out. Otherwise a newer one replaces one that has not been shown.
+/// `in_turn`: no picture is left out. Otherwise a newer one replaces one that has not been shown. `alone`: see take_turn.
 /// Shows what has been drawn. Returns the number of this frame.
 /// # Safety
 /// `w` came from cap_window_new, and nobody draws into it now.
 #[no_mangle]
-pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool) -> u64 {
+pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool, alone: bool) -> u64 {
     let w = &mut *w;
-    take_turn(w, in_turn);
+    take_turn(w, in_turn, alone);
     w.own();
     let (before, changed) = w.swap();
     STILL.drawn();
@@ -1035,10 +1053,10 @@ pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool) -> u64 {
 #[no_mangle]
 pub unsafe extern "C" fn cap_window_show(
     w: *mut Window, data: *const c_void, width: i32, height: i32, row_bytes: i32, bottom_up: bool, done: unsafe extern "C" fn(*mut c_void),
-    owner: *mut c_void, in_turn: bool,
+    owner: *mut c_void, in_turn: bool, alone: bool,
 ) -> u64 {
     let w = &mut *w;
-    take_turn(w, in_turn);
+    take_turn(w, in_turn, alone);
     let frame = Arc::new(Shared {
         width: width.max(0) as usize, height: height.max(0) as usize, data: data.cast(), row_bytes: row_bytes as usize, bottom_up, done, owner,
     });
@@ -1352,7 +1370,7 @@ mod tests {
             assert_eq!(screen[0], BLACK);
             let before = cap_screen_wait(u64::MAX, 0);
             for i in 1..=5 {
-                assert_eq!(cap_window_post(w, true), i);
+                assert_eq!(cap_window_post(w, true, false), i);
             }
             assert!(cap_screen_wait(before, 1000) > before);
             let p = cap_window_pixels(w, &mut width, &mut height).cast::<u32>();
@@ -1394,11 +1412,11 @@ mod tests {
         unsafe {
             let layer = cap_layer_new(c"gl".as_ptr(), 0);
             let w = cap_window_new(layer, 1, 1);
-            assert_eq!(cap_window_show(w, at(&first), 2, 2, 12, true, done, 10 as *mut c_void, false), 1);
-            assert_eq!(cap_window_show(w, at(&second), 2, 2, 12, true, done, 100 as *mut c_void, false), 2);
+            assert_eq!(cap_window_show(w, at(&first), 2, 2, 12, true, done, 10 as *mut c_void, false, false), 1);
+            assert_eq!(cap_window_show(w, at(&second), 2, 2, 12, true, done, 100 as *mut c_void, false, false), 2);
             refresh();
             assert_eq!(DONE.load(Relaxed), 11);
-            assert_eq!(cap_window_show(w, at(&first), 2, 2, 12, true, done, 1000 as *mut c_void, false), 3);
+            assert_eq!(cap_window_show(w, at(&first), 2, 2, 12, true, done, 1000 as *mut c_void, false, false), 3);
             // Whoever reads the window or draws into it with the processor finds the last picture, the right way up
             let (mut width, mut height) = (0, 0);
             let p = cap_window_pixels(w, &mut width, &mut height).cast::<u32>();
@@ -1429,7 +1447,7 @@ mod tests {
             std::thread::sleep(Duration::from_nanos(2 * period()));
             let seen = cap_screen_shown();
             assert_eq!(cap_screen_wait_shown(seen, 1), seen, "nothing came");
-            cap_window_post(w, true);
+            cap_window_post(w, true, false);
             let due = until((*w).slot + 1);
             let start = Instant::now();
             assert!(cap_screen_wait_shown(seen, 1000) > seen);
@@ -1450,7 +1468,7 @@ mod tests {
             let (mut width, mut height) = (0, 0);
             let mut draw = |color: u32| {
                 *cap_window_pixels(w, &mut width, &mut height).cast::<u32>() = color;
-                cap_window_post(w, false);
+                cap_window_post(w, false, false);
                 scene().count_to(u64::MAX);     // the display shows it
             };
             [RED, GREEN, RED].into_iter().for_each(&mut draw);
@@ -1484,6 +1502,39 @@ mod tests {
         cap_screen_wait_shown(seen, 20);
         assert!(start.elapsed() >= Duration::from_millis(50), "only once");
         assert!(other.join().is_ok());
+    }
+
+    #[test]
+    fn the_first_picture_after_a_while_is_shown_at_once() {
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        DRAWN.store(period() / 2, Relaxed); // so that the display takes its pictures 10 ms after each vsync
+        // SAFETY: as in C++
+        unsafe {
+            let layer = cap_layer_new(c"first".as_ptr(), 0);
+            let w = cap_window_new(layer, 1, 1);
+            // Just after a vsync, when there is the longest wait
+            let post = |in_turn, alone| {
+                std::thread::sleep(Duration::from_nanos(period() - now() % period()));
+                cap_window_post(w, in_turn, alone);
+            };
+            let still = || {
+                std::thread::sleep(Duration::from_millis(130));
+                cap_screen_shown()
+            };
+            let seen = still();
+            post(true, true);
+            assert_eq!(cap_screen_shown(), seen + 1, "at once");
+            post(true, true);
+            assert_eq!(cap_screen_shown(), seen + 1, "the next one waits for its refresh");
+            assert_eq!(cap_screen_wait_shown(seen + 1, 1000), seen + 2);
+            for (in_turn, alone, what) in [(false, true, "a video"), (true, false, "what comes with something else")] {
+                let seen = still();
+                post(in_turn, alone);
+                assert_eq!(cap_screen_shown(), seen, "{what}");
+            }
+            cap_window_free(w);
+            cap_layer_release(layer);
+        }
     }
 
     #[test]
@@ -1553,7 +1604,7 @@ mod tests {
                                 content[y * *mw + x] = dice.pixel();
                                 *p.add(y * *mw + x) = content[y * *mw + x];
                             }
-                            cap_window_post(w, false);
+                            cap_window_post(w, false, false);
                             posted[i] = true;
                         }
                         7 => {
@@ -1562,7 +1613,7 @@ mod tests {
                             let at = dice.to(content.len());
                             content[at] = dice.pixel();
                             *p.add(at) = content[at];
-                            cap_window_post(w, false);
+                            cap_window_post(w, false, false);
                             posted[i] = true;
                         }
                         8 => {
@@ -1577,7 +1628,7 @@ mod tests {
                         9 => {
                             content.iter_mut().for_each(|p| *p = dice.pixel());
                             let owner = Box::into_raw(Box::new(content.clone()));
-                            cap_window_show(w, (*owner).as_ptr().cast(), *mw as i32, *mh as i32, *mw as i32 * 4, false, done, owner.cast(), false);
+                            cap_window_show(w, (*owner).as_ptr().cast(), *mw as i32, *mh as i32, *mw as i32 * 4, false, done, owner.cast(), false, false);
                             posted[i] = true;
                         }
                         10 if dice.to(3) == 0 => {
