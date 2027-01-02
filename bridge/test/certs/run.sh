@@ -7,7 +7,7 @@ SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; 
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
 export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 APKBOX="$PWD/../../../capdroid"; LIBRARY="$PWD/../../bridge.dylib"; KEY="$PWD/../../../launcher/debug.keystore"
-B="$(mktemp -d "${TMPDIR:-/tmp}/apkbox-certs.XXXXXX")"
+B="$(mktemp -d /tmp/apkbox-certs.XXXXXX)"  # a short path: sockets allow 103 characters
 export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
 mkdir -p "$DROIDSIM_ROOT/run"
 clean() {

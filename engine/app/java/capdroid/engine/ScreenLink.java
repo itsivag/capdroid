@@ -43,7 +43,7 @@ final class ScreenLink {
                 FileDescriptor one = Os.accept(door, null);
                 new ScreenLink(one).start();
             }
-        } catch (ErrnoException | java.io.IOException e) {
+        } catch (ErrnoException | java.io.IOException | IllegalArgumentException e) {  // the last is for a path that is too long
             Log.e("capdroid", "no direct line to the window", e);
         }
     }
