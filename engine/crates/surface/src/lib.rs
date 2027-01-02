@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::ffi::{c_char, c_void, CStr};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, Once, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 pub struct Pixels {
@@ -624,6 +624,77 @@ pub extern "C" fn cap_screen_rate(rate: f32) {
     RATE.store((f64::from(rate.clamp(1.0, 1000.0)) * 1000.0).round() as u64, Relaxed);
 }
 
+/// Lets go of the frames that are only there to draw the next ones into, once nothing has been drawn for a while. A cursor that blinks and
+/// a clock with seconds draw more often than that. macOS gets the memory back at once, as the engine says so (MallocLargeCache in main.rs).
+struct Still {
+    of: Mutex<Drawing>,
+    begun: Condvar,
+}
+
+struct Drawing {
+    spares: Vec<Weak<Spare>>,
+    /// The last time, until the frames are let go of
+    last: Option<Instant>,
+}
+
+static STILL: Still = Still { of: Mutex::new(Drawing { spares: Vec::new(), last: None }), begun: Condvar::new() };
+
+impl Still {
+    const AFTER: Duration = Duration::from_secs(3);
+
+    fn of(&self) -> MutexGuard<'_, Drawing> {
+        self.of.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn add(&self, spare: &Arc<Spare>) {
+        let mut of = self.of();
+        of.spares.retain(|s| s.strong_count() > 0);
+        of.spares.push(Arc::downgrade(spare));
+    }
+
+    fn drawn(&'static self) {
+        static THREAD: Once = Once::new();
+        THREAD.call_once(|| {
+            // Without it, the frames stay
+            let _ = std::thread::Builder::new().name("capdroid still".into()).spawn(|| self.watch());
+        });
+        if self.of().last.replace(Instant::now()).is_none() {
+            self.begun.notify_one();
+        }
+    }
+
+    fn watch(&self) {
+        let mut of = self.of();
+        loop {
+            let Some(last) = of.last else {
+                of = self.begun.wait(of).unwrap_or_else(|e| e.into_inner());
+                continue;
+            };
+            let left = Still::AFTER.saturating_sub(last.elapsed());
+            drop(of);
+            if left.is_zero() {
+                self.let_go();
+            } else {
+                std::thread::sleep(left);
+            }
+            of = self.of();
+            if left.is_zero() && of.last == Some(last) {
+                of.last = None;
+            }
+        }
+    }
+
+    fn let_go(&self) {
+        // What the display showed before is held until somebody asks for what it shows now, which nobody does for an app in the background
+        scene().count();
+        let spares: Vec<_> = self.of().spares.iter().filter_map(Weak::upgrade).collect();
+        for spare in spares {
+            let frames = std::mem::take(&mut *spare.lock().unwrap_or_else(|e| e.into_inner()));
+            drop(frames);
+        }
+    }
+}
+
 /// How often the display has had something new to show.
 #[no_mangle]
 pub extern "C" fn cap_screen_shown() -> u64 {
@@ -641,11 +712,13 @@ pub struct Window {
     front: Option<Arc<Pixels>>,
     back: Option<Back>,
     /// Earlier frames, and where they differ from `front`. One that the screen does not show any longer is drawn into again.
-    spare: Vec<(Arc<Pixels>, Rect)>,
+    spare: Arc<Spare>,
     /// The last frame, if OpenGL has drawn it: `front` does not have it
     shared: Option<Arc<Shared>>,
     pub frames: u64,
 }
+
+type Spare = Mutex<Vec<(Arc<Pixels>, Rect)>>;
 
 struct Back {
     pixels: Pixels,
@@ -674,7 +747,11 @@ impl Window {
 
     fn forget(&mut self) {
         (self.front, self.back) = (None, None);
-        self.spare.clear();
+        self.spares().clear();
+    }
+
+    fn spares(&self) -> MutexGuard<'_, Vec<(Arc<Pixels>, Rect)>> {
+        self.spare.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Something to draw the next frame into. What it has is right only after `keep`.
@@ -682,7 +759,9 @@ impl Window {
         self.own();
         let (width, height) = self.size;
         let mut back = self.back.take().unwrap_or_else(|| {
-            let free = self.spare.iter().position(|(p, _)| Arc::strong_count(p) == 1).map(|i| self.spare.remove(i));
+            let mut spare = self.spare.lock().unwrap_or_else(|e| e.into_inner());
+            let free = spare.iter().position(|(p, _)| Arc::strong_count(p) == 1).map(|i| spare.remove(i));
+            drop(spare);
             let again = free.and_then(|(p, stale)| Some((Arc::try_unwrap(p).ok()?, stale)));
             let (pixels, stale) = again.unwrap_or_else(|| (Pixels::new(width, height), Rect::all(width, height)));
             Back { pixels, stale, drawn: Rect::NONE, kept: false }
@@ -698,12 +777,16 @@ impl Window {
         let (Some(back), (width, height)) = (&mut self.back, self.size) else { return };
         let (drawn, stale) = (drawn.and(Rect::all(width, height)), back.stale);
         let drawn = if drawn.is_empty() { Rect::NONE } else { drawn };
-        if let Some(front) = self.front.as_ref().filter(|_| !stale.is_empty()) {
+        if !stale.is_empty() {
+            let front = self.front.as_ref();
             let mut copy = |y: i32, left: i32, right: i32| {
                 if left < right {
                     let row = y as usize * width;
                     let part = row + left as usize..row + right as usize;
-                    back.pixels.data[part.clone()].copy_from_slice(&front.data[part]);
+                    match front {
+                        Some(front) => back.pixels.data[part.clone()].copy_from_slice(&front.data[part]),
+                        None => back.pixels.data[part].fill(0),
+                    }
                 }
             };
             for y in stale.top..stale.bottom {
@@ -727,14 +810,15 @@ impl Window {
             return (self.front.clone(), Rect::NONE);
         };
         let changed = if back.stale.is_empty() { back.drawn } else { all };
-        for (_, stale) in &mut self.spare {
+        for (_, stale) in self.spares().iter_mut() {
             *stale = stale.with(changed);
         }
         let before = self.front.replace(Arc::new(back.pixels));
         if let Some(before) = &before {
-            self.spare.push((before.clone(), changed));
-            if self.spare.len() > SPARE {
-                self.spare.remove(0);
+            let mut spare = self.spares();
+            spare.push((before.clone(), changed));
+            if spare.len() > SPARE {
+                spare.remove(0);
             }
         }
         (before, changed)
@@ -826,7 +910,9 @@ pub unsafe extern "C" fn cap_transaction_apply(t: *mut Transaction) {
 #[no_mangle]
 pub extern "C" fn cap_window_new(layer: i32, width: i32, height: i32) -> *mut Window {
     let size = (width.max(1) as usize, height.max(1) as usize);
-    Box::into_raw(Box::new(Window { layer, size, front: None, back: None, spare: Vec::new(), shared: None, frames: 0, slot: 0 }))
+    let spare = Arc::default();
+    STILL.add(&spare);
+    Box::into_raw(Box::new(Window { layer, size, front: None, back: None, spare, shared: None, frames: 0, slot: 0 }))
 }
 
 /// # Safety
@@ -930,6 +1016,7 @@ pub unsafe extern "C" fn cap_window_post(w: *mut Window, in_turn: bool) -> u64 {
     take_turn(w, in_turn);
     w.own();
     let (before, changed) = w.swap();
+    STILL.drawn();
     if let Some(frame) = w.front.clone() {
         match before {
             Some(before) => scene().show_part(w.layer, frame, w.slot, &before, changed),
@@ -957,7 +1044,8 @@ pub unsafe extern "C" fn cap_window_show(
     });
     w.shared = Some(frame.clone());
     (w.front, w.size) = (None, (frame.width, frame.height));
-    w.spare.clear();
+    w.spares().clear();
+    STILL.drawn();
     scene().show(w.layer, Front::Shared(frame), w.slot);
     SCREEN.changed.notify_all();
     w.frames += 1;
@@ -1353,6 +1441,34 @@ mod tests {
     }
 
     #[test]
+    fn frames_go_once_nothing_is_drawn() {
+        let _mine = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: everything comes from the functions that made it
+        unsafe {
+            let layer = cap_layer_new(c"still".as_ptr(), 0);
+            let w = cap_window_new(layer, 2, 2);
+            let (mut width, mut height) = (0, 0);
+            let mut draw = |color: u32| {
+                *cap_window_pixels(w, &mut width, &mut height).cast::<u32>() = color;
+                cap_window_post(w, false);
+                scene().count_to(u64::MAX);     // the display shows it
+            };
+            [RED, GREEN, RED].into_iter().for_each(&mut draw);
+            let kept = (*w).spares().iter().map(|s| Arc::downgrade(&s.0)).collect::<Vec<_>>();
+            assert!(!kept.is_empty());
+            std::thread::sleep(Still::AFTER / 2);
+            assert_eq!((*w).spares().len(), kept.len(), "too early");
+            std::thread::sleep(Still::AFTER);
+            assert!((*w).spares().is_empty() && kept.iter().all(|f| f.strong_count() == 0), "somebody still holds one");
+            assert!(STILL.of().last.is_none(), "it sleeps until something is drawn");
+            [GREEN, RED, GREEN].into_iter().for_each(&mut draw);
+            assert_eq!(((*w).spares().len(), *cap_window_last(w, &mut width, &mut height).cast::<u32>()), (kept.len(), GREEN));
+            cap_window_free(w);
+            cap_layer_release(layer);
+        }
+    }
+
+    #[test]
     fn who_waits_for_the_display_can_be_called_away() {
         let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
         scene().count_to(u64::MAX);
@@ -1465,10 +1581,13 @@ mod tests {
                             posted[i] = true;
                         }
                         10 if dice.to(3) == 0 => {
-                            (*mw, *mh) = (1 + dice.to(W + 4), 1 + dice.to(H + 4));
-                            *content = vec![0; *mw * *mh];
-                            cap_window_set(w, layers[i], *mw as i32, *mh as i32);
-                            posted[i] = false;
+                            let size = (1 + dice.to(W + 4), 1 + dice.to(H + 4));
+                            cap_window_set(w, layers[i], size.0 as i32, size.1 as i32);
+                            if size != (*mw, *mh) {
+                                (*mw, *mh) = size;
+                                *content = vec![0; size.0 * size.1];
+                                posted[i] = false;
+                            }
                         }
                         n => {
                             let change = match n {
@@ -1482,6 +1601,9 @@ mod tests {
                             };
                             scene().change(layers[i], &change);
                         }
+                    }
+                    if dice.to(20) == 0 {
+                        STILL.let_go();
                     }
                     if posted[i] && dice.to(4) == 0 {
                         let p = cap_window_last(w, &mut width, &mut height).cast::<u32>();

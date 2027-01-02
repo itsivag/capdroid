@@ -232,6 +232,8 @@ def cmd_scroll(modes):
                             "late_percent": round(100 * sum(g > 1500 / HZ for g in gaps) / len(gaps), 1), "cpu_percent": round(10 * (app.cpu() - cpu))}
         else:
             result[mode] = {"runs": [scroll(app, line, how) for how in DRAGS], "memory_mb": app.memory()}
+            time.sleep(4.5)     # the engine lets go of what it only needs to draw
+            result[mode]["memory_still_mb"] = app.memory()
         app.end()
     return result
 
@@ -259,8 +261,9 @@ def cmd_touch(_):
     line, times, touches = Line(app), [], []
     line.picture(3)
     line.rest()
-    for n in range(120):
-        time.sleep(0.05 + n * 7 % 60 / 60 / HZ)     # spread evenly over the display's period: the last picture came with a refresh
+    pause = float(os.environ.get("PAUSE", 0))     # seconds before each touch: from 3 on, the engine has let go of its spare frames
+    for n in range(12 if pause else 120):
+        time.sleep(pause + 0.05 + n * 7 % 60 / 60 / HZ)     # spread evenly over the display's period: the last picture came with a refresh
         start, clock = time.perf_counter(), time.clock_gettime_ns(time.CLOCK_UPTIME_RAW)
         line.touch(DOWN, 360, 800)
         while (came := line.picture(2)) and line.middle > 100:

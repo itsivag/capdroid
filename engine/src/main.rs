@@ -294,6 +294,10 @@ fn run(args: &[&str]) -> Done {
         libraries.push(more);
     }
     vm.env("DYLD_INSERT_LIBRARIES", libraries);
+    // Or macOS keeps every large piece of memory that was freed, some whole screens, for as long as the app runs
+    if env::var_os("MallocLargeCache").is_none() {
+        vm.env("MallocLargeCache", "0");
+    }
     vm.env("BOOTCLASSPATH", &boot).env("DEX2OATBOOTCLASSPATH", &boot);
     logcat::capture(&instance, &mut vm).map_err(|e| format!("cannot keep the log: {e}"))?;
     // Who holds the lock, for `ps` and `pidof` of adb
