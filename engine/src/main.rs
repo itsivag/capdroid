@@ -262,6 +262,8 @@ fn run(args: &[&str]) -> Done {
     vm.args([format!("-Xbootclasspath:{boot}"), format!("-Xbootclasspath-locations:{boot}")])
         .arg(format!("-Ximage:{}", home.join("boot/boot.art").display()))
         .args(["-Xmx512m", "-Xms8m", "-XX:HeapGrowthLimit=256m", "-Xusejit:true"])
+        // The boot image stays where it was made for. Elsewhere, each process would correct all addresses in it, in 40 MB of its own.
+        .arg("-Xnorelocate")
         .args(if debuggable { &["-Xcompiler-option", "--debuggable"][..] } else { &[] })
         .args(env::var("CAPDROID_VM").iter().flat_map(|v| v.split_whitespace()))
         .args(["-cp", &jar("capdroid-engine"), "capdroid.engine.Main"])
