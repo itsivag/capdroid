@@ -16,6 +16,17 @@ final class MicroG {
     private static final List<String> apps = Arrays.asList("com.google.android.gms", "com.android.vending");
     private static final String developers = "9bd06727e62796c0130eb6dab39b73157451582cbd138e86c468acc395d14165"; // SHA-256
 
+    private static final String KEYBOARD = "com.google.android.inputmethod.latin";
+
+    /**
+     * Whether this is a request of the keyboard to microG, which does not run. The engine has Gboard in every app, also on the home screen, and
+     * it asks for Play services by itself. That alone does not start them, or they would run all the time: for Gboard it is as if there were none.
+     * `args` are those of the call, one of which is the name of who calls.
+     */
+    static boolean sleeps(String app, Object[] args) {
+        return apps.contains(app) && Arrays.asList(args).contains(KEYBOARD) && !KEYBOARD.equals(Hidden.self()) && Bridge.bus.to(app) == null;
+    }
+
     static boolean wants(PackageInfo info) {
         if (!apps.contains(info.packageName)) return false;
         Signature[] real = info.signatures != null ? info.signatures : info.signingInfo != null ? info.signingInfo.getApkContentsSigners() : null;
