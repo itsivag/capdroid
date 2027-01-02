@@ -1561,7 +1561,9 @@ fn install(folder: &Path) -> Result<(), (String, String)> {
     }
     force_stop(&instance).map_err(failed)?;
     let _held = instance.lock().map_err(|e| failed(e.to_string()))?.ok_or_else(|| failed(format!("{} is running", instance.name)))?;
-    instance.install(folder).map(drop).map_err(|(code, why)| (code.to_string(), why))
+    instance.install(folder).map_err(|(code, why)| (code.to_string(), why))?;
+    crate::prepare::now(&instance, &app.package);
+    Ok(())
 }
 
 fn report(done: Result<(), (String, String)>, io: &mut Io) -> Result<i32, String> {

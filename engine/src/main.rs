@@ -5,6 +5,7 @@ mod adbd;
 mod adbshell;
 mod apk;
 mod logcat;
+mod prepare;
 mod store;
 mod zip;
 
@@ -52,6 +53,7 @@ fn main() -> ExitCode {
         Some((&"dumpsys", rest)) => with_instance(rest, |name, rest| ctl(name, &format!("dumpsys {}", rest.join(" ")))),
         Some((&"adbd", rest)) => adbd::main(rest),
         Some((&"logcat", rest)) => logcat::main(rest),
+        Some((&"__prepare", [name, go @ ..])) => prepare::main(name, !go.is_empty()),
         Some((&"__log", [file, pid])) => {
             logcat::tee(file, pid);
             Ok(0)
@@ -102,6 +104,7 @@ fn install(args: &[&str]) -> Done {
         let [from] = rest else { return Err("install needs one APK, or one folder with all parts of an app".into()) };
         match Instance::new(name)?.install(Path::new(from)) {
             Ok(app) => {
+                prepare::now(&Instance::new(name)?, &app.package);
                 println!("Success: {} {}", app.package, app.version);
                 Ok(0)
             }
@@ -240,6 +243,7 @@ fn run(args: &[&str]) -> Done {
     if gboard.is_file() {
         instance.ensure_gboard(&gboard)?;
     }
+    prepare::later(&instance, &home);
     let kept = instance.path.join("profile.json");
     let mut device = PathBuf::from(look);
     if device.is_file() {
@@ -274,12 +278,8 @@ fn run(args: &[&str]) -> Done {
     // The first line of each log, before anything can go wrong
     println!("{}", first_line(&package, &fs::read_to_string(&device).map_err(text)?, &device));
     let data = instance.path.join("data");
+    vm.envs(environment(&home, &data));
     for (key, path) in [
-        ("ANDROID_ROOT", home.join("system")),
-        ("ANDROID_ART_ROOT", home.join("art")),
-        ("ANDROID_I18N_ROOT", home.join("i18n")),
-        ("ANDROID_TZDATA_ROOT", home.join("tzdata")),
-        ("ANDROID_DATA", data.clone()),
         ("ANDROID_STORAGE", instance.path.join("sdcard")),
         ("EXTERNAL_STORAGE", instance.path.join("sdcard")),
         ("TMPDIR", instance.path.join("tmp")),
@@ -301,6 +301,17 @@ fn run(args: &[&str]) -> Done {
     // The lock has to stay with the process for as long as the app runs
     keep_open(&held)?;
     Err(format!("cannot start {}: {}", home.join("bin/dalvikvm").display(), vm.exec()))
+}
+
+/// Where Android's runtime finds its own files, and where it may write
+fn environment(home: &Path, data: &Path) -> [(&'static str, PathBuf); 5] {
+    [
+        ("ANDROID_ROOT", home.join("system")),
+        ("ANDROID_ART_ROOT", home.join("art")),
+        ("ANDROID_I18N_ROOT", home.join("i18n")),
+        ("ANDROID_TZDATA_ROOT", home.join("tzdata")),
+        ("ANDROID_DATA", data.into()),
+    ]
 }
 
 fn first_line(package: &str, profile: &str, file: &Path) -> String {
