@@ -84,6 +84,7 @@ final class Shortcuts {
             case "enableShortcuts": change(book -> { book.enable(ids(args[1])); return true; }); return Bars.DONE;
             case "reportShortcutUsed": return Bars.DONE;     // Android orders suggestions by it, and there are none
             case "getMaxShortcutCountPerActivity": return MOST;
+            case "getIconMaxDimensions": return (int) largest(Desk.app().getResources());
             case "getShortcuts": {
                 int match = (Integer) args[1];  // manifest 1, dynamic 2, pinned 4, cached 8
                 int flags = ((match & 1) != 0 ? MANIFEST : 0) | ((match & 2) != 0 ? DYNAMIC : 0) | ((match & 4) != 0 ? PINNED : 0) | ((match & 8) != 0 ? CACHED : 0);
@@ -94,6 +95,9 @@ final class Shortcuts {
             default: return null;
         }
     }
+
+    /** How wide and high an icon may be, in pixels. Android allows 96 dp, too. */
+    private static float largest(Resources of) { return 96 * of.getDisplayMetrics().density; }
 
     private static void change(Function<Book, Object> work) {
         with(Hidden.self(), work);
@@ -592,7 +596,7 @@ final class Shortcuts {
                 Log.w("apkbox-bridge", "the icon of shortcut " + it.it.getId() + " cannot be read");
                 return;
             }
-            float most = 96 * resources().getDisplayMetrics().density * (adaptive ? 1 + 2 * AdaptiveIconDrawable.getExtraInsetFraction() : 1), scale = Math.min(1, most / Math.max(w, h));
+            float most = largest(resources()) * (adaptive ? 1 + 2 * AdaptiveIconDrawable.getExtraInsetFraction() : 1), scale = Math.min(1, most / Math.max(w, h));
             Bitmap small = Bitmap.createBitmap(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), Bitmap.Config.ARGB_8888);
             if (drawable == null) drawable = new android.graphics.drawable.BitmapDrawable(resources(), picture.getConfig() == Bitmap.Config.HARDWARE ? picture.copy(Bitmap.Config.ARGB_8888, false) : picture);
             drawable.setBounds(0, 0, small.getWidth(), small.getHeight());

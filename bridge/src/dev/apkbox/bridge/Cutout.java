@@ -26,6 +26,7 @@ final class Cutout {
         file = new File(folder, "holes");
         read();
         Object front = Hooks.service("display", "android.hardware.display.IDisplayManager", (method, args) -> {
+            if (method.getName().equals("getWifiDisplayStatus")) return Hidden.make(Hidden.type("android.hardware.display.WifiDisplayStatus"));   // none; MediaRouter does not expect null
             if (!method.getName().equals("getDisplayInfo") || !args[0].equals(0)) return null;
             return dress(Hidden.invoke(method, Bars.own("display"), args));
         });

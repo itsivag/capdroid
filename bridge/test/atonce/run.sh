@@ -21,4 +21,4 @@ javac -nowarn -Xlint:-options --release 17 -cp "$JAR" -d "$B/c" src/atonce/*.jav
 until grep -q "ATONCE.*: done" "$B/log" || ! kill -0 $APP 2>/dev/null; do sleep .2; done
 grep -a "ATONCE" "$B/log" | sed 's/.*ATONCE *: : //' | grep -v '^done$' | tee "$B/said"
 grep -aA12 "FATAL EXCEPTION" "$B/log" && exit 1
-[ "$(grep -c ^pass "$B/said")" = 26 ] && ! grep -q ^FAIL "$B/said"
+[ "$(grep -c ^pass "$B/said")" = 30 ] && ! grep -q ^FAIL "$B/said"
