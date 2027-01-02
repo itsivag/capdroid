@@ -1,5 +1,7 @@
 // Android emulator skins: a folder with a `layout` file and images of the phone around the screen.
 import AppKit
+import CoreVideo
+import IOSurface
 
 /// One `name { key value ... }` block of a layout file.
 final class Block {
@@ -32,9 +34,6 @@ struct Skin {
     let screen: CGRect          // the display's place in it
     let back: CGImage
     let front: CGImage?         // drawn over the display: corners and camera
-    /// Made when the phone is turned, because each takes some ten MB.
-    var backTurned: CGImage { Self.turn(back) ?? back }
-    var frontTurned: CGImage? { front.flatMap(Self.turn) }
     let buttons: [Button]
     let cutOut: Bool            // only the phone is left of the picture
     let corner: CGFloat         // how round the display has to be so that it does not stick out of the phone
@@ -46,7 +45,8 @@ struct Skin {
         guard let parts = root["parts"], let layout = root["layouts"]?.blocks.first?.block else { return nil }
         func load(_ name: String?) -> CGImage? {
             guard let name, let source = CGImageSourceCreateWithURL(folder.appendingPathComponent(name) as CFURL, nil) else { return nil }
-            return CGImageSourceCreateImageAtIndex(source, 0, nil)
+            // Each takes some 16 MB unpacked, and is only looked at now and then: see Phone.
+            return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCache: false] as CFDictionary)
         }
         var screen: CGRect?, back: CGImage?, front: CGImage?, buttons: [Button] = []
         for (_, place) in layout.blocks {
@@ -225,10 +225,14 @@ struct Skin {
         guard let c = CGContext(data: nil, width: image.height, height: image.width, bitsPerComponent: 8, bytesPerRow: 0,
                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
-        c.translateBy(x: CGFloat(image.height), y: 0)
-        c.rotate(by: .pi / 2)
+        lay(c, image)
         c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         return c.makeImage()
+    }
+
+    static func lay(_ c: CGContext, _ image: CGImage) {
+        c.translateBy(x: CGFloat(image.height), y: 0)
+        c.rotate(by: .pi / 2)
     }
 }
 
@@ -285,6 +289,63 @@ final class Picture: NSView {
     }
     required init?(coder: NSCoder) { fatalError() }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// A picture of the phone. Only what is on show is kept, in the size that it has there: the skin's own are several times as large.
+final class Phone: NSView {
+    private var image: CGImage?, turned = false, changed = false, later: Timer?, shown: IOSurface?
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.contentsGravity = .resize
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    func show(_ image: CGImage?, turned: Bool) {
+        if image === self.image && turned == self.turned { return }
+        (self.image, self.turned, changed) = (image, turned, true)
+        needsLayout = true
+    }
+
+    override func layout() {
+        super.layout()
+        if changed { draw(); return }
+        // While the window is resized, the one there is gets stretched.
+        later?.invalidate()
+        let timer = Timer(timeInterval: 0.15, repeats: false) { [weak self] _ in self?.draw() }
+        RunLoop.main.add(timer, forMode: .common)
+        later = timer
+    }
+    override func setFrameSize(_ size: NSSize) {
+        if size != frame.size { needsLayout = true }
+        super.setFrameSize(size)
+    }
+    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); needsLayout = true }
+    override func viewDidUnhide() { super.viewDidUnhide(); needsLayout = true }
+
+    private func draw() {
+        guard let image else { layer?.contents = nil; (shown, changed) = (nil, false); return }
+        let size = convertToBacking(bounds).size, whole = turned ? CGSize(width: image.height, height: image.width) : CGSize(width: image.width, height: image.height)
+        let width = min(Int(size.width.rounded()), Int(whole.width)), height = min(Int(size.height.rounded()), Int(whole.height))
+        guard width > 0, height > 0, window != nil, !isHiddenOrHasHiddenAncestor else { return }
+        if !changed, let shown, shown.width == width, shown.height == height { return }
+        // A surface goes to the screen as it is. Of an image, Core Animation would make a copy.
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let surface = IOSurface(properties: [.width: width, .height: height, .bytesPerElement: 4, .pixelFormat: kCVPixelFormatType_32BGRA]) else { return }
+        if let list = space.copyPropertyList() { IOSurfaceSetValue(surface, "IOSurfaceColorSpace" as CFString, list) }
+        surface.lock(options: [], seed: nil)
+        defer { surface.unlock(options: [], seed: nil) }
+        guard let c = CGContext(data: surface.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: surface.bytesPerRow, space: space,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return }
+        c.clear(CGRect(x: 0, y: 0, width: width, height: height))
+        c.interpolationQuality = .high
+        c.scaleBy(x: CGFloat(width) / whole.width, y: CGFloat(height) / whole.height)
+        if turned { Skin.lay(c, image) }
+        c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        layer?.contents = surface
+        (shown, changed) = (surface, false)
+    }
 }
 
 /// A button on the side of the phone. Its picture shows only while it is pressed.
@@ -345,7 +406,7 @@ final class PhoneView: NSView {
     var bare = false { didSet { if bare != oldValue { arrange() } } }
     /// Full screen has no room for the title bar, because macOS shows it at the top of the screen.
     var fullScreen = false { didSet { needsLayout = true } }
-    private let back = Picture(), front = Picture()
+    private let back = Phone(), front = Phone()
     let onScreen: [NSView]     // fill the display
     private let bar: NavigationBar     // at the display's bottom edge
     private let title = NSVisualEffectView()  // behind the window's own title and buttons
@@ -427,8 +488,8 @@ final class PhoneView: NSView {
     }
 
     private func arrange() {
-        back.image = turned ? skin.backTurned : skin.back
-        front.image = turned ? skin.frontTurned : skin.front
+        back.show(skin.back, turned: turned)
+        front.show(skin.front, turned: turned)
         sides.forEach { $0.turned = turned; $0.isHidden = bare }
         back.isHidden = bare
         front.isHidden = bare

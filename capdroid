@@ -3422,7 +3422,8 @@ class Home:
             place = ["--place", self.folder / "window.json", "--icons", self.icons]
             if self.buttons:
                 place.append("--buttons")
-            self.screen = subprocess.Popen([viewer, *look, *bars, *place], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            # Without MallocLargeCache, macOS gets large memory back when it is freed, and does not keep it for the window.
+            self.screen = subprocess.Popen([viewer, *look, *bars, *place], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, "MallocLargeCache": "0"})
             (self.folder / "window.pid").write_text(f"{self.screen.pid}\n")  # for the menu bar icon
             self.background(self.listen_to_screen)
             self.tell(night=self.dark)
