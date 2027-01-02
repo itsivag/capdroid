@@ -639,6 +639,8 @@ static void *start(void *bus) {
     registerWatch(env, (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Watch")));
     registerVideo(env, (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Frames")));
     failed(env, "registering for video"); // then there is none, see Video
+    registerMicrophone(env, (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Microphone")));
+    failed(env, "registering for the microphone"); // then apps record silence, see microphone.c
     jclass bridge = (*env)->CallObjectMethod(env, ours, load, (*env)->NewStringUTF(env, "dev.apkbox.bridge.Bridge"));
     if (failed(env, "loading Bridge")) { letGo(env, NULL); return NULL; }
     jmethodID run = (*env)->GetStaticMethodID(env, bridge, "start", "(Ljava/lang/String;)V");

@@ -25,6 +25,7 @@ cat > "$APP/Contents/Info.plist" <<'P'
   <key>CFBundleIconName</key><string>AppIcon</string>
   <key>NSDesktopFolderUsageDescription</key><string>Screenshots and recordings of the phone are saved here.</string>
   <key>NSCameraUsageDescription</key><string>Apps on the phone that use its camera see the picture of this Mac's camera while you use them.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Apps on the phone that record sound hear this Mac's microphone, if you allowed them to.</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>CFBundleDocumentTypes</key><array><dict>

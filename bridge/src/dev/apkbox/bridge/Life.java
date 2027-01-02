@@ -391,11 +391,16 @@ final class Life {
         info.importance = RunningAppProcessInfo.IMPORTANCE_CACHED;
         if (Pip.on) info.importance = RunningAppProcessInfo.IMPORTANCE_VISIBLE;
         if (!away() && !activities().isEmpty()) info.importance = RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
-        else for (Object each : (List<?>) Hidden.call(Hidden.type("android.app.IActivityManager"), "getServices", manager, new Class<?>[] {int.class, int.class}, 100, 0)) {
-            RunningServiceInfo service = (RunningServiceInfo) each;
+        else for (RunningServiceInfo service : services()) {
             info.importance = Math.min(info.importance, service.foreground ? RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE : RunningAppProcessInfo.IMPORTANCE_SERVICE);
         }
     }
+
+    @SuppressWarnings("unchecked") static List<RunningServiceInfo> services() {
+        return (List<RunningServiceInfo>) Hidden.call(Hidden.type("android.app.IActivityManager"), "getServices", manager, new Class<?>[] {int.class, int.class}, 100, 0);
+    }
+
+    static boolean inSight() { return Pip.on || !away() && !activities().isEmpty(); }
 
     /** The activity task manager. */
     private static Object start(Method method, Object[] args, Object real) {

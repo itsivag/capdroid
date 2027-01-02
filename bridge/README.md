@@ -17,6 +17,7 @@ bridge/test/install/alone.py V1.apk V2.apk   # installer.py by itself, with any 
 bridge/test/touch/run.sh  # touches and pictures between an app and the window, 17 checks
 bridge/test/bars/run.sh   # system bars and volume, for apps that target Android 14 and 16, with gestures and buttons
 bridge/test/camera/run.sh   # both camera interfaces with a picture as the camera, 437 checks
+bridge/test/microphone/run.sh   # who hears the Mac's microphone, 6 checks; "run.sh tone" also plays a tone and looks for it
 bridge/test/photos/run.sh   # four apps that share photos, 38 checks
 bridge/test/vulkan/run.sh   # an app that is linked with Vulkan, 7 checks
 bridge/test/zone/run.sh     # the Mac's time zone in Java, ICU and native code, 12 checks
@@ -127,6 +128,10 @@ ANDROID_CLI_APKSIM=1 APKBOX_BUS=~/.apkbox/bus DYLD_INSERT_LIBRARIES="$PWD/bridge
 - `OldCamera` and `oldcamera.c` are `android.hardware.Camera`. `Output` draws the pictures for both interfaces, with zoom. `Shown` fits a
   preview to its `SurfaceView`, as apksim does not scale. `ndkcamera/` is a `libcamera2ndk.so` without cameras: apksim's own claims
   success and crashes apps.
+- `microphone.c` and `Microphone` decide what an app records. apksim uses the Mac's microphone itself, for `AudioRecord` and AAudio, but its AAudio does
+  not look at the permission, and recording goes on in the background. So `microphone.c` stands in front of macOS's audio queues. Without
+  `RECORD_AUDIO` none opens. Out of sight an app gets zeros, unless it has a foreground service whose manifest entry has the type `microphone`.
+  macOS asks for its own permission in the name of whatever started the phone: CapDroid.app, or the terminal.
 - `Finger` and `FingerSheet` are the prompt and the screen lock. `Keys` wraps apksim's ciphers, signatures, MACs and key agreements, so that
   keys which need the user really do. Times since the last success are kept per app.
 - `Answers` replies at once for services that apksim lacks (autofill, text classifier, geocoder and others) and is the vibrator. `Nearby` is
