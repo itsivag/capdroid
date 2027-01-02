@@ -8,7 +8,7 @@ use std::{
     env, fs,
     io::{self, Read, Seek, SeekFrom, Write},
     os::{
-        fd::{AsRawFd, OwnedFd},
+        fd::{AsRawFd, FromRawFd, OwnedFd},
         unix::fs::MetadataExt,
     },
     path::{Path, PathBuf},
@@ -44,6 +44,22 @@ unsafe extern "C" {
     fn mktime(tm: *mut Tm) -> i64;
     fn strftime(to: *mut u8, max: usize, format: *const u8, tm: *const Tm) -> usize;
     fn signal(which: i32, handler: usize) -> usize;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Kevent {
+    ident: usize,
+    filter: i16,
+    flags: u16,
+    fflags: u32,
+    data: isize,
+    udata: usize,
+}
+
+unsafe extern "C" {
+    fn kqueue() -> i32;
+    fn kevent(queue: i32, changes: *const Kevent, count: i32, events: *mut Kevent, room: i32, timeout: *const [i64; 2]) -> i32;
 }
 
 pub fn local(seconds: i64) -> Tm {
@@ -419,6 +435,64 @@ fn gather(tails: &mut HashMap<PathBuf, Tail>, name: Option<&str>, first: bool) -
     Ok(lines)
 }
 
+/// Waits until something is written to one of the logs.
+#[derive(Default)]
+struct News {
+    queue: Option<OwnedFd>,
+    /// The logs that are watched, by folder, each with its inode: a log that was moved aside is another file
+    files: HashMap<PathBuf, (u64, fs::File)>,
+}
+
+impl News {
+    /// For who reads to notice that nobody wants it any more, and for new logs while those of all instances are read
+    const LONGEST: Duration = Duration::from_secs(1);
+
+    fn wait(&mut self, folders: &[PathBuf]) {
+        const VNODE: i16 = -4;
+        const ADD_CLEAR: u16 = 0x1 | 0x20;
+        const DELETE_WRITE_EXTEND_RENAME: u32 = 0x1 | 0x2 | 0x4 | 0x20;
+        if self.queue.is_none() {
+            // SAFETY: a new descriptor, which nobody else has
+            self.queue = Some(unsafe { kqueue() }).filter(|q| *q >= 0).map(|q| unsafe { OwnedFd::from_raw_fd(q) });
+        }
+        let Some(queue) = self.queue.as_ref().map(AsRawFd::as_raw_fd) else { return thread::sleep(Duration::from_millis(100)) };
+        self.files.retain(|folder, _| folders.contains(folder));
+        let (mut new, mut missing) = (false, false);
+        for folder in folders {
+            let path = folder.join("log");
+            let inode = fs::metadata(&path).map_or(0, |m| m.ino());
+            if self.files.get(folder).is_some_and(|f| f.0 == inode) {
+                continue;
+            }
+            self.files.remove(folder);
+            let Some((file, inode)) = fs::File::open(&path).ok().and_then(|f| f.metadata().ok().map(|m| (f, m.ino()))) else {
+                missing = true;
+                continue;
+            };
+            let change = Kevent { ident: file.as_raw_fd() as usize, filter: VNODE, flags: ADD_CLEAR, fflags: DELETE_WRITE_EXTEND_RENAME, data: 0, udata: 0 };
+            // SAFETY: one change, no room for events
+            if unsafe { kevent(queue, &change, 1, std::ptr::null_mut(), 0, std::ptr::null()) } != 0 {
+                missing = true;
+                continue;
+            }
+            self.files.insert(folder.clone(), (inode, file));
+            new = true;
+        }
+        if new {
+            return; // something may have been written since it was read last
+        }
+        let most = if missing { Duration::from_millis(100) } else { News::LONGEST };
+        let mut got = [Kevent { ident: 0, filter: 0, flags: 0, fflags: 0, data: 0, udata: 0 }; 8];
+        // SAFETY: room for eight events
+        let n = unsafe { kevent(queue, std::ptr::null(), 0, got.as_mut_ptr(), 8, &[most.as_secs() as i64, most.subsec_nanos().into()]) };
+        if n < 0 {
+            thread::sleep(Duration::from_millis(100));
+        } else if n > 0 {
+            thread::sleep(Duration::from_millis(5)); // many lines come together
+        }
+    }
+}
+
 /// `gone` is set once nobody reads the output any more.
 pub fn run(name: Option<&str>, options: &Options, out: &mut dyn Write, gone: &AtomicBool) -> Result<(), String> {
     let o = options;
@@ -431,7 +505,7 @@ pub fn run(name: Option<&str>, options: &Options, out: &mut dyn Write, gone: &At
         }
         return Ok(());
     }
-    let mut tails = HashMap::new();
+    let (mut tails, mut news) = (HashMap::new(), News::default());
     let mut lines = gather(&mut tails, name, true)?;
     if let Some(since) = &o.since {
         lines.retain(|l| l.get(..since.len().min(18)).is_some_and(|t| t >= since.as_str()));
@@ -459,7 +533,7 @@ pub fn run(name: Option<&str>, options: &Options, out: &mut dyn Write, gone: &At
         if !o.follow || std::os::unix::process::parent_id() != starter || gone.load(Ordering::Relaxed) || o.most.is_some_and(|m| count >= m) {
             return Ok(());
         }
-        thread::sleep(Duration::from_millis(100));
+        news.wait(&folders(name)?);
         lines = gather(&mut tails, name, false)?;
     }
 }
@@ -521,5 +595,29 @@ mod tests {
         assert!(Options::parse(&["-f"], true).unwrap().follow);
         assert_eq!(Options::parse(&["-f", "/sdcard/x"], false).unwrap().file.as_deref(), Some("/sdcard/x"));
         assert!(!Options::parse(&["-t", "5"], false).unwrap().follow);
+    }
+
+    #[test]
+    fn who_follows_a_log_wakes_when_something_is_written() {
+        let folder = env::temp_dir().join(format!("capdroid-news-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let (log, folders) = (folder.join("log"), [folder.clone()]);
+        fs::write(&log, "one\n").unwrap();
+        let mut news = News::default();
+        let mut woken = |after: u64, work: &dyn Fn()| {
+            work();
+            let start = Instant::now();
+            news.wait(&folders);
+            assert!(start.elapsed() >= Duration::from_millis(after) && start.elapsed() < Duration::from_millis(after + 700), "{:?}", start.elapsed());
+        };
+        woken(0, &|| ()); // it was not watched until now
+        woken(1000, &|| ());
+        woken(0, &|| fs::OpenOptions::new().append(true).open(&log).unwrap().write_all(b"two\n").unwrap());
+        woken(0, &|| {
+            fs::rename(&log, folder.join("log.1")).unwrap();
+            fs::write(&log, "three\n").unwrap();
+        });
+        woken(0, &|| fs::OpenOptions::new().append(true).open(&log).unwrap().write_all(b"four\n").unwrap());
+        fs::remove_dir_all(&folder).unwrap();
     }
 }

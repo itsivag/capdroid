@@ -68,6 +68,9 @@ class SurfaceFlinger {
     /** Waits until shown() is no longer `seen`, for at most so many milliseconds, and returns it. */
     static native long waitShown(long seen, int ms);
 
+    /** Ends the wait in waitShown() early: there is something else to look at, like the bars. */
+    static native void nudge();
+
     /** The refreshes of the display in a second. */
     static native void rate(float rate);
 

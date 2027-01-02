@@ -90,8 +90,9 @@ public class HomeActivity extends Activity {
     String catalog = getIntent().getStringExtra("catalog");
     if (catalog != null) {
       Path file = new File(catalog).toPath();
-      watcher.scheduleWithFixedDelay(() -> look(file), 0, 100, TimeUnit.MILLISECONDS);
-      Thread bell = new Thread(() -> listen(new File(catalog.replaceAll("json$", "bell")), file), "bell");
+      File rings = new File(catalog.replaceAll("json$", "bell"));
+      watcher.scheduleWithFixedDelay(() -> look(file), 0, rings.exists() ? 2000 : 100, TimeUnit.MILLISECONDS);
+      Thread bell = new Thread(() -> listen(rings, file), "bell");
       bell.setDaemon(true);
       bell.start();
     }
@@ -197,7 +198,7 @@ public class HomeActivity extends Activity {
     } catch (Exception e) { Log.w(TAG, "no bell: " + e); } // or this activity has ended
   }
 
-  /** Runs ten times a second, so it reads the file only if it is another one than last time. */
+  /** Runs when the bell rings, and now and then or ten times a second without one, so it reads the file only if it is another one than last time. */
   private void look(Path file) {
     try {
       BasicFileAttributes a = Files.readAttributes(file, BasicFileAttributes.class);

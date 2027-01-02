@@ -225,6 +225,8 @@ pub struct Scene {
     latched: BTreeMap<i32, Layer>,
     /// The one that was used last is the last.
     targets: Vec<Target>,
+    /// Whoever waits for the display has something else to look at
+    nudged: bool,
 }
 
 impl Scene {
@@ -554,7 +556,7 @@ struct Screen {
 }
 
 static SCREEN: Screen = Screen {
-    scene: Mutex::new(Scene { layers: BTreeMap::new(), last: 0, version: 0, shown: 0, slots: BTreeSet::new(), latched: BTreeMap::new(), targets: Vec::new() }),
+    scene: Mutex::new(Scene { layers: BTreeMap::new(), last: 0, version: 0, shown: 0, slots: BTreeSet::new(), latched: BTreeMap::new(), targets: Vec::new(), nudged: false }),
     changed: Condvar::new(),
 };
 
@@ -1003,7 +1005,14 @@ fn punctual() {
     }
 }
 
-/// Waits until the display shows something newer than `seen`, for at most `ms`. Returns what cap_screen_shown would.
+/// Ends the wait of cap_screen_wait_shown early, or the next one if nobody waits now.
+#[no_mangle]
+pub extern "C" fn cap_screen_nudge() {
+    scene().nudged = true;
+    SCREEN.changed.notify_all();
+}
+
+/// Waits until the display shows something newer than `seen` or cap_screen_nudge is called, for at most `ms`. Returns what cap_screen_shown would.
 #[no_mangle]
 pub extern "C" fn cap_screen_wait_shown(seen: u64, ms: u32) -> u64 {
     thread_local!(static PUNCTUAL: () = punctual());
@@ -1012,7 +1021,7 @@ pub extern "C" fn cap_screen_wait_shown(seen: u64, ms: u32) -> u64 {
     let mut s = scene();
     loop {
         let left = end.saturating_duration_since(Instant::now());
-        if s.count() != seen || left.is_zero() {
+        if s.count() != seen || left.is_zero() || std::mem::take(&mut s.nudged) {
             return s.shown;
         }
         // Until the next refresh that has something, or until something comes
@@ -1341,6 +1350,24 @@ mod tests {
             cap_window_free(w);
             cap_layer_release(layer);
         }
+    }
+
+    #[test]
+    fn who_waits_for_the_display_can_be_called_away() {
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        scene().count_to(u64::MAX);
+        let (seen, start) = (cap_screen_shown(), Instant::now());
+        cap_screen_nudge();
+        assert_eq!(cap_screen_wait_shown(seen, 5000), seen, "called before the wait");
+        let other = std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_millis(30));
+            cap_screen_nudge();
+        });
+        assert_eq!(cap_screen_wait_shown(seen, 5000), seen, "called during the wait");
+        assert!(start.elapsed() >= Duration::from_millis(30) && start.elapsed() < Duration::from_secs(2));
+        cap_screen_wait_shown(seen, 20);
+        assert!(start.elapsed() >= Duration::from_millis(50), "only once");
+        assert!(other.join().is_ok());
     }
 
     #[test]

@@ -87,6 +87,7 @@ final class ScreenLink {
             synchronized (this) {
                 open = false;
                 notifyAll();
+                SurfaceFlinger.nudge();
                 try {
                     Os.shutdown(fd, OsConstants.SHUT_RDWR);
                 } catch (ErrnoException ignored) {
@@ -156,7 +157,8 @@ final class ScreenLink {
                     asked = time;
                 }
                 if (now == last && look == bars && time - looked < (secret || time - Math.max(changed, touched) < QUIET ? LOOK : LOOK_QUIET)) {
-                    SurfaceFlinger.waitShown(now, time - Math.max(changed, touched) < 500_000_000 ? 16 : 50);   // not longer, as the window may leave
+                    long quiet = time - Math.max(changed, touched);
+                    SurfaceFlinger.waitShown(now, quiet < 500_000_000 ? 16 : quiet < QUIET ? 50 : secret ? 500 : 1000);
                     continue;
                 }
                 sign = now != last || look != bars || time - changed < QUIET;

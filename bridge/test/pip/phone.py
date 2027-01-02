@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory(dir="/tmp") as folder:
     home.tell = lambda **message: told.append(message)
     home.children = {one: object(), two: object()}
     home.front = one
+    threading.Thread(target=home.pace.watch, daemon=True).start()
     threading.Thread(target=home.follow_life, daemon=True).start()
     threading.Thread(target=home.listen_to_screen, daemon=True).start()
 

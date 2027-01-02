@@ -86,10 +86,12 @@ final class Bars {
             String name = method.getName();
             if (name.equals("reportSystemGestureExclusionChanged")) Exclusion.ask(((IInterface) args[0]).asBinder(), args[1]);
             if (name.equals("remove")) Exclusion.forget((IBinder) args[0]);
+            if (name.equals("reportSystemGestureExclusionChanged")) Screen.look();
             if (name.startsWith("addToDisplay") || name.startsWith("relayout") || name.equals("remove") || name.equals("updateRequestedVisibleTypes")) {
                 try {
                     if (!name.equals("remove")) for (Object arg : args) if (arg != null && arg.getClass().getName().equals("android.view.WindowRelayoutResult")) dress(((IInterface) args[0]).asBinder(), arg);
                     look();
+                    Screen.look();
                 } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps
                     Bridge.log("the bars do not follow the app", e);
                 }

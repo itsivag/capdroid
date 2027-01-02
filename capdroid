@@ -16,6 +16,7 @@ import mimetypes
 import os
 import pwd
 import re
+import select
 import shlex
 import shutil
 import signal
@@ -162,6 +163,7 @@ def launch_args(apk, instance, profile=None, fresh=False, headless=False, extra=
 class Run:
     """A running engine command, used like a Popen."""
     LIB = ctypes.CDLL(None)
+    ended = staticmethod(lambda: None)      # called when any of them has
 
     def __init__(self, args, **options):
         self.helper = subprocess.Popen(command(args), stdin=subprocess.DEVNULL, start_new_session=True, **options)
@@ -174,6 +176,7 @@ class Run:
     def follow(self):
         self.returncode = self.helper.wait()
         self.over.set()
+        Run.ended()
 
     def poll(self):
         return self.returncode if self.over.is_set() else None
@@ -1906,6 +1909,62 @@ def refresh_rate():
     return 60
 
 
+class Pace:
+    """When the loops of Home look again: at once when something is reported, often for a while after that, and rarely while all is still.
+
+    What apps say is in files that are replaced, and an installed app is a folder. macOS tells when that happens in one of `folders()`.
+    """
+    OFTEN, RARELY, AWAKE = 0.2, 2, 5    # seconds
+
+    def __init__(self, folders, busy):
+        self.folders, self.busy = folders, busy
+        self.until = 0
+        self.watched = False    # by watch(); without it, only looking often helps
+        self.waiting = []       # the events of the loops
+
+    def stir(self):
+        self.until = time.monotonic() + self.AWAKE
+        for event in self.waiting:
+            event.set()
+
+    def wait(self, event):
+        often = not self.watched or time.monotonic() < self.until or self.busy()
+        if event.wait(self.OFTEN if often else self.RARELY):
+            time.sleep(0.02)    # what comes together is one thing
+        event.clear()
+
+    def watch(self):
+        """Returns only if it cannot go on."""
+        try:
+            self.report()
+        except Exception as e:      # too many open files, perhaps, or a system without kqueue
+            print(f"capdroid: looking for changes instead of waiting for them: {e!r}", file=sys.stderr, flush=True)
+        finally:
+            self.watched = False
+
+    def report(self):
+        queue, open_ = select.kqueue(), {}     # (path, inode) -> descriptor, each closed again when the folder is gone
+        while True:
+            now = {}
+            for folder in self.folders():
+                with contextlib.suppress(OSError):
+                    now[str(folder), os.stat(folder).st_ino] = True
+            for key in open_.keys() - now.keys():
+                os.close(open_.pop(key))
+            new = False
+            for key in now.keys() - open_.keys():
+                with contextlib.suppress(OSError):
+                    fd = os.open(key[0], os.O_EVTONLY)
+                    queue.control([select.kevent(fd, select.KQ_FILTER_VNODE, select.KQ_EV_ADD | select.KQ_EV_CLEAR,
+                                                 select.KQ_NOTE_WRITE | select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME)], 0)
+                    open_[key] = fd
+                    new = True
+            self.watched = True
+            if new or queue.control(None, 16, 30):
+                self.stir()
+                time.sleep(0.02)
+
+
 class Home:
     """An emulator-like home screen: one window, showing the launcher or the app opened from it.
 
@@ -1923,6 +1982,11 @@ class Home:
         self.keys = {}          # instance -> app id
         self.waking = threading.Lock()
         self.turn = threading.Event()   # what is in sight has changed
+        self.news = threading.Event()   # something may have to be published
+        self.pace = Pace(lambda: [self.bus, RUNS, *RUNS.glob("*/data/app")],
+                         lambda: self.sheet or self.installer and self.installer.busy or any(t > time.time() for t in list(self.opening.values())))
+        self.pace.waiting = [self.turn, self.news]
+        Run.ended = self.pace.stir
         self.opening = {}       # instance -> until when it is about to be shown
         self.opens = {}         # instance -> how many calls of open() are at it
         self.recents = self.asleep = False
@@ -2069,6 +2133,7 @@ class Home:
 
     def tell(self, **message):
         """Send a message to the window."""
+        self.pace.stir()
         if self.screen:
             with self.lock:
                 try:
@@ -2969,7 +3034,7 @@ class Home:
 
     def follow_life(self):
         """Keep every open app in the state it would be in on Android, and act on what apps do by themselves."""
-        known, asked = {}, set()
+        known, asked, leaving = {}, set(), set()
 
         def ask(instance, goal):
             try:
@@ -2978,9 +3043,15 @@ class Home:
                 asked.discard(instance)
                 self.turn.set()
 
+        def left(instance, key):
+            try:
+                self.finished(key)
+            finally:
+                leaving.discard(instance)
+                self.turn.set()
+
         while not self.stopping:
-            self.turn.wait(0.2)
-            self.turn.clear()
+            self.pace.wait(self.turn)
             for key in list(self.children):
                 instance = key.split("/")[0]
                 try:
@@ -3000,13 +3071,14 @@ class Home:
                     elif cause == "back" and self.is_seen(instance):
                         self.go_home(instance)
                     elif cause == "finished":
-                        self.background(self.finished, key)
+                        leaving.add(instance)
+                        self.background(left, instance, key)
                         continue
                     elif cause == "itself" and not self.is_seen(instance):
                         self.front = instance
                         self.opening[instance] = time.time() + 1
                         self.tell(front=instance)
-                if time.time() < self.opening.get(instance, 0) or instance in asked:
+                if time.time() < self.opening.get(instance, 0) or instance in asked or instance in leaving:    # who leaves must not be asked to come back
                     continue
                 goal = "foreground" if self.is_seen(instance) else "pip" if instance == self.small and not self.asleep else "background"
                 if where != goal:
@@ -3185,6 +3257,7 @@ class Home:
         for line in follow.stdout:
             match = re.search(r"\bI ApkboxHome: ([A-Z_]+) (\S+) (.*)", line.rstrip())
             if match:
+                self.pace.stir()
                 action, key, title = match.groups()
                 if action == "NAME":
                     self.names[key] = title
@@ -3199,6 +3272,7 @@ class Home:
 
     def listen_to_screen(self):
         for line in self.screen.stdout:
+            self.pace.stir()
             action, _, instance = line.strip().partition(" ")
             if action == "close":
                 self.background(self.close, instance)
@@ -3271,6 +3345,7 @@ class Home:
                 self.write_holes()
                 if self.adb:
                     self.adb.size = self.device["size"]
+        self.pace.stir()    # it was closed
 
     @staticmethod
     def background(work, *args):
@@ -3374,9 +3449,10 @@ class Home:
                 if not self.options.no_adb:
                     self.adb = AdbDevice(self, *self.display())
                     self.background(self.connect_adb)
+                self.background(self.pace.watch)
                 while (code := process.poll()) is None and not (self.screen and self.screen.poll() is not None):
                     self.publish()
-                    time.sleep(0.2)
+                    self.pace.wait(self.news)
         finally:
             self.signals.allowed = False
             # Like switching off an emulator: everything it started ends with it.
