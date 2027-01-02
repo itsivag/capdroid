@@ -753,6 +753,71 @@ change(OJ + "net_util.c",   # here IPv4 and IPv6 are AF_INET and AF_INET6 of mac
 # A write to a connection that the other end has closed, a debugger's for one, must only fail. Blocking the signal is enough on Linux;
 # macOS hands it to any thread that does not block it, and the app ends.
 change("art/runtime/runtime_common.cc", ("  rc += sigaction(SIGPIPE, &action, oldact);\n", "  signal(SIGPIPE, SIG_IGN);\n"))
+# --- what apps share ------------------------------------------------------------------------------------------------------------
+# A method in the boot image has the offset of its code in the dex file, which the runtime makes an address, and a counter that it sets.
+# On a phone the zygote does so once, for all apps. Here each app has a process that starts anew, and would get 14 MB of its own by it.
+# So the dex files have a place of their own, always the same distance after the machine code. After making the image, CAPDROID_FINISH_IMAGE
+# has the runtime write the methods back as it uses them, and an image with that mark is taken as it is. finish_image() of app/build.py does.
+change("art/runtime/vdex_file.cc",
+       ("                                         const std::string& vdex_filename,\n                                         bool low_4gb,\n                                         std::string* error_msg) {\n  // Start as PROT_WRITE",
+        "                                         const std::string& vdex_filename,\n                                         bool low_4gb,\n                                         std::string* error_msg,\n                                         uint8_t* place) {\n  // Start as PROT_WRITE"),
+       ("  MemMap mmap = MemMap::MapFile(vdex_length,\n                                PROT_READ | PROT_WRITE,\n                                MAP_PRIVATE,\n                                file_fd,\n                                start,\n                                low_4gb,\n                                vdex_filename.c_str(),\n                                error_msg);\n",
+        "  MemMap mmap;\n  if (place != nullptr) {\n    std::string taken;\n    mmap = MemMap::MapFileAtAddress(place, vdex_length, PROT_READ | PROT_WRITE, MAP_PRIVATE, file_fd, start, /*low_4gb=*/false,\n                                    vdex_filename.c_str(), /*reuse=*/false, /*reservation=*/nullptr, &taken);\n  }\n"
+        "  if (!mmap.IsValid()) {\n    mmap = MemMap::MapFile(vdex_length, PROT_READ | PROT_WRITE, MAP_PRIVATE, file_fd, start, low_4gb, vdex_filename.c_str(), error_msg);\n  }\n"),
+       ("                                         bool low_4gb,\n                                         std::string* error_msg) {\n  ScopedTrace trace", "                                         bool low_4gb,\n                                         std::string* error_msg,\n                                         uint8_t* place) {\n  ScopedTrace trace"),
+       ("              vdex_filename,\n              low_4gb,\n              error_msg);", "              vdex_filename,\n              low_4gb,\n              error_msg,\n              place);"))
+change("art/runtime/vdex_file.h",
+       ("  EXPORT static std::unique_ptr<VdexFile> Open(const std::string& vdex_filename,\n                                               bool low_4gb,\n                                               std::string* error_msg);",
+        "  // `place`: where it goes, if nothing is there.\n  EXPORT static std::unique_ptr<VdexFile> Open(const std::string& vdex_filename,\n                                               bool low_4gb,\n                                               std::string* error_msg,\n                                               uint8_t* place = nullptr);"),
+       ("                                               const std::string& vdex_filename,\n                                               bool low_4gb,\n                                               std::string* error_msg);",
+        "                                               const std::string& vdex_filename,\n                                               bool low_4gb,\n                                               std::string* error_msg,\n                                               uint8_t* place = nullptr);"))
+change("art/runtime/oat/oat_file.h", ("  VdexFile* GetVdexFile() const {", "  // Where its dex files go, if they can\n  uint8_t* VdexPlace() const { return AlignDown(const_cast<uint8_t*>(Begin()), 16 * KB) + 8 * GB; }\n\n  VdexFile* GetVdexFile() const {"))
+change("art/runtime/oat/oat_file.cc", ("vdex_ = VdexFile::Open(vdex_filename, low_4gb, error_msg);", "vdex_ = VdexFile::Open(vdex_filename, low_4gb, error_msg, VdexPlace());"))
+change("art/runtime/oat/image.h",
+       ("  uint32_t GetBlockCount() const {", "  // Whether the methods are as the runtime uses them. Only compressed images have blocks, and this is none.\n  static constexpr uint32_t kFinished = 0xf1415ed;\n"
+        "  bool IsFinished() const { return blocks_count_ == 0u && blocks_offset_ == kFinished; }\n  static constexpr size_t FinishedOffset() { return OFFSETOF_MEMBER(ImageHeader, blocks_offset_); }\n\n  uint32_t GetBlockCount() const {"))
+change("art/runtime/class_linker.h",
+       ("    return entry_point == interpreter::GetNterpEntryPoint() ||\n", "    return entry_point == interpreter::GetNterpEntryPoint() ||\n        (entry_point != nullptr && IsNterpTrampoline(entry_point)) ||  // methods of the boot image keep it\n"))
+change("art/runtime/art_method.cc",
+       ("      !class_linker->IsQuickToInterpreterBridge(existing_entry_point) &&\n      !OatQuickMethodHeader::IsStub(", "      !class_linker->IsQuickToInterpreterBridge(existing_entry_point) &&\n      !class_linker->IsNterpTrampoline(existing_entry_point) &&\n      !OatQuickMethodHeader::IsStub("))
+change("art/runtime/class_linker.cc",
+       ('#include "class_linker.h"\n#include "capdroid_guest.h"\n', '#include "class_linker.h"\n#include "capdroid_guest.h"\n\n#include <fcntl.h>\n'),
+       ("  // Set entry point to interpreter if in InterpretOnly mode.\n  if (!runtime->IsAotCompiler() &&", """  // Whether the methods have been made ready when the image was made
+  bool finished = !app_image && header.IsFinished();
+  const bool in_place = !app_image && oat_file->GetVdexFile()->Begin() == oat_file->VdexPlace();
+  if (finished && (runtime->IsAotCompiler() || !in_place)) {
+    finished = false;
+    const ptrdiff_t moved = oat_file->GetVdexFile()->Begin() - oat_file->VdexPlace();
+    header.VisitPackedArtMethods([&](ArtMethod& method) REQUIRES_SHARED(Locks::mutator_lock_) {
+      if (method.HasCodeItem()) {
+        const uint8_t* code = reinterpret_cast<const uint8_t*>(method.GetDataPtrSize(image_pointer_size_)) + moved;
+        method.SetDataPtrSize(reinterpret_cast<const void*>(code - method.GetDexFile()->DataBegin()), image_pointer_size_);
+      }
+    }, space->Begin(), image_pointer_size_);
+  }
+
+  // Set entry point to interpreter if in InterpretOnly mode.
+  if (!runtime->IsAotCompiler() &&"""),
+       ("    if (!runtime->IsZygote() ||\n        runtime->GetJITOptions()", "    if (finished) {\n      // It is done.\n    } else if (!runtime->IsZygote() ||\n        runtime->GetJITOptions()"),
+       ("    uint16_t hotness_threshold = jit::Jit::GetInitialHotnessThreshold();\n    header.VisitPackedArtMethods([&]", "    uint16_t hotness_threshold = jit::Jit::GetInitialHotnessThreshold();\n    constexpr uint16_t kFinishedThreshold = 0xffff;\n    if (!finished || !can_use_nterp || hotness_threshold != kFinishedThreshold) header.VisitPackedArtMethods([&]"),
+       ("        method.SetCodeItem(code_item);\n        // The hotness", "        if (!finished) {\n          method.SetCodeItem(code_item);\n        }\n        // The hotness"),
+       ("        if (can_use_nterp) {\n          // Set image methods'", "        if (can_use_nterp && !app_image) {\n          // The trampoline does, and each write here is a page that no other app shares.\n        } else if (can_use_nterp) {\n          // Set image methods'"),
+       ("    }, space->Begin(), image_pointer_size_);\n  }\n\n  if (runtime->IsVerificationSoftFail()) {", """    }, space->Begin(), image_pointer_size_);
+
+    if (!app_image && !finished && getenv("CAPDROID_FINISH_IMAGE") != nullptr) {
+      CHECK(in_place && can_use_nterp && hotness_threshold == kFinishedThreshold && !runtime->IsJavaDebuggable() && !header.HasCompressedBlock())
+          << "cannot finish " << space->GetImageFilename();
+      const ImageSection& methods = header.GetMethodsSection();
+      const uint32_t mark = ImageHeader::kFinished;
+      int fd = open(space->GetImageFilename().c_str(), O_WRONLY | O_CLOEXEC);
+      CHECK(fd >= 0 &&
+            pwrite(fd, space->Begin() + methods.Offset(), methods.Size(), methods.Offset()) == static_cast<ssize_t>(methods.Size()) &&
+            pwrite(fd, &mark, sizeof(mark), ImageHeader::FinishedOffset()) == sizeof(mark) && close(fd) == 0)
+          << "cannot write " << space->GetImageFilename() << ": " << strerror(errno);
+    }
+  }
+
+  if (runtime->IsVerificationSoftFail()) {"""))
 # The platform SDK and this module both declare framework-ondeviceintelligence. The engine compiles the platform copy.
 change("packages/modules/NeuralNetworks/framework/Android.bp",
        ('    name: "framework-ondeviceintelligence",', '    name: "framework-ondeviceintelligence-disabled",'))

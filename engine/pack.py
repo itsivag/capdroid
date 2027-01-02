@@ -46,6 +46,7 @@ def main():
                         *(f"--dex-location={place / n}" for n in names), f"--image={to}/boot/arm64/boot.art", f"--oat-file={to}/boot/arm64/boot.oat",
                         "--base=0x7070000000", "--instruction-set=arm64", f"--android-root={to / 'system'}", "--compiler-filter=speed",
                         "--generate-build-id", "--no-watch-dog", "--instruction-set-variant=cortex-a76", f"-j{os.environ.get('JOBS', 6)}"], env=env, check=True)
+        build.finish_image(to, place, env)
     print(f"packed {to}")
 
 

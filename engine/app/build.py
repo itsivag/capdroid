@@ -5,7 +5,7 @@
 
 WebView is always part of it. It is fetched to OUT/../webview/webview.apk when it is not there (see webview.py).
 --no-boot leaves out compiling Android's own Java code to machine code. Apps then start much slower."""
-import os, re, shutil, subprocess, sys
+import os, re, shutil, struct, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -126,6 +126,19 @@ def boot_image():
         f"--image={folder}/arm64/boot.art", f"--oat-file={folder}/arm64/boot.oat", "--base=0x7070000000", "--instruction-set=arm64",
         f"--android-root={HOME / 'system'}", "--compiler-filter=speed", "--generate-build-id", "--no-watch-dog", "--instruction-set-variant=cortex-a76",
         f"-j{os.environ.get('JOBS', 6)}", env=env)
+    finish_image(HOME, HOME, env)
+
+
+def finish_image(home, place, env):
+    """Has the runtime write the methods in the boot image as it uses them, so that all apps share them: see "what apps share" in art/patch.py.
+    `place`: where the folder `home` ends up."""
+    jars, places = (":".join(str(folder / f"framework/{n}.jar") for n in BOOT) for folder in (home, place))
+    said = subprocess.run([home / "bin/dalvikvm", f"-Xbootclasspath:{jars}", f"-Xbootclasspath-locations:{places}", f"-Ximage:{home}/boot/boot.art", "-Xnorelocate", "none"],
+                          env={**env, "CAPDROID_FINISH_IMAGE": "1", "DYLD_INSERT_LIBRARIES": str(home / "lib/libpaths.dylib")}, capture_output=True, text=True)
+    for image in (home / "boot/arm64").glob("*.art"):
+        with image.open("rb") as file:
+            if struct.pack("<I", 0xf1415ed) not in file.read(1024):     # ImageHeader::kFinished
+                raise SystemExit(f"{image} was not finished:\n{said.stderr[-3000:]}")
 
 
 WEBVIEW = ("webview.apk", "libwebviewchromium_plat_support.so")
