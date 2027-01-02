@@ -47,6 +47,7 @@ bridge/test/apps/run.sh     # screens, sharing, links and broadcasts between thr
 bridge/test/install/run.sh  # installing and removing apps, on four phones without a window
 bridge/test/touch/run.sh    # touches and pictures between an app and the window
 bridge/test/camera/run.sh   # preview, photos and rotation, with a picture as the camera
+bridge/test/microphone/run.sh   # who hears the microphone; listens to the real one, so your terminal needs the permission and the lid has to be open
 bridge/test/photos/run.sh   # photos shared by four apps
 bridge/test/vulkan/run.sh   # what an app finds that asks for Vulkan
 bridge/test/zone/run.sh     # the time zone in Java, ICU and native code

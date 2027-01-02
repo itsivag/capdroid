@@ -452,6 +452,7 @@ final class Hooks {
             case "getPackageInstaller": return Installer.service();
             case "canRequestPackageInstalls": return Installer.mayInstall();
             case "hasSystemFeature":
+                if (PackageManager.FEATURE_MICROPHONE.equals(args[0])) return true;
                 if (Camera.has((String) args[0]) || Finger.has((String) args[0]) || Pip.has((String) args[0]) || Widgets.has((String) args[0])) return true;
                 break;
             case "getSystemAvailableFeatures": return Widgets.addTo(Pip.addTo(Finger.addTo(Camera.addTo(Hidden.invoke(method, packages, args)))));

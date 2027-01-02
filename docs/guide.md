@@ -9,6 +9,7 @@ The commands below use `capdroid` from your `PATH`; see [Command line](../README
 - [microG](#microg)
 - [Browser](#browser)
 - [Camera](#camera)
+- [Microphone](#microphone)
 - [Photos and gallery](#photos-and-gallery)
 - [Files](#files)
 - [Permissions and Settings](#permissions-and-settings)
@@ -299,6 +300,18 @@ permission, apps see a test pattern. To change your mind, open System Settings >
 - Preview, photos and frames for analysis (QR codes) work. Zoom works up to 8×. There is no flash and no video.
 - `camera2`, CameraX and the old `android.hardware.Camera` work. An app's C++ code (NDK) finds no camera.
 
+## Microphone
+
+Apps on the phone record from the Mac's microphone, the one that is chosen in System Settings > Sound. Two permissions are needed: the app
+asks for its own, as on Android, and the first time an app records, macOS asks whether CapDroid may use the microphone. The app waits
+until you answer that.
+
+- If macOS does not allow it, apps record silence and get no error. To change your mind, open System Settings > Privacy & Security >
+  Microphone. macOS also mutes a MacBook's own microphone while its lid is closed.
+- If you start the phone in a terminal, macOS asks for the terminal instead of CapDroid.
+- As on Android, an app that is not on the screen records silence, unless it has a foreground service for the microphone.
+- `AudioRecord` and AAudio work.
+
 ## Photos and gallery
 
 All apps share the photos in `~/.apkbox/photos`. Drop pictures into its folders `DCIM`, `Pictures` and `Movies` in the Finder, and apps
@@ -420,7 +433,7 @@ new app in the place of the old one and opens it. If anything is wrong, the old 
   It sends nothing about you or your Mac, but GitHub sees your IP address, as with any website.
 - The checksum shows that the download is the one on GitHub. It cannot show more than that, as CapDroid is not registered with Apple.
 - CapDroid has to be in a folder that you may change, such as Applications. Otherwise it offers the download page.
-- macOS may ask again for the camera and for the Desktop folder, as after an update by hand.
+- macOS may ask again for the camera, the microphone and the Desktop folder, as after an update by hand.
 - A CapDroid that you built yourself has no release number, so it does not look and is not replaced.
 
 ## Commands
@@ -477,6 +490,7 @@ Google's apksim describes itself as "No home screen, no system UI: just the app"
 | **Google Play services** | None | A free replacement, [microG](#microg), on by default |
 | **Browser** | None | [FOSS Browser](#browser), on by default |
 | **Camera** | None | The Mac's, or a picture, for all apps that use Android's camera from Java or Kotlin; a [camera app](#camera) |
+| **Microphone** | The Mac's, also in the background; C++ code (AAudio) gets it even without the permission | [The Mac's](#microphone), by Android's rules |
 | **Photos** | Every app has its own folders, and the shared list of photos is always empty | [One folder for all apps](#photos-and-gallery), a gallery, and choosing a photo in other apps |
 | **Files** | Every app has its own folders, and there is no file picker | [Shared Download and Documents](#files), and Android's file picker |
 | **Permissions** | All granted, nothing asks | [Android's questions](#permissions-and-settings), and a Settings app |
