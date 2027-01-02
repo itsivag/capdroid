@@ -17,7 +17,7 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: macos-26   # Apple silicon, with Xcode, a JDK and the Android SDK and NDK
-    timeout-minutes: 30
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,6 +38,32 @@ jobs:
           [ -n "$KEYSTORE" ] || { echo "::error::the secret LAUNCHER_KEYSTORE is missing"; exit 1; }
           (umask 077; printenv KEYSTORE | base64 --decode > launcher/debug.keystore)
 
+      - name: Install the tools the engine build needs
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+          export PATH="/opt/homebrew/bin:$PATH"
+          command -v rustc >/dev/null || brew install rust
+          rustc --version
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-37.0" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Build the engine
+        run: |
+          free=$(df -g / | awk 'NR==2 {print $4}')
+          echo "free disk: ${free} GB"
+          # The pinned AOSP sources are about 12 GB. A standard macos-26 runner has 14 GB in all.
+          if [ "$free" -lt 20 ]; then
+            echo "::error::this runner has ${free} GB free; a cold engine build needs about 20 GB. Use a machine with more disk, or set CAPDROID_ENGINE_BUILD to a prepared build."
+            exit 1
+          fi
+          export PATH="/opt/homebrew/bin:$PATH"
+          engine/build.sh
+          engine/build/out/home/bin/capdroid-engine version
+          for name in webview.apk libwebviewchromium_plat_support.so LICENSE; do
+            [ -f "engine/build/out/home/webview/$name" ] || { echo "::error::engine/build/out/home/webview/$name is missing"; exit 1; }
+          done
+          [ ! -e engine/build/out/home/gboard ] || { echo "::error::Gboard must not be packed with the engine"; exit 1; }
+          ./capdroid doctor
+
       - name: Build the home screen and the library
         run: |
           launcher/build.sh & launcher=$!
@@ -57,7 +83,7 @@ jobs:
       - name: Build the window
         run: screen/build.sh
 
-      - name: Run the tests that do not need apksim
+      - name: Run the tests that do not start a phone
         run: |
           bridge/test/relay/run.sh & relay=$!
           bridge/test/resize/run.sh & resize=$!
@@ -77,7 +103,7 @@ jobs:
           dmg="out/CapDroid-$CAPDROID_VERSION.dmg"
           sum=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          Needs an Apple silicon Mac with macOS 14 or newer and Google's [Android CLI](https://developer.android.com/tools/agents/android-cli/download).
+          Needs an Apple silicon Mac with macOS 14 or newer.
           Open the disk image, drag CapDroid to Applications and follow *Read Me First*.
 
           SHA-256 of \`CapDroid-$CAPDROID_VERSION.dmg\`:

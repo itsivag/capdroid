@@ -86,7 +86,7 @@ def still(app):
     return bool(until(lambda: (w := windows().get(app)) and not w["covered"] and w["picture"] == [int(w["width"]), int(w["height"])], 12))
 
 
-def lines(app): return re.findall(r"DESK *: (.*)", apksim("logcat", "--instance", app, "-d"))
+def lines(app): return re.findall(r"DESK *: (.*)", engine("logcat", "--instance", app, "-d"))
 def last(app, how):
     found = [l for l in lines(app) if re.match(how, l)]
     return found[-1] if found else None
@@ -110,4 +110,4 @@ def every(app):
 
 def process(app):
     """Which process has the log's newest line of this app."""
-    return re.findall(r"^\S+ \S+ +(\d+)", apksim("logcat", "--instance", app, "-d"), re.M)[-1:]
+    return re.findall(r"^\S+ \S+ +(\d+)", engine("logcat", "--instance", app, "-d"), re.M)[-1:]

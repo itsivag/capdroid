@@ -155,14 +155,18 @@ final class Apps {
         if (own != base) everyone = visible = null;
         base = own;
         if (everyone == null) {
-            everyone = copy(own);
-            for (App app : others) if (load(app)) Hidden.run(everyone, "add", app.pkg);
+            Object found = copy(own);
+            for (App app : others) if (load(app)) Hidden.run(found, "add", app.pkg);
+            everyone = found;
         }
-        if (!all && visible == null) {
-            visible = copy(own);
-            for (App app : others) if (app.pkg != null && sees(app)) Hidden.run(visible, "add", app.pkg);
+        if (all) return everyone;
+        Object known = visible;
+        if (known == null) {
+            known = copy(own);
+            for (App app : others) if (app.pkg != null && sees(app)) Hidden.run(known, "add", app.pkg);
+            if (everyone != null) visible = known;    // else the phone's apps have changed meanwhile
         }
-        return all ? everyone : visible;
+        return known;
     }
 
     private static Object copy(Object from) {

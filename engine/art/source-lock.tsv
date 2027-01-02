@@ -1,0 +1,18 @@
+# AOSP platform repository path<TAB>commit<TAB>use in verified leaf (1/0)
+art	b753cf97923c3695338d21466fa14c57b480a59a	1
+system/libbase	fef4173e19d97cd4b4fc09a06bccbf800d0d3937	1
+system/logging	d35ba620451b28512f46ebb5421f783fd77968d5	1
+system/core	545d2487e38192a2ce25040897ced877cf6b4f53	1
+external/fmtlib	e3bef0ad2e9d4ea38ba3b4b2b59e0514f7025fed	1
+external/googletest	9bcfc87429e9a9e02ccf2b8424b748f05c4842a5	1
+external/cpu_features	76df2471cbea083fd15823ef051bbd85a7cddabb	0
+external/dlmalloc	01a95ac67e502c00c9d546c3ccee2a00313f90ee	0
+external/lz4	734e07032602e9a72fcc9701028b0aee45147fcd	0
+external/lzma	ff4977aa409384e7622a53230323981a785e621d	0
+external/tinyxml2	33ba115074c80a720826efffab1937d5b355c3b8	0
+external/vixl	ce11d32c9cc395fd0fd961e30b1ab56e06fd30dc	0
+libnativehelper	5b63a7e308ca88c5c4a2a74dfda9c73ed17cfebb	0
+system/libziparchive	bdd41f9c99400f241363b035eb64ad3d5f063c82	0
+dalvik	5013071e756f89aa2cea97b437af12aacb8d4485	0
+external/oj-libjdwp	ab81637dadc368957348561dbd1f45c0adf71fe7	0
+external/javapoet	8c6c067900f2e80bbb561652820b6f3f038b3892	0

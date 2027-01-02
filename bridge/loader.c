@@ -581,6 +581,8 @@ static void hold(JNIEnv *env, jclass classes, jmethodID find, jfieldID status) {
         if (((unsigned)(*env)->GetIntField(env, it, status) >> 28) >= 14) {
             jmethodID set = (*env)->GetStaticMethodID(env, it, "set", "(Ljava/lang/String;Ljava/lang/String;)V");
             if (set) (*env)->CallStaticVoidMethod(env, it, set, (*env)->NewStringUTF(env, "droidsim.test.bind_delay_ms"), (*env)->NewStringUTF(env, "150"));
+            // CapDroid's own engine waits for as long as this says so
+            if (set) (*env)->CallStaticVoidMethod(env, it, set, (*env)->NewStringUTF(env, "capdroid.hold"), (*env)->NewStringUTF(env, "1"));
             failed(env, "holding the app");
             return;
         }
@@ -811,7 +813,7 @@ __attribute__((used, section("__DATA,__interpose"))) static const struct { const
 
 __attribute__((constructor)) static void loaded(void) {
     const char *bus = getenv("APKBOX_BUS");
-    if (!bus || strcmp(getprogname(), "apksim_engine")) return; // the command line tools load this too
+    if (!bus || (strcmp(getprogname(), "apksim_engine") && strcmp(getprogname(), "dalvikvm"))) return; // the command line tools load this too
     me = getuid();
     pthread_t thread;
     pthread_create(&thread, NULL, start, strdup(bus));

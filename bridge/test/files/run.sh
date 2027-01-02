@@ -3,10 +3,13 @@
 # offer, and app three gets nothing. Then the phone starts again. Exits 1 if a check fails. SHOTS=FOLDER keeps pictures.
 set -uo pipefail
 cd "$(dirname "$0")"
+. ../engine.sh
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 B="$(mktemp -d /tmp/apkbox-files-XXXXXX)"  # a short path: sockets allow 103 characters
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 make() (
   source=$2
   javac -nowarn -Xlint:-options --release 17 -cp "$JAR" -d "$B/$1/c" "src/$source"/*.java || exit 1
@@ -23,7 +26,7 @@ code=0
 /usr/bin/python3 phone.py "$B" $$ || code=1
 for app in one two three; do
   [ -n "${LOG:-}" ] && grep -hE "apkbox-bridge *:|capdroid bridge: .*failed|FATAL" "$B/files-$app-$$.log" 2>/dev/null | sed "s/^.*apkbox-bridge *: /$app: /" | head -"$LOG"
-  android apksim -- reset "files-$app-$$" >/dev/null 2>&1; rm -f ~/.apksim/run/"files-$app-$$"/.lock; rmdir ~/.apksim/run/"files-$app-$$" 2>/dev/null
+  "$CAPDROID_ENGINE" reset "files-$app-$$" >/dev/null 2>&1; rm -f "$DROIDSIM_ROOT"/run/"files-$app-$$"/.lock; rmdir "$DROIDSIM_ROOT"/run/"files-$app-$$" 2>/dev/null
 done
 if [ "$(cat "$B/files/Documents/Private.txt")" = private ] && [ "$(cat "$B/secret.txt")" = secret ]; then echo "pass the files outlive the apps"; else echo "FAIL files went with the apps"; code=1; fi
 if [ $code = 0 ] && [ -z "${KEEP:-}" ]; then rm -rf "$B"; else echo "logs: $B"; fi

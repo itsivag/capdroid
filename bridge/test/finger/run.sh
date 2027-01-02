@@ -2,10 +2,13 @@
 # The fingerprint prompt, the screen lock, and keys that need them; with the sensor and without. Exits 1 if a check fails.
 set -uo pipefail
 cd "$(dirname "$0")"
+. ../engine.sh
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 B="$(mktemp -d /tmp/apkbox-finger.XXXXXX)"  # a short path: sockets allow 103 characters
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 # The androidx part needs these libraries, and is left out unless Gradle has them already.
 LIBS=(); for lib in biometric/1.2.0-alpha05 activity/1.5.1 fragment/1.5.4 lifecycle-{runtime,common,viewmodel,viewmodel-savedstate,livedata-core}/2.5.1 lifecycle-process/2.4.0 savedstate/1.2.0 startup-runtime/1.1.1 \
         core/1.8.0 core-common/2.1.0 core-runtime/2.1.0 tracing/1.0.0 collection/1.1.0 annotation/1.3.0 versionedparcelable/1.1.1 loader/1.0.0 viewpager/1.0.0 customview/1.0.0 concurrent-futures/1.1.0 kotlin-stdlib/1.8.21; do
@@ -36,11 +39,11 @@ javac -nowarn -Xlint:-options --release 17 -cp "$CP" -d "$B/c" src/finger/*.java
 one() {
     local NAME="finger-$1-$$" RESULT
     APKBOX_FINGERPRINT=$2 APKBOX_BUS="$B/$1" APKBOX_INSTANCE="$NAME" DYLD_INSERT_LIBRARIES="$PWD/../../bridge.dylib" \
-        android apksim -- run "$B/finger.apk" --instance "$NAME" --fresh --headless --audio null --timeout 240 >"$B/$1.log" 2>&1 &
+        "$CAPDROID_ENGINE" run "$B/finger.apk" --instance "$NAME" --fresh --headless --audio null --timeout 240 >"$B/$1.log" 2>&1 &
     local APP=$!
     WITH_X=${#LIBS[@]} python3 -u check.py "$1" "$NAME" "$B/$1.log" "$B/$1/$NAME.tray"; RESULT=$?
-    android apksim -- ctl "$NAME" quit >/dev/null 2>&1; wait $APP
-    android apksim -- reset "$NAME" >/dev/null 2>&1; rm -f ~/.apksim/run/"$NAME"/.lock; rmdir ~/.apksim/run/"$NAME" 2>/dev/null
+    "$CAPDROID_ENGINE" ctl "$NAME" quit >/dev/null 2>&1; wait $APP
+    "$CAPDROID_ENGINE" reset "$NAME" >/dev/null 2>&1; rm -f "$DROIDSIM_ROOT"/run/"$NAME"/.lock; rmdir "$DROIDSIM_ROOT"/run/"$NAME" 2>/dev/null
     return $RESULT
 }
 JOBS=(); one on on & JOBS+=($!); one keys on & JOBS+=($!); one off off & JOBS+=($!)

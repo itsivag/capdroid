@@ -186,6 +186,7 @@ final class Side {
             if (message.obj != null && message.obj.getClass().getSimpleName().equals("AppBindData")) become(message.obj);
             return false;
         });
+        Hidden.run(Hidden.type("android.os.SystemProperties"), "set", "capdroid.hold", "");
         for (int i = 0; i < 2000 && !ready; i++) Thread.sleep(1);
         if (!ready) { // sides.py tries again
             Log.e("apkbox-bridge", "too late to set up " + NAME);

@@ -2,11 +2,12 @@
 
 ## How it works
 
-apksim runs one app per process, so every app on the phone is an apksim process without a window.
+CapDroid's own engine runs one app per process, so every app on the phone is an engine process without a window.
 
 | Part | What it does |
 |---|---|
 | `capdroid` | One Python file without dependencies. Starts and stops the apps, wakes closed ones, and is the adb device. |
+| `engine/` | CapDroid's engine: Android's runtime and framework, built from AOSP for Apple silicon, and the `capdroid-engine` command, a host written in Rust. See [engine/README.md](../engine/README.md). |
 | `launcher/` | The home screen, notification tray and quick settings: an ordinary Android app, `launcher.apk`. |
 | `screen/` | The phone's window, `CapDroid.app`: shows the app in front, and draws splash screens, gestures, recent apps, pop-ups and skins. |
 | `bridge/` | A small library loaded into every app: touches and pictures for the window, lifecycle, notifications, and Binder calls, screens and broadcasts between apps. See [bridge/README.md](../bridge/README.md). |
@@ -14,32 +15,41 @@ apksim runs one app per process, so every app on the phone is an apksim process 
 | `testapp/` | A small demo app. |
 | `site/` | The website: one page, without a build step. `python3 -m http.server -d site` shows it; `.github/workflows/pages.yml` publishes it. |
 
-No file of apksim is changed.
-
 ## Building
 
+First [build the engine](../engine/README.md#building) with `engine/build.sh`. `./capdroid` then finds it in `engine/build/out/home`, or where `CAPDROID_ENGINE` says.
+Without an engine, `capdroid` stops and says so. That build always packs WebView through `engine/app/webview.py`. Gboard is not part of it.
+
 In a fresh clone, run these in this order; after a change, only what applies. It takes the Android SDK (platform 36,
-build-tools 36.0.0 and an NDK), a JDK (Android Studio's is found by itself) and Xcode's command line tools.
+build-tools 36.0.0 and an NDK), a JDK (Android Studio's is found by itself) and Xcode's command line tools. The engine needs more, see there.
 
 ```bash
 launcher/build.sh      # the home screen
 bridge/build.sh        # the library; screen/build.sh puts it into CapDroid.app
 screen/build.sh        # the window
-./make-mac-app.sh      # the menu bar app, with a copy of all of the above
+./make-mac-app.sh      # the menu bar app, with a copy of all of the above and the engine
 ./make-dmg.sh          # out/CapDroid-VERSION.dmg, to publish; it runs make-mac-app.sh first
 ```
 
 On GitHub, `gh workflow run release.yml` does all this with the `main` branch and publishes the disk image as a release
 (`.github/workflows/release.yml`). A push does not publish anything. The version is the one in `make-mac-app.sh` and the number of the run, for example 1.22.7.
 
+The engine source tree is about 12 GB. A standard GitHub macOS runner has 14 GB of disk, which is not enough for a cold fetch and
+build. GitHub's cache is 10 GB, so it cannot hold that source tree either. The release workflow therefore builds the engine only
+when the runner has at least 20 GB free. Otherwise it stops and says so. A release from GitHub needs a runner with more disk, or a
+build folder already prepared on that machine. The build also needs Python 3.10 or newer.
+
 `icon/build.sh` compiles `icon/AppIcon.icon`; open it in Icon Composer to change the icon.
 
 ## Testing
 
-The tests start their own apps and leave your phone
-alone; run them after an update of the Android CLI:
+The tests start their own apps and leave your phone alone. Every phone test uses CapDroid's engine: `CAPDROID_ENGINE`, or
+`engine/build/out/home/bin/capdroid-engine`. `bridge/test/engine.sh` fails if that executable is missing. Each suite sets
+`DROIDSIM_ROOT` to its own folder, so it does not touch `~/.apksim` or a phone that is already open.
 
 ```bash
+python3 -B -m unittest discover -s bridge/test/engine  # which engine capdroid uses, and microG's settings
+ENGINE="$PWD/engine/build/out/home/bin/capdroid-engine" engine/app/test/run.sh  # the engine by itself
 bridge/test/run.sh          # Binder calls between two apps
 bridge/test/life/run.sh     # background, return, process death
 bridge/test/later/run.sh    # alarms, jobs and notifications of a closed app
@@ -76,27 +86,24 @@ bridge/test/mirror/run.sh   # the phone in Android Studio's Running Devices; Stu
 bridge/test/bars/run.sh     # status bar, navigation bar and volume, for older and newer apps
 bridge/test/update/run.sh   # updates of the Mac app, with made-up releases; "run.sh github" also tries the real one
 bridge/test/uiautomator/run.sh  # adb's uiautomator dump and screencap
-bridge/test/cli/run.sh      # the check below, with a made-up version of apksim
 ```
 
-## When Google updates the Android CLI
+### Test results
+
+On 2 January 2027, at commit `b0506ae`, on a MacBook Air (M4, 16 GB) with macOS 26.6.2:
+
+- All 50 suites of the bridge that were run passed. microG's suite was not run, as something it needs was missing.
+- Of the tests that come with Android's runtime, 891 passed and 1 failed (`674-hiddenapi`, which failed before, too). Another 208 could not be
+  built on this Mac.
+
+### Benchmarks
+
+`engine/benchmarks/run.sh` builds a small test app and measures the engine with it, apart from any phone that is open. Measure one thing at a
+time, on a Mac that is otherwise quiet. The [README](../README.md#measurements) has the latest results.
 
 ```bash
-bridge/test/cli/check.py
+engine/benchmarks/run.sh start          # to the first finished picture
+engine/benchmarks/run.sh touch          # from a touch to the picture that shows it
+engine/benchmarks/run.sh scroll list    # pictures a second while a finger drags and flings
+HZ=120 engine/benchmarks/run.sh touch   # with another refresh rate
 ```
-
-This asks Google which Android CLI is the newest. If CapDroid was not tested with it, it asks before downloading that version (about 350 MB)
-into a folder in `/tmp`, and tries it there. Your installed CLI and your phone stay as they are. It
-
-1. looks up the names of Google's internal classes, methods and fields that the bridge uses, and lists what is gone or has changed, and
-   where the bridge uses it;
-2. runs four of the tests above, `run.sh`, `apps`, `life` and `install`. One that fails gets a second try.
-
-It takes a few minutes and is not complete: a method can keep its name and do something else, and it does not try adb. So if it passes, run
-`android update` and all the tests above. If they pass too, `check.py save` notes the version in `capdroid`, for `capdroid doctor`, and the
-names in `bridge/test/cli/names.txt`. Change the version in `README.md` and `docs/guide.md` as well. Also run `check.py save` when the
-bridge uses other names than before; `check.py installed` tells you.
-
-`check.py installed` does the same with a copy of the version on this Mac, without a download.
-
-On GitHub, `.github/workflows/android-cli.yml` compares only the version numbers, once a day. It fails when there is a new one.

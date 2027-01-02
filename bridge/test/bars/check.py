@@ -2,6 +2,7 @@
 import array
 import mmap
 import os
+from pathlib import Path
 import re
 import socket
 import struct
@@ -55,7 +56,7 @@ class Line(threading.Thread):
 def control(command):
     with socket.socket(socket.AF_UNIX) as s:
         s.settimeout(8)
-        s.connect(os.path.expanduser(f"~/.apksim/run/{instance}/control.sock"))
+        s.connect(str(Path(os.environ["DROIDSIM_ROOT"]) / "run" / instance / "control.sock"))
         s.sendall((command + "\n").encode())
         s.recv(100)
 

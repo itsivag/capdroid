@@ -2,16 +2,19 @@
 # The phone's camera, with a picture in place of the Mac's camera: which way up it is, that it stops, and what there is without one.
 set -euo pipefail
 cd "$(dirname "$0")"
+. ../engine.sh
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 LIBRARY="$PWD/../../bridge.dylib"; KEY="$PWD/../../../launcher/debug.keystore"
 B="$(mktemp -d /tmp/apkbox-camera.XXXXXX)"    # short, for the names of the sockets
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 WITH="phone0 phone1 tablet0 tablet1 old0 old1 oldtablet surface0 surface1 surfacetablet zoom0 zoom1 crash crashold"; ALL="$WITH denied ndk nowindow off"; HELPERS=""
 clean() {
   for i in $ALL; do
-    android apksim -- reset "cameratest$$-$i" >/dev/null 2>&1 || true
-    rm -f ~/.apksim/run/cameratest$$-$i/.lock; rmdir ~/.apksim/run/cameratest$$-$i 2>/dev/null || true
+    "$CAPDROID_ENGINE" reset "cameratest$$-$i" >/dev/null 2>&1 || true
+    rm -f "$DROIDSIM_ROOT"/run/cameratest$$-$i/.lock; rmdir "$DROIDSIM_ROOT"/run/cameratest$$-$i 2>/dev/null || true
   done
 }
 trap 'kill $HELPERS 2>/dev/null || true; wait 2>/dev/null || true; clean; rm -rf "${B:?}"' EXIT
@@ -31,7 +34,7 @@ run() { # NAME PROFILE [SETTING=VALUE…] -- EXTRA…
   local name=$1 profile=$2 set=(); shift 2
   while [ "$1" != -- ]; do set+=("$1"); shift; done; shift
   env APKBOX_BUS="$B/$name" APKBOX_INSTANCE="cameratest$$-$name" ${set[@]+"${set[@]}"} DYLD_INSERT_LIBRARIES="$LIBRARY" \
-    android apksim -- run "$B/app.apk" --instance "cameratest$$-$name" --profile $profile --headless --timeout 50 $([ $name != denied ] || echo --deny-permissions=android.permission.CAMERA) -- --es bus "$B/$name" "$@" > "$B/$name.txt" 2>&1 || true
+    "$CAPDROID_ENGINE" run "$B/app.apk" --instance "cameratest$$-$name" --profile $profile --headless --timeout 50 $([ $name != denied ] || echo --deny-permissions=android.permission.CAMERA) -- --es bus "$B/$name" "$@" > "$B/$name.txt" 2>&1 || true
 }
 # The app asks for the display to be turned, as only the outside can do that. It counts its wishes.
 turner() {

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""capdroid: run, drive and smoke-test Android APKs on the desktop with Google's apksim.
+"""capdroid: run, drive and smoke-test Android APKs on the desktop with CapDroid's own engine.
 
-Contains no Google code. It drives the apksim runtime that the Android CLI
-downloads, through the CLI's own command (ANDROID_CLI_APKSIM=1 android apksim).
-Needs: Python 3.9+, the Android CLI, and macOS arm64 or Linux x86_64.
+It drives capdroid-engine, which runs Android apps with a runtime built from AOSP. See engine/README.md.
+Needs: Python 3.9+, a built or packed engine, and macOS arm64.
 """
 import argparse
 import contextlib
@@ -33,6 +32,15 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+# CapDroid's own engine: the one packed with this copy (engine/pack.py), or else the one built in this checkout.
+# CAPDROID_ENGINE names another. All that is started from here gets it from the environment.
+ENGINE_FOLDER = Path(__file__).resolve().parent / "engine"
+OWN_ENGINE = ENGINE_FOLDER / "bin/capdroid-engine"
+if not OWN_ENGINE.is_file():
+    OWN_ENGINE = Path(os.environ.get("CAPDROID_ENGINE_BUILD") or ENGINE_FOLDER / "build").resolve() / "out/home/bin/capdroid-engine"
+if not os.environ.get("CAPDROID_ENGINE"):
+    os.environ["CAPDROID_ENGINE"] = str(OWN_ENGINE)
+
 PREFIX = "apkbox-"
 SMOKE_PREFIX = PREFIX + "smoke-"
 HOME_INSTANCE = os.environ.get("APKBOX_HOME_INSTANCE", PREFIX + "home")
@@ -43,7 +51,6 @@ MICROG_PACKAGES = ("com.google.android.gms", "com.android.vending")
 HOME = Path(os.environ.get("APKBOX_HOME", Path.home() / ".apkbox"))
 NUMBER = int(os.environ.get("APKBOX_PHONE", 1))  # more phones can be open: see phone_environment()
 FIRST_HOME = Path(os.environ.get("APKBOX_FIRST", HOME))
-TESTED_CLI = "1.1.17205650"  # the last version of the Android CLI that all tests passed with: bridge/test/cli/check.py
 RUNS = Path(os.environ.get("DROIDSIM_ROOT", Path.home() / ".apksim")) / "run"   # apksim's sandboxes
 CODE = HOME / "code"    # the apps' unpacked program code, for loader.c
 QUIET_SECONDS = 30
@@ -58,21 +65,25 @@ class Error(Exception):
     pass
 
 
-# --- talking to apksim -------------------------------------------------------
+# --- talking to the engine ---------------------------------------------------
+
+def engine():
+    return os.environ.get("CAPDROID_ENGINE") or str(OWN_ENGINE)
+
 
 def command(args):
-    # Apps started from Finder get a bare PATH, so also look where the CLI is usually installed.
-    places = os.pathsep.join([os.environ.get("PATH", ""), str(Path.home() / ".local/bin"),
-                              "/opt/homebrew/bin", "/usr/local/bin"])
-    cli = os.environ.get("APKBOX_ANDROID") or shutil.which("android", path=places)
-    if not cli:
-        raise Error("Google's Android CLI (the android command) is not installed. CapDroid needs it. "
-                    "Get it from https://developer.android.com/tools/agents/android-cli/download")
-    return [cli, "apksim", "--", *map(str, args)]
+    native = engine()
+    if native == str(OWN_ENGINE) and not OWN_ENGINE.is_file():
+        raise Error(f"CapDroid's engine is missing at {OWN_ENGINE}. Build it (see engine/README.md), "
+                    "or set CAPDROID_ENGINE to a capdroid-engine")
+    return [native, *map(str, args)]
 
 
-def environment():
-    return {**os.environ, "ANDROID_CLI_APKSIM": "1"}
+def environment(base=None):
+    """Environment for the engine."""
+    env = dict(os.environ if base is None else base)
+    env.pop("ANDROID_CLI_APKSIM", None)
+    return env
 
 
 def phone_environment(number):
@@ -88,15 +99,15 @@ def phone_environment(number):
 
 
 def call(*args, timeout=30, check=True):
-    """Run one apksim command and return the finished process."""
+    """Run one engine command and return the finished process."""
     try:
         done = subprocess.run(command(args), env=environment(), stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
-        raise Error(f"apksim {args[0]} did not answer within {timeout}s")
+        raise Error(f"engine {args[0]} did not answer within {timeout}s")
     if check and done.returncode:
         detail = (done.stderr.strip() or done.stdout.strip()).splitlines()
-        raise Error(detail[-1] if detail else f"apksim {args[0]} failed ({done.returncode})")
+        raise Error(detail[-1] if detail else f"engine {args[0]} failed ({done.returncode})")
     return done
 
 
@@ -150,67 +161,35 @@ def launch_args(apk, instance, profile=None, fresh=False, headless=False, extra=
 
 
 class Run:
-    """A running apksim command, used like a Popen.
-
-    The android command starts apksim, and then only waits for it to end. That takes about 90 MB each time, so it is ended once
-    apksim has started. apksim goes on without it, and macOS tells how it ended.
-    """
+    """A running engine command, used like a Popen."""
     LIB = ctypes.CDLL(None)
-    NOTE_EXITSTATUS = 0x04000000
-    SETTLED = 5     # seconds. While it starts, apksim checks that android started it
+    ended = staticmethod(lambda: None)      # called when any of them has
 
     def __init__(self, args, **options):
         self.helper = subprocess.Popen(command(args), stdin=subprocess.DEVNULL, start_new_session=True, **options)
-        self.pid = self.helper.pid      # also the number of the process group, which stays
+        self.pid = self.child = self.helper.pid     # the engine becomes the app's process; this is also its process group
         self.stdout = self.helper.stdout
-        self.child = self.returncode = None
+        self.returncode = None
         self.over = threading.Event()
         threading.Thread(target=self.follow, daemon=True).start()
 
-    def apksim(self):
-        """The process that android started, once it is apksim."""
-        pids, path = (ctypes.c_int * 16)(), ctypes.create_string_buffer(4096)
-        for pid in pids[:max(0, self.LIB.proc_listchildpids(self.helper.pid, pids, ctypes.sizeof(pids)))]:
-            if self.LIB.proc_pidpath(pid, path, len(path)) > 0 and b"/apksim/" in path.value:
-                return pid
-        return None
-
     def follow(self):
-        try:
-            code = self.watch()
-        except OSError:
-            code = None
-        self.returncode = self.helper.wait() if code is None else code
+        self.returncode = self.helper.wait()
         self.over.set()
-
-    def watch(self):
-        while (child := self.apksim()) is None:
-            if self.helper.poll() is not None:
-                return None
-            time.sleep(0.05)
-        with contextlib.closing(select.kqueue()) as queue:
-            queue.control([select.kevent(child, select.KQ_FILTER_PROC, select.KQ_EV_ADD, select.KQ_NOTE_EXIT | self.NOTE_EXITSTATUS)], 0)
-            self.child = child
-            events = queue.control([], 1, self.SETTLED)
-            if not events:
-                self.helper.kill()
-            self.helper.wait()
-            while not events:
-                events = queue.control([], 1)
-            return os.waitstatus_to_exitcode(events[0].data)
+        Run.ended()
 
     def poll(self):
         return self.returncode if self.over.is_set() else None
 
     def wait(self, timeout=None):
         if not self.over.wait(timeout):
-            raise subprocess.TimeoutExpired("apksim", timeout)
+            raise subprocess.TimeoutExpired("capdroid-engine", timeout)
         return self.returncode
 
     def send_signal(self, number):
         if self.poll() is None:
             with contextlib.suppress(ProcessLookupError):
-                os.kill(self.child, number) if self.child else os.killpg(self.pid, number)
+                os.kill(self.pid, number)
 
     def terminate(self):
         self.send_signal(signal.SIGTERM)
@@ -230,7 +209,8 @@ def kernel(name):
 def launch(args, log_path, settings=None):
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "wb") as log:
-        return Run(args, env={**environment(), **(settings or {})}, stdout=log, stderr=subprocess.STDOUT)
+        env = environment({**os.environ, **(settings or {})})
+        return Run(args, env=env, stdout=log, stderr=subprocess.STDOUT)
 
 
 def wait_until_drawn(process, instance, seconds, held=None):
@@ -273,7 +253,7 @@ def failure_reason(log_path):
     if crash := crash_reason(lines):
         return crash
     for line in reversed(lines):
-        if line.startswith("droidsim run: "):
+        if line.startswith(("droidsim run: ", "capdroid-engine: ")):
             return line.split(": ", 1)[1]
         if line.startswith("droidsim: ") and not PROFILE_LINE.match(line) or "INSTALL_" in line:
             return line.replace("droidsim: ", "", 1)
@@ -284,7 +264,7 @@ def failure_reason(log_path):
 PROFILE_LINE = re.compile(r"droidsim: \S+: profile ")      # the first line of each log. It only tells the screen's size
 LOG_HEAD = re.compile(r"\d\d-\d\d [\d:.]+ +\d+ +\d+ ([A-Z]) ")
 
-FRAME = re.compile(r"\s+#\d+ 0x\w+ (?:\((?P<name>\S+) in (?P<file>.+)\)$|(?P<file2>.+)\+0x\w+ (?P<name2>\S+))")    # Android's form, and apksim's
+FRAME = re.compile(r"\s+#\d+ (?:pc \w+ (?P<file3>\S+?)\+\w+ (?P<name3>.+)|0x\w+ (?:\((?P<name>\S+) in (?P<file>.+)\)$|(?P<file2>.+)\+0x\w+ (?P<name2>\S+)))")    # the two forms of Android's, and apksim's
 
 
 def plain(name):
@@ -293,8 +273,10 @@ def plain(name):
         demangle = ctypes.CDLL("/usr/lib/libc++abi.dylib").__cxa_demangle
         demangle.restype, demangle.argtypes = ctypes.c_void_p, [ctypes.c_char_p] + [ctypes.c_void_p] * 3
         if found := demangle(name.encode(), None, None, None):
-            return ctypes.string_at(found).decode(errors="replace").split("(")[0]
-    return name
+            name = ctypes.string_at(found).decode(errors="replace")
+    while (short := re.sub(r"<[^<>]*>", "", name)) != name:    # what it is a template of
+        name = short
+    return re.sub(r"[(+].*", "", name).split(" ")[-1]
 
 
 def without_home(text):
@@ -315,10 +297,11 @@ def crash_reason(lines):
     for i, line in enumerate(lines):
         if match := re.match(r"Fatal signal \d+ \((\w+)\)", line):
             frames = [FRAME.match(x) for x in lines[i + 1:i + 60]]
-            frames = [(f["name"] or f["name2"], f["file"] or f["file2"]) for f in frames if f]
+            frames = [(f["name"] or f["name2"] or f["name3"], f["file"] or f["file2"] or f["file3"]) for f in frames if f]
             at = next((n + 1 for n, (name, _) in enumerate(frames) if name == "_sigtramp"), 0)  # before it: those that wrote the log
             own = next((f for f in frames[at:] if not f[1].startswith(("/usr/lib/", "/System/")) and not f[1].endswith("/libc++.dylib")), None)
-            return match.group(1) + (f" in {plain(own[0])} ({own[1].rsplit('/', 1)[-1]})" if own else "")
+            java = not own and any(re.match(r"\s+#\d+ pc \w+$", x) for x in lines[i + 1:i + 60])    # compiled Java code has no file
+            return match.group(1) + (f" in {plain(own[0])} ({own[1].rsplit('/', 1)[-1]})" if own else " in Java code" if java else "")
     return None
 
 
@@ -338,7 +321,7 @@ def mac_report(pids, since, seconds=5):
     folder = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library/Logs/DiagnosticReports"
     end = time.monotonic() + seconds    # macOS writes it a moment later
     while True:
-        for file in [*folder.glob("apksim*.ips"), *folder.glob("android*.ips")]:
+        for file in [*folder.glob("capdroid-engine*.ips"), *folder.glob("dalvikvm*.ips")]:
             try:
                 if file.stat().st_mtime < since:
                     continue
@@ -389,7 +372,8 @@ def about_this_mac():
         lines.append(f"macOS {ask('sw_vers', '-productVersion')} ({ask('sw_vers', '-buildVersion')}), {ask('sysctl', '-n', 'hw.model')}, "
                      f"{ask('sysctl', '-n', 'machdep.cpu.brand_string')}")
     with contextlib.suppress(Error):
-        lines.append("Android CLI " + ask(command([])[0], "--version"))
+        if version := ask(*command(["version"])):
+            lines.append(version)
     return lines
 
 
@@ -623,15 +607,22 @@ def cmd_smoke(o):
 
 # --- home screen -------------------------------------------------------------
 
+# CapDroid's own engine puts its WebView and keyboard into every sandbox: parts of the phone there, not apps of the user's.
+WEBVIEW_PACKAGE = "com.android.webview"   # part of every engine, and cannot be uninstalled or replaced
+ENGINE_PARTS = (WEBVIEW_PACKAGE, "com.google.android.inputmethod.latin")
+
+
 def installed_apps():
     """Every app installed in any apksim sandbox, as {id: {instance, package, apk}}."""
     apps = {}
     config = read_config()
     root = RUNS
-    for apk in root.glob("*/data/app/*/base.apk"):
+    for apk in root.glob("*/data/app/[!.]*/base.apk"):   # the engine unpacks an app in .new-PACKAGE first
         instance = apk.relative_to(root).parts[0]
         package = apk.parent.name.split("-", 1)[0]
         if package == HOME_PACKAGE or instance.startswith(SMOKE_PREFIX) or instance in MICROG_INSTANCES:
+            continue
+        if package in ENGINE_PARTS and instance != package:
             continue
         if instance in BUNDLED and not BUNDLED[instance].wanted(config):
             continue
@@ -1006,8 +997,8 @@ def cmd_memory(o):
         if int(pid) == window:
             rows.append(("Window", used(int(pid))))
             phone = parent
-        elif mine in text and "apksim_engine" in text:
-            instance = text.split(mine, 1)[1].split("/")[0]
+        elif mine in text and ("apksim_engine" in text or "dalvikvm" in text):
+            instance = re.split("[/ ]", text.split(mine, 1)[1], maxsplit=1)[0]
             rows.append((names.get(instance, instance), used(int(pid))))
         elif group == adb or group == reader and "logcat" in text:
             rows.append(("Helpers", used(int(pid))))
@@ -1429,19 +1420,22 @@ def permissions():
     return kept
 
 
-def set_microg_push(instance, on):
-    """Push messages need this phone to be registered with Google, so microG may do that only if the user wants it."""
+def set_microg_preferences(instance, push):
+    """Push messages need this phone to be registered with Google, so microG may do that only if the user wants it.
+    Device attestation needs both safetynet_enabled and droidguard_enabled, which microG leaves off."""
     data = RUNS / instance / "data"
+    wanted = {"checkin_enable_service": push, "gcm_enable_mcs_service": push,
+              "safetynet_enabled": True, "droidguard_enabled": True}
     for folder in {(data / where / "com.google.android.gms").resolve() for where in ("data", "user/0", "user_de/0")}:
         file = folder / "shared_prefs/com.google.android.gms_preferences.xml"
         try:
             settings = ElementTree.parse(file).getroot()
         except (OSError, ElementTree.ParseError):
             settings = ElementTree.Element("map")
-        for name in ("checkin_enable_service", "gcm_enable_mcs_service"):
+        for name, value in wanted.items():
             for old in settings.findall(f"*[@name='{name}']"):
                 settings.remove(old)
-            ElementTree.SubElement(settings, "boolean", name=name, value="true" if on else "false")
+            ElementTree.SubElement(settings, "boolean", name=name, value="true" if value else "false")
         file.parent.mkdir(parents=True, exist_ok=True)
         ElementTree.ElementTree(settings).write(file, encoding="utf-8", xml_declaration=True)
 
@@ -1488,8 +1482,20 @@ class AdbDevice:
         self.reader = load_module("uiautomator")     # uiautomator dump and screencap
         self.screen = self.reader.Screen(home, HOME_INSTANCE, call, RUNS)
         self.stopping, self.starting = threading.Event(), threading.Lock()
+        self.shown, self.telling = home.folder / "adb.front", threading.Lock()
+
+    def tell_front(self):
+        """The engine's adb shell reads here which app is on screen. By itself it only knows which one was started last."""
+        with self.telling:
+            new = self.shown.with_suffix(".new")
+            try:
+                new.write_text(self.home.front)
+                new.replace(self.shown)
+            except OSError:
+                pass
 
     def start(self):
+        self.tell_front()
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             self.inner_port = probe.getsockname()[1]
@@ -1499,7 +1505,7 @@ class AdbDevice:
         with self.starting:     # so that stop() either sees it, or it does not start
             if self.stopping.is_set():
                 return
-            self.process = launch(["adbd", "--port", self.inner_port, "--headless", "--no-register"], log)
+            self.process = launch(["adbd", "--port", self.inner_port, "--headless", "--no-register"], log, {"CAPDROID_FRONT": str(self.shown)})
             self.noted.write_text(f"{self.process.pid} {self.inner_port}")
         deadline = time.monotonic() + 20
         while "listening port=" not in log.read_text(errors="replace"):
@@ -1903,6 +1909,62 @@ def refresh_rate():
     return 60
 
 
+class Pace:
+    """When the loops of Home look again: at once when something is reported, often for a while after that, and rarely while all is still.
+
+    What apps say is in files that are replaced, and an installed app is a folder. macOS tells when that happens in one of `folders()`.
+    """
+    OFTEN, RARELY, AWAKE = 0.2, 2, 5    # seconds
+
+    def __init__(self, folders, busy):
+        self.folders, self.busy = folders, busy
+        self.until = 0
+        self.watched = False    # by watch(); without it, only looking often helps
+        self.waiting = []       # the events of the loops
+
+    def stir(self):
+        self.until = time.monotonic() + self.AWAKE
+        for event in self.waiting:
+            event.set()
+
+    def wait(self, event):
+        often = not self.watched or time.monotonic() < self.until or self.busy()
+        if event.wait(self.OFTEN if often else self.RARELY):
+            time.sleep(0.02)    # what comes together is one thing
+        event.clear()
+
+    def watch(self):
+        """Returns only if it cannot go on."""
+        try:
+            self.report()
+        except Exception as e:      # too many open files, perhaps, or a system without kqueue
+            print(f"capdroid: looking for changes instead of waiting for them: {e!r}", file=sys.stderr, flush=True)
+        finally:
+            self.watched = False
+
+    def report(self):
+        queue, open_ = select.kqueue(), {}     # (path, inode) -> descriptor, each closed again when the folder is gone
+        while True:
+            now = {}
+            for folder in self.folders():
+                with contextlib.suppress(OSError):
+                    now[str(folder), os.stat(folder).st_ino] = True
+            for key in open_.keys() - now.keys():
+                os.close(open_.pop(key))
+            new = False
+            for key in now.keys() - open_.keys():
+                with contextlib.suppress(OSError):
+                    fd = os.open(key[0], os.O_EVTONLY)
+                    queue.control([select.kevent(fd, select.KQ_FILTER_VNODE, select.KQ_EV_ADD | select.KQ_EV_CLEAR,
+                                                 select.KQ_NOTE_WRITE | select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME)], 0)
+                    open_[key] = fd
+                    new = True
+            self.watched = True
+            if new or queue.control(None, 16, 30):
+                self.stir()
+                time.sleep(0.02)
+
+
 class Home:
     """An emulator-like home screen: one window, showing the launcher or the app opened from it.
 
@@ -1920,6 +1982,11 @@ class Home:
         self.keys = {}          # instance -> app id
         self.waking = threading.Lock()
         self.turn = threading.Event()   # what is in sight has changed
+        self.news = threading.Event()   # something may have to be published
+        self.pace = Pace(lambda: [self.bus, RUNS, *RUNS.glob("*/data/app")],
+                         lambda: self.sheet or self.installer and self.installer.busy or any(t > time.time() for t in list(self.opening.values())))
+        self.pace.waiting = [self.turn, self.news]
+        Run.ended = self.pace.stir
         self.opening = {}       # instance -> until when it is about to be shown
         self.opens = {}         # instance -> how many calls of open() are at it
         self.recents = self.asleep = False
@@ -2066,6 +2133,7 @@ class Home:
 
     def tell(self, **message):
         """Send a message to the window."""
+        self.pace.stir()
         if self.screen:
             with self.lock:
                 try:
@@ -2103,9 +2171,17 @@ class Home:
                 code = process.poll()
                 if code is None:
                     continue
-                del self.children[key]
-                self.ended[key] = time.time()
-                self.forget_files(key.split("/")[0])
+                if not self.waking.acquire(blocking=False):
+                    continue    # some app is being started or ended: next time
+                try:
+                    del self.children[key]
+                    self.ended[key] = time.time()
+                    if not self.is_running(key, self.quiet):    # else it runs again already, and those files are its own
+                        if self.board:
+                            self.sides.end(key.split("/")[0])
+                        self.forget_files(key.split("/")[0])
+                finally:
+                    self.waking.release()
                 self.tell(gone=key.split("/")[0])
                 if self.small == key.split("/")[0]:
                     self.small = None
@@ -2120,6 +2196,7 @@ class Home:
                      "state": "running" if key in self.children or a["instance"] in self.outside else "",
                      **({"window": "used"} if self.desktop and a["instance"] == self.front else {})}
                     for key, a in sorted(apps.items())]
+            rows.extend(self.microg_settings_rows())
             text = json.dumps({"message": self.message, "apps": rows, "notifications": self.notifications(apps),
                                "shade": {"open": self.shade if self.over and not self.sheet else 0, "backdrop": self.backdrop},
                                "install": self.installing(),
@@ -2364,7 +2441,7 @@ class Home:
         self.installer = load_module("installer").Installer(
             self.folder / "install", installed_apps, lambda *args: call(*args, timeout=600, check=False), self.end_for_installer,
             self.sheet_changed, lambda instance: instance in (self.front, self.over), self.tell_news,
-            lambda: (HOME_PACKAGE, SETTINGS_PACKAGE, *(MICROG_PACKAGES if self.uses_microg else ())))
+            lambda: (HOME_PACKAGE, SETTINGS_PACKAGE, WEBVIEW_PACKAGE, *(MICROG_PACKAGES if self.uses_microg else ())))
 
     def end_for_installer(self, key, for_good):
         instance = key.split("/")[0]
@@ -2386,7 +2463,7 @@ class Home:
                 if job.state == "failed":
                     self.message = "\n".join(f"{self.names.get(a.get('id'), a.get('package') or a['file'])}: {a['problem']}" for a in job.apps if "problem" in a)
                 self.installer.answer(job.id, "close")
-            elif job and not self.sheet:
+            elif job and (not self.sheet or self.sheet != job.id and not self.over and self.front != HOME_INSTANCE):    # or the last one is just closing, over another app
                 self.sheet, self.sheet_ready = job.id, False
                 if self.over or not self.screen:    # the tray is open over an app, or there is no window
                     if not self.over and self.front != HOME_INSTANCE:
@@ -2414,10 +2491,11 @@ class Home:
             if self.sheet != id or self.installer.current:
                 return
             self.sheet, self.sheet_ready = None, False
-            if self.over:
-                self.front, self.over = self.over, None
+            if self.over and self.front == HOME_INSTANCE:   # else another app has come to the front meanwhile
+                self.front = self.over
                 self.turn.set()
                 self.tell(front=self.front)
+            self.over = None
         self.publish()
 
     def from_sheet(self, action, id):
@@ -2463,11 +2541,23 @@ class Home:
             self.board.change = lambda new: [self.choose(chosen(name, text, self.choices)) for name, text in new.items()] and None
         self.sides = load_module("sides").Sides(self.folder / "sides", self.bus, launch, self.settings_for)
         self.board.side = self.start_side
+        self.board.process = self.start_process
         self.board.start()
+
+    def app_code(self, app):
+        """The installed code of this app. microG's APK lives outside the instance, so the instance folder is the one to use."""
+        installed = RUNS / app["instance"] / "data/app"
+        return installed if installed.is_dir() else Path(app["apk"]).resolve().parent.parent
 
     def start_side(self, instance, name):
         app = next((a for a in self.reachable_apps().values() if a["instance"] == instance), None)
-        return app and self.sides.start(instance, app["package"], Path(app["apk"]).resolve().parent.parent, name)
+        return app and self.sides.start(instance, app["package"], self.app_code(app), name)
+
+    def start_process(self, instance, name):
+        app = next((a for a in self.reachable_apps().values() if a["instance"] == instance), None)
+        if not app:
+            return None
+        return self.sides.start_process(instance, app["package"], self.app_code(app), name)
 
     def settle(self, wish):
         """What `capdroid` and the Settings app ask of the phone."""
@@ -2492,6 +2582,20 @@ class Home:
             return {}
         return {f"{i}/{p}": {"instance": i, "package": p, "apk": a} for i, p, a in zip(MICROG_INSTANCES, MICROG_PACKAGES, microg_apks())}
 
+    def microg_settings_rows(self):
+        """Expose the real settings and store activities, without treating microG as user-installed apps.
+
+        This microG distribution and its store companion deliberately have no
+        LAUNCHER activity. The launcher opens their exported activities via the
+        cross-app bridge. Both remain managed by start_microg, never by open_now.
+        """
+        if not self.uses_microg:
+            return []
+        activities = ("org.microg.gms.ui.MainSettingsActivity", "org.microg.vending.ui.MainActivity")
+        return [{"id": f"{instance}/{package}", "apk": str(apk), "state": "", "managedActivity": activity}
+                for instance, package, apk, activity in zip(MICROG_INSTANCES, MICROG_PACKAGES, microg_apks(), activities)
+                if apk.is_file()]
+
     def reachable_apps(self):
         return {**self.installed, **self.microg_apps()}
 
@@ -2503,21 +2607,45 @@ class Home:
                 self.start_microg()
             except Error as e:
                 return str(e)
-        elif not self.is_running(key) and not self.wake(key) and not self.is_running(key):
+            return None
+        end = time.monotonic() + self.board.START
+        while (self.is_running(key) or key.split("/")[0] in self.closing) and time.monotonic() < end:
+            if self.board.reachable(key.split("/")[1]):
+                return None
+            time.sleep(0.02)    # it has only just started, or it is on its way out and has to start again
+        if not self.is_running(key) and not self.wake(key) and not self.is_running(key):
             return f"{key} cannot run now"
         return None
 
     def show(self, instance):
         """An app opened a screen in this one, or home for None."""
         key = self.keys.get(instance)
+        previous = self.front
         if not instance:
             self.go_home()
+        elif self.sheet and instance == self.over:
+            return      # it is there, under the sheet
+        elif instance in self.microg:
+            # The Google credential provider and Play companion are managed in
+            # self.microg, not self.children or the launcher catalogue. A real
+            # provider activity can be resumed yet never become visible unless
+            # the phone explicitly connects its screen.
+            if self.microg[instance].poll() is not None:
+                return
+            self.opening[instance] = time.time() + 1
+            self.tell(show=instance, title="Google services" if instance == MICROG_INSTANCES[0] else "Play Store")
+            self.front = instance
+            self.tell(front=instance)
         elif key and self.is_running(key):
             self.opening[instance] = time.time() + 1
             self.front = instance
             self.tell(front=instance)
         elif key:
             self.open(key, start=lambda: None)
+        if previous in self.microg and previous != self.front:
+            # Only the temporary screen disappears; the provider process and
+            # its account data remain alive for the result callback.
+            self.tell(gone=previous)
 
     def shortcut(self, key, id):
         """The user chose a shortcut of an app on the home screen. Returns what went wrong, if anything."""
@@ -2571,8 +2699,8 @@ class Home:
         for _ in range(200):
             if process.poll() is not None:
                 return None
-            with socket.socket(socket.AF_UNIX) as s:
-                if s.connect_ex(str(self.bus / f"{instance}.tray")) == 0:
+            with socket.socket(socket.AF_UNIX) as s, socket.socket(socket.AF_UNIX) as t:     # it takes requests at both
+                if s.connect_ex(str(self.bus / f"{instance}.tray")) == 0 and t.connect_ex(str(self.bus / f"{instance}.phone")) == 0:
                     return process
             time.sleep(0.1)
         return None
@@ -2586,6 +2714,10 @@ class Home:
                     self.play_until = time.time() + PLAY_SECONDS
                 else:
                     self.background(self.end_microg)
+            if self.board:
+                for instance, process in list(self.microg.items()):
+                    if process.poll() is not None:
+                        self.sides.end(instance)
             for instance, key in list(self.keys.items()):
                 now = time.time()
                 try:
@@ -2670,6 +2802,8 @@ class Home:
             process.kill()
             process.wait(10)
             self.ended[key] = time.time()
+            if self.board:
+                self.sides.end(instance)
             self.forget_files(instance)
         if self.desktop:
             self.tell(gone=instance)    # its window was minimized
@@ -2693,12 +2827,12 @@ class Home:
         """As on Android: nothing of the app is left, and it does not run again by itself, unless its files are only being replaced."""
         instance = key.split("/")[0]
         self.close(instance)
-        if self.board:
-            self.sides.end(instance)
         with self.waking:
             process = self.quiet.pop(key, None)
             if process:
                 self.stop(process, instance)
+            elif self.board:
+                self.sides.end(instance)
             self.forget_files(instance, all=for_good)
             if for_good and self.events:
                 self.events.stop(key)
@@ -2721,18 +2855,24 @@ class Home:
     def settings_for(self, instance):
         """The environment that loads the library into an app."""
         if not self.library:
-            return {}
-        settings = {"APKBOX_BUS": str(self.bus), "DYLD_INSERT_LIBRARIES": str(self.library)}
+            settings = {"APKBOX_BUS": str(self.bus), "CAPDROID_PHONE": str(os.getpid())}
+            if read_config().get("gboard") == "off":
+                settings["CAPDROID_GBOARD"] = "off"
+            return settings
+        settings = {"APKBOX_BUS": str(self.bus), "DYLD_INSERT_LIBRARIES": str(self.library), "CAPDROID_PHONE": str(os.getpid())}
         if instance not in (HOME_INSTANCE, *MICROG_INSTANCES):
             settings["APKBOX_INSTANCE"] = instance
         settings["APKBOX_PHOTOS"] = str(PHOTOS)
         settings["APKBOX_FILES"] = str(FILES)
+        settings["APKBOX_DOWNLOADS"] = os.environ.get("APKBOX_DOWNLOADS") or str(Path.home() / "Downloads")    # the app's HOME is its own folder
         settings["APKBOX_CODE"] = str(CODE / instance)
         settings["APKBOX_PERMISSIONS"] = str(self.permissions.folder)
         if camera_source(read_config()) == "off":
             settings["APKBOX_CAMERA"] = "off"
         if read_config().get("fingerprint") == "off":
             settings["APKBOX_FINGERPRINT"] = "off"
+        if read_config().get("gboard") == "off":
+            settings["CAPDROID_GBOARD"] = "off"
         relay = self.relay_for_browser() if instance == BROWSER else None
         if any(CERTS.glob("*.*")):
             settings["APKBOX_CERTS"] = str(CERTS)
@@ -2747,8 +2887,10 @@ class Home:
         with self.relaying:
             if not self.relay and not self.stopping and read_config().get("ownCertificate", True):
                 try:
-                    built_in = max((Path.home() / ".android/cli/packs").glob("*/apksim/lib/apksim/sysroot/apex/com.android.conscrypt/cacerts"),
-                                   key=lambda folder: folder.stat().st_mtime)
+                    runtime = Path(os.environ.get("CAPDROID_ENGINE_HOME") or Path(engine()).resolve().parent.parent)
+                    built_in = runtime / "system/etc/security/cacerts"
+                    if not built_in.is_dir():
+                        raise Error(f"no built-in certificates at {built_in}")
                     dial = Path(__file__).resolve().parent / "CapDroid.app/Contents/MacOS/capdroid-dial"
                     self.relay = load_module("relay").Relay(HOME / "authority", lambda: (built_in, CERTS), dial,
                                                             lambda text: print(f"capdroid: {text}", flush=True))
@@ -2781,10 +2923,11 @@ class Home:
             self.outside.discard(instance)
         self.install_one(instance, apk, package)
         if package == "com.google.android.gms":
-            set_microg_push(instance, read_config().get("microgPush", False))
+            set_microg_preferences(instance, read_config().get("microgPush", False))
         log = self.folder / f"{instance}.log"
+        # Its screens may close, but its services stay until end_microg() stops them.
         process = self.microg[instance] = launch(["run", apk, "--instance", instance, "--no-activity", *self.flags()],
-                                                 log, self.settings_for(instance))
+                                                 log, dict(self.settings_for(instance), CAPDROID_STAY="1"))
         for _ in range(300):
             if self.stopping:
                 return
@@ -2810,6 +2953,11 @@ class Home:
 
     def needs_microg(self):
         """It runs while an app does that can use it, and always with push messages, which it receives."""
+        # A provider activity is not an idle background service. Keep its
+        # login task alive even while recents or the screen lock temporarily
+        # obscure the foreground window.
+        if self.front in self.microg or any(self.is_seen(instance) for instance in self.microg):
+            return True
         if read_config().get("microgPush"):
             return True
         apps = [self.installed[k] for among in (self.children, self.quiet) for k in list(among) if k in self.installed and self.is_running(k, among)]
@@ -2860,6 +3008,18 @@ class Home:
 
     # The lifecycle. The library in each app takes it to the background and back, and says in a file where it is.
 
+    @property
+    def front(self):
+        """The instance that the window shows."""
+        return self._front
+
+    @front.setter
+    def front(self, instance):
+        self._front = instance
+        self.moves = getattr(self, "moves", 0) + 1  # how often an app or home has come to the front
+        if adb := getattr(self, "adb", None):
+            adb.tell_front()
+
     def in_sight(self):
         """The instance of the app on screen. It stays there under the tray, as on Android."""
         if self.recents or self.asleep:
@@ -2874,7 +3034,7 @@ class Home:
 
     def follow_life(self):
         """Keep every open app in the state it would be in on Android, and act on what apps do by themselves."""
-        known, asked = {}, set()
+        known, asked, leaving = {}, set(), set()
 
         def ask(instance, goal):
             try:
@@ -2883,9 +3043,15 @@ class Home:
                 asked.discard(instance)
                 self.turn.set()
 
+        def left(instance, key):
+            try:
+                self.finished(key)
+            finally:
+                leaving.discard(instance)
+                self.turn.set()
+
         while not self.stopping:
-            self.turn.wait(0.2)
-            self.turn.clear()
+            self.pace.wait(self.turn)
             for key in list(self.children):
                 instance = key.split("/")[0]
                 try:
@@ -2905,13 +3071,14 @@ class Home:
                     elif cause == "back" and self.is_seen(instance):
                         self.go_home(instance)
                     elif cause == "finished":
-                        self.background(self.finished, key)
+                        leaving.add(instance)
+                        self.background(left, instance, key)
                         continue
                     elif cause == "itself" and not self.is_seen(instance):
                         self.front = instance
                         self.opening[instance] = time.time() + 1
                         self.tell(front=instance)
-                if time.time() < self.opening.get(instance, 0) or instance in asked:
+                if time.time() < self.opening.get(instance, 0) or instance in asked or instance in leaving:    # who leaves must not be asked to come back
                     continue
                 goal = "foreground" if self.is_seen(instance) else "pip" if instance == self.small and not self.asleep else "background"
                 if where != goal:
@@ -2958,7 +3125,10 @@ class Home:
             self.turn.set()
             self.tell(minimize=instance)
             return
-        self.front = HOME_INSTANCE
+        with self.sheets:
+            if self.sheet:
+                self.over = None    # it is not to come back when the sheet closes
+            self.front = HOME_INSTANCE
         self.turn.set()
         self.tell(home=HOME_INSTANCE)
 
@@ -2991,7 +3161,7 @@ class Home:
                     self.opening[instance] = time.time() + 1  # until the window has it
 
     def open_now(self, key, app, title, activity, start):
-        instance = app["instance"]
+        instance, moves = app["instance"], self.moves
         place = self.places.pop(key, None)
         if not self.kept.pop(key, None) or self.front != instance:  # else its last picture is there
             self.tell(splash=title, instance=instance, look=str(self.icon(key).with_suffix(".splash.json")), icon=str(self.icon(key)),
@@ -3014,7 +3184,7 @@ class Home:
         if self.is_running(key):  # 0: with the task that its icon opens, the app may have several
             self.tell_app(instance, "foreground", *([] if start or activity else ["0"]), timeout=15)
         with self.lock:
-            process = self.children.get(key)
+            process = self.children.get(key) if self.is_running(key) else None
             if not process and woken:
                 with self.waking:
                     process = self.quiet.pop(key, None)
@@ -3034,10 +3204,12 @@ class Home:
                                  self.log_for(app), {**self.settings_for(instance), **self.debug.settings(key, app)})
                 self.children[key] = process
                 self.keys[instance] = key
+        self.board.touched(instance)    # it may ask for something as soon as it runs, before the window shows it
         try:
             code = wait_until_drawn(process, instance, 60, lambda: self.debug.holds(instance))
             if code is None:
-                if not self.screen:
+                # Without a window nobody else says so. What has come to the front while this app started stays there.
+                if not self.screen and self.moves == moves and not (self.sheet and self.over == instance):
                     self.front = instance
                 if self.volume != 100:
                     self.tell_app(instance, "volume", str(self.volume))
@@ -3064,6 +3236,8 @@ class Home:
                 process.kill()
             finally:
                 self.closing.discard(instance)
+        if self.board:
+            self.sides.end(instance)
 
     def close(self, instance):
         for key in [k for k in list(self.kept) if k.split("/")[0] == instance]:
@@ -3075,14 +3249,15 @@ class Home:
             if key.split("/")[0] == instance:
                 self.stop(process, instance)
 
-    def listen(self):
-        """Read the launcher's requests from its log."""
-        args = ["logcat", "--instance", HOME_INSTANCE, "-f", "ApkboxHome:I", "*:S"]
+    def listen(self, process):
+        """Read the launcher's requests from its log. CapDroid's own engine keeps the lines of earlier runs, which count no more."""
+        args = ["logcat", "--instance", HOME_INSTANCE, "-f", f"--pid={process.pid}", "ApkboxHome:I", "*:S"]
         follow = Run(args, env=environment(), text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         (self.folder / "logcat.pid").write_text(str(follow.pid))
         for line in follow.stdout:
             match = re.search(r"\bI ApkboxHome: ([A-Z_]+) (\S+) (.*)", line.rstrip())
             if match:
+                self.pace.stir()
                 action, key, title = match.groups()
                 if action == "NAME":
                     self.names[key] = title
@@ -3097,6 +3272,7 @@ class Home:
 
     def listen_to_screen(self):
         for line in self.screen.stdout:
+            self.pace.stir()
             action, _, instance = line.strip().partition(" ")
             if action == "close":
                 self.background(self.close, instance)
@@ -3169,6 +3345,7 @@ class Home:
                 self.write_holes()
                 if self.adb:
                     self.adb.size = self.device["size"]
+        self.pace.stir()    # it was closed
 
     @staticmethod
     def background(work, *args):
@@ -3245,7 +3422,8 @@ class Home:
             place = ["--place", self.folder / "window.json", "--icons", self.icons]
             if self.buttons:
                 place.append("--buttons")
-            self.screen = subprocess.Popen([viewer, *look, *bars, *place], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            # Without MallocLargeCache, macOS gets large memory back when it is freed, and does not keep it for the window.
+            self.screen = subprocess.Popen([viewer, *look, *bars, *place], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, "MallocLargeCache": "0"})
             (self.folder / "window.pid").write_text(f"{self.screen.pid}\n")  # for the menu bar icon
             self.background(self.listen_to_screen)
             self.tell(night=self.dark)
@@ -3264,7 +3442,7 @@ class Home:
                 self.tell(home=HOME_INSTANCE)
                 if not self.screen:
                     self.up.set()
-                self.background(self.listen)
+                self.background(self.listen, process)
                 if self.library:
                     self.background(self.watch_closed)
                     self.background(self.follow_life)
@@ -3272,9 +3450,10 @@ class Home:
                 if not self.options.no_adb:
                     self.adb = AdbDevice(self, *self.display())
                     self.background(self.connect_adb)
+                self.background(self.pace.watch)
                 while (code := process.poll()) is None and not (self.screen and self.screen.poll() is not None):
                     self.publish()
-                    time.sleep(0.2)
+                    self.pace.wait(self.news)
         finally:
             self.signals.allowed = False
             # Like switching off an emulator: everything it started ends with it.
@@ -3283,7 +3462,6 @@ class Home:
                 self.adb.stop()
             if self.board:
                 self.board.stop()
-                self.sides.end()
             self.stopping = True
             if self.relay:
                 self.relay.close()
@@ -3295,6 +3473,8 @@ class Home:
             ending += [(p, instance) for instance, p in list(self.microg.items())]
             with ThreadPoolExecutor(max_workers=8) as pool:
                 list(pool.map(lambda e: self.stop(*e), ending))
+            if self.board:
+                self.sides.end()
             if self.screen:
                 if self.screen.poll() is None:
                     try:
@@ -3308,7 +3488,7 @@ class Home:
             if log.exists() and "library load disallowed by system policy" in log.read_text(errors="replace"):
                 raise Error("macOS blocked a part of CapDroid, because it was downloaded and is not registered with Apple. Allow it in "
                             "System Settings > Privacy & Security, with Open Anyway")
-            raise self.home_problem(code, log, {process.pid, process.child or process.pid}, began)
+            raise self.home_problem(code, log, {process.pid}, began)
 
 
     @staticmethod
@@ -3319,8 +3499,10 @@ class Home:
         report = mac_report(pids, began) if not told and outcome(code) not in OUTCOMES.values() else []
         reason = report_reason(report) or (failure_reason(log) if log.exists() else "") or "it wrote no reason"
         if not sys.stderr.isatty():
-            tail = [line if len(line) < 400 else line[:400] + " ..." for line in lines[-80:]]
-            text = "\n".join([*about_this_mac(), "", *(["..."] if len(tail) < len(lines) else []), *tail, *report, ""])
+            # Redact before shortening: a cut through /Users/name would otherwise leave /Users/ in the log.
+            shown = [without_home(line) for line in lines]
+            tail = [line if len(line) < 400 else line[:400] + " ..." for line in shown[-80:]]
+            text = "\n".join([*about_this_mac(), "", *([shown[0], "..."] if len(tail) < len(shown) else []), *tail, *report, ""])
             print(without_home(text), file=sys.stderr)
         return Error(without_home(f"home screen {outcome(code)}: {reason}"))
 
@@ -3403,7 +3585,7 @@ def cmd_new(o):
         if not held:
             continue
         # One from before there was this file, or one that is still closing
-        if subprocess.run(command(["ctl", HOME_INSTANCE, "ping"]), env={**env, "ANDROID_CLI_APKSIM": "1"}, stdin=subprocess.DEVNULL,
+        if subprocess.run(command(["ctl", HOME_INSTANCE, "ping"]), env=environment(env), stdin=subprocess.DEVNULL,
                           capture_output=True, text=True).stdout.strip() == "pong":
             held.close()
             continue
@@ -3450,7 +3632,7 @@ def own_installer(folder):
         if alive(key.split("/")[0]):
             raise Error(f"{key.split('/')[1]} is running; close it first")
     return load_module("installer").Installer(folder, installed_apps, lambda *args: call(*args, timeout=600, check=False), stop,
-                                              own=lambda: (HOME_PACKAGE, SETTINGS_PACKAGE, *(MICROG_PACKAGES if wants_microg(read_config()) else ())))
+                                              own=lambda: (HOME_PACKAGE, SETTINGS_PACKAGE, WEBVIEW_PACKAGE, *(MICROG_PACKAGES if wants_microg(read_config()) else ())))
 
 
 def cmd_add(o):
@@ -3481,6 +3663,8 @@ def cmd_offer(o):
 
 
 def cmd_remove(o):
+    if o.package.split("/")[-1] == WEBVIEW_PACKAGE:
+        raise Error(f"{WEBVIEW_PACKAGE} belongs to the phone itself and cannot be uninstalled")
     keys = sorted(k for k, a in installed_apps().items() if o.package in (k, a["package"]))
     if not keys:
         raise Error(f"{o.package} is not installed")
@@ -3542,26 +3726,9 @@ def cmd_permissions(o):
         print(f"{name.removeprefix('android.permission.'):32} {module.SHOWN.get(state, 'asks')}")
 
 
-def about_version(said):
-    """What `android --version` said, and how that compares with the version CapDroid was tested with."""
-    found = re.search(r"\d+(\.\d+)+", said)
-    if not found:
-        return f"unknown (CapDroid was tested with {TESTED_CLI})"
-    number = lambda version: [int(each) for each in version.split(".")]
-    mine, tested = number(found[0]), number(TESTED_CLI)
-    if mine == tested:
-        return f"{found[0]}, which CapDroid was tested with"
-    if mine > tested:
-        return f"{found[0]}, NEWER than {TESTED_CLI}, the last one CapDroid was tested with. If something does not work, this may be why."
-    return f"{found[0]}, older than {TESTED_CLI}, which CapDroid was tested with. To update it: android update"
-
-
 def cmd_doctor(o):
-    cli = command([])[0]
-    print("android CLI:", cli)
-    said = subprocess.run([cli, "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace").stdout
-    print("version:    ", about_version(said))
-    print("runtime:    ", call("version", timeout=600).stdout.strip())
+    print("native engine:", command([])[0])
+    print("version:      ", call("version").stdout.strip())
 
 
 def cmd_raw(o):
@@ -3570,7 +3737,7 @@ def cmd_raw(o):
 
 def parser():
     p = argparse.ArgumentParser(prog="capdroid", description="Run, drive and smoke-test Android APKs "
-                                "on the desktop, using Google's apksim runtime.")
+                                "on the desktop, using CapDroid's own engine.")
     p.add_argument("--phone", type=int, metavar="N", choices=range(1, 10), help="which phone, if you have more than one (default: 1)")
     sub = p.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
 
@@ -3583,7 +3750,7 @@ def parser():
 
     for name, fn, text in (("run", cmd_run, "open an APK in a window until it closes"),
                            ("start", cmd_start, "start an APK in the background, ready to drive")):
-        c = add(name, fn, text + "; options after -- go to apksim")
+        c = add(name, fn, text + "; options after -- go to the engine")
         c.add_argument("apk")
         c.add_argument("-p", "--profile", help="phone, phone-small, foldable, tablet, tv, wear, auto or a JSON file")
         c.add_argument("--fresh", action="store_true", help="wipe this app's data first")
@@ -3664,8 +3831,8 @@ def parser():
     c.add_argument("-j", "--jobs", type=int, default=2, help="apps to run at once (default: 2)")
     c.add_argument("--settle", type=float, default=2, help="seconds to watch after the first frame")
     c.add_argument("--wait", type=float, default=60, help="seconds to wait for the first frame")
-    add("doctor", cmd_doctor, "check the Android CLI and apksim (downloads apksim on first use)", instance=False)
-    add("raw", cmd_raw, "pass everything after -- straight to apksim", instance=False)
+    add("doctor", cmd_doctor, "check that CapDroid's engine runs, and show its version", instance=False)
+    add("raw", cmd_raw, "pass everything after -- straight to the engine", instance=False)
     return p
 
 
@@ -3690,6 +3857,9 @@ def main(argv=None):
         return o.fn(o) or 0
     except Error as e:
         print(f"capdroid: {e}", file=sys.stderr)
+        return 1
+    except OSError as e:
+        print(f"capdroid: native engine {engine()!r}: {e}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         return 130

@@ -8,6 +8,7 @@ final class App {
   final Info info;
   boolean running, used; // used: its window on the desktop is the one in front
   String shortcut;  // its ID, if this is one of the shortcuts of the owner
+  String managedActivity; // exported settings activity of a system-managed app
   App owner;
   String off;       // why the shortcut does not work any more, or null
   int notes; // notifications that deserve a dot on the icon

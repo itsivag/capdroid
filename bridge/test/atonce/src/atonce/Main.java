@@ -102,6 +102,21 @@ public class Main extends Activity {
             });
             return end.get(3, TimeUnit.SECONDS);
         });
+        for (boolean restricted : new boolean[] {false, true}) {
+            check(restricted ? "Google credential with an unrelated allowed provider" : "Google credential without an installed provider",
+                    GetCredentialException.TYPE_NO_CREDENTIAL, () -> {
+                CredentialOption.Builder option = new CredentialOption.Builder(
+                        "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL", new Bundle(), new Bundle());
+                if (restricted) option.addAllowedProvider(new android.content.ComponentName("not.a.provider", "not.a.provider.Service"));
+                CompletableFuture<String> end = new CompletableFuture<>();
+                keys.getCredential(this, new GetCredentialRequest.Builder(new Bundle()).addCredentialOption(option.build()).build(), null,
+                        Runnable::run, new OutcomeReceiver<GetCredentialResponse, GetCredentialException>() {
+                    @Override public void onResult(GetCredentialResponse it) { end.complete("unexpected credential"); }
+                    @Override public void onError(GetCredentialException e) { end.complete(e.getType()); }
+                });
+                return end.get(3, TimeUnit.SECONDS);
+            });
+        }
         check("saving a password", CreateCredentialException.TYPE_NO_CREATE_OPTIONS, () -> {
             CompletableFuture<String> end = new CompletableFuture<>();
             keys.createCredential(this, new CreateCredentialRequest.Builder("android.credentials.TYPE_PASSWORD_CREDENTIAL", new Bundle(), new Bundle()).build(), null, Runnable::run,

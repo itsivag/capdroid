@@ -4,7 +4,7 @@
 
 # CapDroid
 
-**Run Android apps on your Mac in a phone window, without an emulator.**
+**An Android simulator for Mac. It runs Android apps without a virtual machine.**
 
 [![Release](https://img.shields.io/github/v/release/itsivag/capdroid)](https://github.com/itsivag/capdroid/releases/latest)
 [![Licence](https://img.shields.io/github/license/itsivag/capdroid)](LICENSE)
@@ -16,13 +16,9 @@
 
 </div>
 
-CapDroid is a small Android phone for macOS. It is built on the `apksim` command in Google's
-[Android CLI](https://developer.android.com/tools/agents/android-cli), a hidden, experimental feature that runs a single Android app as
-a Mac process. CapDroid adds the rest of the phone: a home screen, recent apps, notifications, sharing between apps, and an adb connection.
-
-**Two programs are called apksim.** The open source project [aglose/apksim](https://github.com/aglose/apksim) is a separate program with
-the same name, and CapDroid does not use it. Everywhere else on this page and in the guide, "apksim" means
-Google's command.
+CapDroid is an Android simulator for Macs with Apple silicon. Its own engine, built from the Android Open Source Project (AOSP), runs
+each Android app as a Mac process. Around the apps there is a whole phone in a window: a home screen, recent apps, notifications, sharing
+between apps, and an adb connection.
 
 **How is it different from an AVD?** An Android Virtual Device boots a complete Android system in a virtual machine. CapDroid has no
 virtual machine and no system image: each app is an ordinary Mac process.
@@ -30,16 +26,16 @@ virtual machine and no system image: each app is an ordinary Mac process.
 | | AVD (Android Emulator) | CapDroid |
 |---|---|---|
 | **Runs** | A full Android system in a virtual machine | Each app as its own macOS process |
-| **Setup** | A system image for each Android version | No system image; apksim comes through the Android CLI |
-| **Memory** | A set amount of RAM for the whole virtual device | About 300 to 420 MB on the home screen, plus what each open app uses |
-| **Android version** | The one you choose | Only the one that apksim comes with |
+| **Setup** | A system image for each Android version | No system image; CapDroid brings its own engine |
+| **Memory** | A set amount of RAM for the whole virtual device | No fixed amount: each part and each open app uses its own ([measured](#measurements)) |
+| **Android version** | The one you choose | Only the one that CapDroid's engine is built with (Android 17) |
 | **Google Play services** | Google's own, in images that include them | [microG](https://microg.org), a free replacement |
 | **`screencap`, `uiautomator dump`** | Yes | Yes, for the app on screen |
 | **Debugger** | Yes | Java and Kotlin, for [debuggable apps](docs/guide.md#debuggers) |
 | **Android Studio's Layout Inspector** | Yes | Yes, for [debuggable apps](docs/guide.md#android-studios-layout-inspector) |
 | **Best for** | Final testing, debugging, older Android versions | Trying apps quickly, and how they work together |
 
-**What does it add to Google's apksim?** Google's `apksim` command shows one app in a window of its own. CapDroid adds:
+**What does the simulated phone have?** Besides running each app, CapDroid provides:
 
 - a home screen, recent apps, gestures, notifications, widgets and a Settings app
 - several apps in one phone, which can share, open each other's screens, and use each other's services and broadcasts
@@ -50,10 +46,39 @@ virtual machine and no system image: each app is an ordinary Mac process.
 - Android Studio's debugger and Layout Inspector, and a layout inspector in your browser
 - several phones at once, and tablet and desktop sizes
 
-See the [full comparison with Google's apksim](docs/guide.md#compared-with-apksim).
-
 > [!WARNING]
-> CapDroid is unofficial and experimental. It depends on an undocumented part of the Android CLI, and any update of the CLI can break it.
+> CapDroid is unofficial and experimental. Its engine is still in development, and many apps do not work on it yet.
+
+> [!IMPORTANT]
+> This page describes the `main` branch. The latest download, 1.22.7, is older than CapDroid's own engine: it runs apps with `apksim` from
+> Google's [Android CLI](https://developer.android.com/tools/agents/android-cli/download). To use the new engine now,
+> [build CapDroid from source](#building-from-source).
+
+## The engine
+
+Up to version 1.22.7, CapDroid used Google's apksim to run apps. Now it has an engine of its own, in [`engine/`](engine/README.md):
+
+- **Android's own code:** ART, the runtime that runs an app's code, and Android's framework, both from the Android 17 sources of AOSP and
+  built for macOS. WebView is Chromium's, as AOSP publishes it.
+- **A host written in Rust:** it installs apps, starts each one in a process of its own, and answers adb.
+- **No Google tools at run time:** CapDroid needs neither the Android CLI nor a system image.
+
+### Measurements
+
+These are results from one Mac with a small test app, not a promise for other Macs or larger apps.
+
+| What | Result |
+|---|---|
+| **App start**, to the first finished picture | 0.13 s (median), once the app is installed. Installing and starting it the first time took 1.16 s. |
+| **Touch**, to the picture that shows it | 12.6 ms (median) and 19.1 ms (95th percentile) at 60 Hz |
+| **Scrolling a list** | 60 pictures a second at 60 Hz in three of four runs, 58.5 in the other. The app needed about 3 ms for each (median). |
+| **Memory** | Test app 35 MB, home screen 58 MB, the phone's window 47 MB right after opening |
+
+Measured on 2 January 2027 on a MacBook Air (M4, 16 GB) with macOS 26.6.2, at commit `b0506ae`. Start, touch and scrolling come from
+`engine/benchmarks/run.sh start`, `touch` and `scroll list`, which count a picture when it reaches CapDroid's window. When macOS then shows
+it on the display is not measured. Memory is what macOS counts for each process. The phone's helper processes and other open apps come on top.
+
+[Development](docs/development.md#test-results) has the test results.
 
 ## Features
 
@@ -92,8 +117,8 @@ microG answers apps that ask for Google Play services. Here, a demo app gets a l
 ### Requirements
 
 - A Mac with Apple silicon and macOS 14 or newer
-- Google's [Android CLI](https://developer.android.com/tools/agents/android-cli/download). CapDroid is tested with version 1.1.17205650; older 1.0 versions do not have apksim, so run `android update` first.
 - Python 3.9 or newer. The one in Apple's command line tools is fine (`xcode-select --install`).
+- For the current download, 1.22.7: Google's [Android CLI](https://developer.android.com/tools/agents/android-cli/download)
 
 ### Install
 
@@ -109,7 +134,7 @@ If the button is not there, open CapDroid once more and look again; macOS shows 
 macOS asks this once for each version that you download yourself. The release notes list the SHA-256 of the DMG, so you can check your download first with
 `shasum -a 256`.
 
-The first start takes a few minutes. It downloads apksim, microG, and a browser, camera and gallery app (about 160 MB, plus apksim).
+The first start takes a few minutes. It downloads microG, and a browser, camera and gallery app (about 160 MB). Version 1.22.7 also downloads apksim.
 
 ### Update
 
@@ -157,11 +182,13 @@ The [user guide](docs/guide.md) covers everything else, including gestures, skin
 
 ## Building from source
 
-You need the Android SDK (platform 36, build-tools 36.0.0 and an NDK), a JDK and Xcode's command line tools.
+You need about 20 GB of free disk space, the Android SDK (platforms 36 and 37.0, build-tools 36.0.0 and an NDK), JDK 21, Rust,
+Python 3.10 or newer and Xcode's command line tools. The first [build of the engine](engine/README.md#building) downloads about 12 GB of Android's sources and takes a while.
 
 ```bash
 git clone https://github.com/itsivag/capdroid.git
 cd capdroid
+engine/build.sh
 launcher/build.sh && bridge/build.sh && screen/build.sh && ./make-mac-app.sh
 open menubar/CapDroid.app
 ```
@@ -170,11 +197,11 @@ See [Development](docs/development.md) for how CapDroid works, what each folder 
 
 ## Limitations
 
-- An app that fails in apksim because something is missing there usually fails in CapDroid too, for example one that needs Vulkan.
+- Apps that need parts of Android the engine does not have yet do not work, for example one that needs Vulkan.
 - UiAutomator test servers and most uses of `run-as` do not work over adb. Debuggers work only with Java and Kotlin code of debuggable apps.
 - Apps are less separated from each other and from your Mac than on a real phone. Only install APKs you trust.
-- CapDroid is not a certified Android device. Do not use it as the only test before a release, or for anything secret.
-- On x86_64 Linux, the commands that run and test single apps should work, but the phone window does not. Linux is not tested.
+- CapDroid is a simulator, not a certified Android device. Do not use it as the only test before a release, or for anything secret.
+- The engine runs only on Apple silicon Macs.
 
 The guide has the [full list](docs/guide.md#limits).
 
@@ -199,12 +226,9 @@ CapDroid downloads these projects, unchanged, when the phone first opens. They a
 
 CapDroid is not made, endorsed or supported by Google. Please do not report its bugs to Google.
 
-- It contains no Google code. The Android CLI downloads apksim from Google to your Mac.
-- It turns on apksim with a hidden setting (`ANDROID_CLI_APKSIM=1`), loads its own library into the apps that apksim runs, and changes some
-  of apksim's behaviour in memory. It changes none of Google's files. To save memory, it ends the helper process that the CLI leaves
-  waiting next to each app.
-- Google's [Android SDK terms](https://developer.android.com/studio/terms) may apply. Among other things, they restrict modifying and
-  reverse engineering the SDK. Check for yourself whether your use is allowed; this is not legal advice.
+CapDroid's engine is built from the Android Open Source Project, whose code comes mostly from Google, and carries Chromium's WebView.
+[`engine/source-lock.tsv`](engine/source-lock.tsv) lists every source with its exact version. See also [NOTICE](NOTICE) and the
+[notes on the sources](engine/docs/source-provenance.md).
 
 Android is a trademark of Google LLC.
 

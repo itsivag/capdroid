@@ -55,7 +55,6 @@ def crash(kind):
     (home / ".apkbox/config.json").write_text(json.dumps({"microg": False, "browser": False, "gallery": False, "camera": "off", "volume": 0}))
     env = {k: v for k, v in os.environ.items() if not k.startswith(("APKBOX_", "DROIDSIM_"))}
     env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), ANDROID_ADB_SERVER_PORT="1")
-    env["APKBOX_ANDROID"] = os.environ.get("APKBOX_ANDROID") or subprocess.run(["which", "android"], capture_output=True, text=True).stdout.strip()
     phone = subprocess.Popen([sys.executable, "-B", str(ROOT / "capdroid"), "home", "--headless"], env=env, stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     log, end = home / ".apkbox/home/launcher.log", time.monotonic() + 40
@@ -72,11 +71,14 @@ def crash(kind):
         return kind, "it did not end: " + phone.communicate()[0]
 
 
-KINDS = [("SIGABRT", "parsed_options"), ("SIGABRT", "heap.cc"), ("SIGABRT", "libandroid_runtime"), ("SIGSEGV", "libandroid_runtime")]
+LATE = "Typeface"
+KINDS = [("SIGABRT", "parsed_options"), ("SIGABRT", "heap.cc"), ("SIGABRT", LATE), ("SIGSEGV", LATE)]
+# A signal from outside can come anywhere: while macOS loads a library (dyld), and in Java code too, where the runtime takes a bad address for its own mistake
+WHERE = r" in \S+ \((lib[\w.+]+|dalvikvm|dyld)\)$| in Java code$|Check failed: "
 with ThreadPoolExecutor(len(KINDS)) as pool:
     for (name, words), said in pool.map(crash, KINDS):
         last = said.strip().splitlines()[-1] if said.strip() else ""
         what = f"phone: {name} at {words}"
-        check(last.startswith("capdroid: home screen crashed") and "in droidsim::presenter::runMainThreadLoop" in last and "profile" not in last, f"{what}: {last[10:]}", said[-1500:])
+        check(last.startswith("capdroid: home screen crashed") and re.search(WHERE, last) and "profile" not in last, f"{what}: {last[10:]}", said[-1500:])
         check("macOS " in said and FIRST[:40] in said and "/Users/" not in said, f"{what}: the log is told, without the home folder", said[:1500])
 sys.exit(bool(failed))

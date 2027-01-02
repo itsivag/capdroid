@@ -2,7 +2,7 @@
 # Build out/CapDroid-VERSION.dmg, to publish: the menu bar app, a link to Applications and a note about the first start.
 set -euo pipefail
 cd "$(dirname "$0")"
-./make-mac-app.sh
+CAPDROID_ENGINE_PLACE=/Applications/CapDroid.app/Contents/Resources/engine ./make-mac-app.sh
 APP="menubar/CapDroid.app"
 VERSION=$(defaults read "$PWD/$APP/Contents/Info" CFBundleShortVersionString)
 DMG="out/CapDroid-$VERSION.dmg"

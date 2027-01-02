@@ -32,7 +32,7 @@ enum Edges {
         let folder = URL(fileURLWithPath: folder)
         guard let text = try? String(contentsOf: folder.appendingPathComponent("layout"), encoding: .utf8), let parts = Block.parse(text)["parts"] else { return nil }
         guard let front = parts.blocks.lazy.compactMap({ $0.block["foreground"] }).first, let name = front.values["mask"] ?? front.values["image"],
-              let source = CGImageSourceCreateWithURL(folder.appendingPathComponent(name) as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let source = CGImageSourceCreateWithURL(folder.appendingPathComponent(name) as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCache: false] as CFDictionary),
               var hole = hole(in: image) else { return nil }
         var size = CGSize(width: image.width, height: image.height)
         if display.width > display.height && size.width < size.height { // a tablet, which lies on its left side

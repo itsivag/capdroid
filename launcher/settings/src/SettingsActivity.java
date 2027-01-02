@@ -143,12 +143,13 @@ public class SettingsActivity extends Activity {
     name = data != null && "package".equals(data.getScheme()) ? data.getSchemeSpecificPart() : page.equals("app-notes") ? it.getStringExtra(Settings.EXTRA_APP_PACKAGE) : null;
     if (name == null && page.startsWith("app") && !page.equals("apps")) page = page.equals("app") ? "apps" : "notes";
     if (page.equals("fingerprint") && action.endsWith("ENROLL")) page = "main";
+    if (action.contains("INPUT_METHOD") || action.contains("KEYBOARD")) page = "keyboard";
     if (!page.equals("main")) return;
     // For what this phone does not have, or takes from the Mac, the first page says so.
     note = action.matches(".*(WIFI|WIRELESS|DATA_|NETWORK|INTERNET|AIRPLANE|APN).*") ? "The phone uses this Mac\u2019s internet connection."
         : action.contains("BLUETOOTH") ? "This phone has no Bluetooth." : action.contains("NFC") ? "This phone has no NFC."
         : action.contains("DATE") ? "The phone has this Mac\u2019s date, time and time zone." : action.matches(".*(SOUND|VOLUME).*") ? "The volume is in the quick settings: pull down from the top of the screen."
-        : action.contains("INPUT_METHOD") || action.contains("KEYBOARD") ? "The phone uses this Mac\u2019s keyboard."
+        : action.contains("INPUT_METHOD") || action.contains("KEYBOARD") ? null
         : action.isEmpty() || action.equals(Intent.ACTION_MAIN) || action.equals(Settings.ACTION_SETTINGS) ? null : "This phone does not have the setting that was asked for.";
   }
 
@@ -239,6 +240,7 @@ public class SettingsActivity extends Activity {
       case "location": return "Location";
       case "language": return "Language";
       case "fingerprint": return "Fingerprint";
+      case "keyboard": return "Keyboard";
       case "about": return "About phone";
       default: return "";
     }
@@ -263,6 +265,9 @@ public class SettingsActivity extends Activity {
       case "fingerprint":
         toggle(FINGER, "Fingerprint sensor", "Apps notice the next time they open", phone.optBoolean("fingerprint"), phone.has("fingerprint"), on -> tell("fingerprint", on));
         break;
+      case "keyboard":
+        toggle(KEY, "Gboard", "The on-screen keyboard. Apps notice the next time they open. This Mac's keyboard still types.", phone.optBoolean("gboard"), phone.has("gboard"), on -> tell("gboard", on));
+        break;
       default: about();
     }
   }
@@ -284,6 +289,7 @@ public class SettingsActivity extends Activity {
     row(PIN, "Location", place(), () -> go("location", null, null));
     row(GLOBE, "Language", languageName(phone.optString("language", "en-US")), () -> go("language", null, null));
     if (phone.has("fingerprint")) row(FINGER, "Fingerprint", phone.optBoolean("fingerprint") ? "On" : "Off", () -> go("fingerprint", null, null));
+    if (phone.has("gboard")) row(KEY, "Keyboard", phone.optBoolean("gboard") ? "Gboard" : "Off", () -> go("keyboard", null, null));
     card(null);
     row(INFO, "About phone", "Android " + Build.VERSION.RELEASE, () -> go("about", null, null));
   }

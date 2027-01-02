@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 B="$(mktemp -d /tmp/apkbox-dsk.XXXXXX)"; KEY="$PWD/../../../launcher/debug.keystore"; ROOT="$PWD/../../.."
 trap 'rm -rf "${B:?}"' EXIT
 mkdir "$B/c" "$B/root" "$B/screen"
@@ -20,7 +20,7 @@ for old, new in (("app.setActivationPolicy(.regular)", "app.setActivationPolicy(
     text = text.replace(old, new)
 open(sys.argv[1], "w").write(text)
 P
-cp -R "$ROOT/CapDroid.app" "$B/root/"; cp "$ROOT/capdroid" "$ROOT/launcher.apk" "$B/root/"
+cp -R "$ROOT/CapDroid.app" "$B/root/"; cp "$ROOT/capdroid" "$ROOT/launcher.apk" "$B/root/"; ln -s "$ROOT/engine" "$B/root/engine"
 (xcrun swiftc -O -swift-version 5 -target arm64-apple-macos14 "$B"/screen/*.swift -o "$B/window" 2>"$B/window.log" || { cat "$B/window.log"; exit 1; }) & WINDOW=$!
 javac -nowarn -Xlint:-options --release 17 -cp "$JAR" -d "$B/c" src/*.java
 "$BT/d8" --min-api 34 --lib "$JAR" --output "$B" $(find "$B/c" -name '*.class')

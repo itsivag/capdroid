@@ -294,11 +294,13 @@ class Debugger:
             return
 
     def agent(self, pid):
-        """libjdwp.dylib, which comes with the engine that runs this process."""
+        """libjdwp.dylib, which comes with the engine that runs this process. CapDroid's own engine has it next to the program."""
         path = ctypes.create_string_buffer(4096)
         if ctypes.CDLL(None).proc_pidpath(pid, path, len(path)) <= 0:
             return None
-        return os.path.join(os.path.dirname(os.path.dirname(path.value.decode())), "lib64", "libjdwp.dylib")
+        folder = os.path.dirname(path.value.decode())
+        ours = os.path.join(folder, "libjdwp.dylib")
+        return ours if os.path.isfile(ours) else os.path.join(os.path.dirname(folder), "lib64", "libjdwp.dylib")
 
     # The adb services.
 

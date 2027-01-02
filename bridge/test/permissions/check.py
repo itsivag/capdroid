@@ -48,7 +48,7 @@ try:
 
     # From the time before the phone asked: the apps are there, and there is no list of permissions.
     for app in ("asker", "definer", "old"):
-        sh("android", "apksim", "--", "install", "--instance", f"dev.apkbox.{app}", B / f"{app}.apk", code=0)
+        sh(sys.executable, "-B", ROOT / "capdroid", "raw", "--", "install", "--instance", f"dev.apkbox.{app}", B / f"{app}.apk", code=0)
     open_phone()
     everything = " ".join(f"{n.split('.')[-1]}=yes" for n in ALL.split(","))
     check("an app from before the update keeps everything", do("state", ALL), everything)
@@ -142,6 +142,6 @@ try:
     check("alone, everything is granted", said("alone", "ASKER", "z (CAM.*)"), "CAMERA=yes RECORD_AUDIO=yes READ_CONTACTS=yes")
     capdroid("stop", "-i", "alone")
 finally:
-    apksim("ctl", "alone", "quit")
+    engine("ctl", "alone", "quit")
     wrong = end()
 sys.exit(wrong)

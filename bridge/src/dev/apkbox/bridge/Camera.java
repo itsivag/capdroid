@@ -609,6 +609,7 @@ final class Camera {
         private int line = -1, seen;
         private ByteBuffer memory;
         private Bitmap picture;
+        private int[] colours;
 
         Window(String door, String name) {
             this.door = door;
@@ -649,8 +650,13 @@ final class Camera {
             if (w <= 0 || h <= 0 || (long) w * h * 4 > SLOT || slot < 0 || slot > 2) return null;
             if (picture == null || picture.getWidth() != w || picture.getHeight() != h) picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             memory.position(HEAD + slot * SLOT).limit(HEAD + slot * SLOT + w * h * 4);
-            if (!Output.blueFirst) throw new IllegalStateException("bitmaps have another order of colours");
-            picture.copyPixelsFromBuffer(memory);
+            if (Output.blueFirst) {
+                picture.copyPixelsFromBuffer(memory);
+            } else { // Android's order. The window's bytes, read as little-endian numbers, are the numbers of Android's colours
+                if (colours == null || colours.length != w * h) colours = new int[w * h];
+                memory.slice().order(java.nio.ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(colours);
+                picture.setPixels(colours, 0, w, 0, 0, w, h);
+            }
             memory.clear();
             seen = now;
             return picture;

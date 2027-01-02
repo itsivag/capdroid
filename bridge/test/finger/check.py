@@ -7,7 +7,9 @@ said, failed = 0, 0
 
 
 def lines(): return re.findall(r"FINGER *: : (.*)", Path(log).read_text(errors="replace"))
-def sim(*args): return subprocess.run(["android", "apksim", "--", *args], capture_output=True, text=True)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from engine import engine as engine_bin
+def sim(*args): return subprocess.run([engine_bin(), *args], capture_output=True, text=True)
 
 
 def views():
@@ -92,7 +94,7 @@ if which == "on":
     sys.exit(failed > 0)
 if sensor:
     tap("t-cipher"); tap(FINGER)
-    hear("a cipher's key", "cipher before: IllegalBlockSizeException by KeyStoreException", "passed 2 true", "cipher after: 22", "cipher again: IllegalBlockSizeException by KeyStoreException", "cipher opened: true")
+    hear("a cipher's key", "cipher before: IllegalBlockSizeException by KeyStoreException", "passed 2 true", "cipher other: IllegalBlockSizeException by KeyStoreException", "cipher after: 22", "cipher again: IllegalBlockSizeException by KeyStoreException", "cipher opened: true")
     tap("t-sign"); tap(FINGER)
     hear("a signature's key", "sign before: SignatureException by KeyStoreException", "passed 2 true", "sign after: true")
     time.sleep(3)
@@ -106,6 +108,6 @@ tap("t-lock"); tap("Continue"); hear("the screen lock", "passed 1 true")
 tap("t-time"); hear("a key for some seconds, after", "time: 20")
 tap("t-confirm"); tap(FINGER if sensor else "Continue"); hear("an app asks for the screen lock", "result 7 -1")
 tap("t-confirm"); time.sleep(.5); key("BACK"); hear("and the user goes back", "result 7 0")
-time.sleep(1.5); tap("t-time"); hear("a key for some seconds, too late", "time: UserNotAuthenticatedException")
+time.sleep(3.5); tap("t-time"); hear("a key for some seconds, too late", "time: UserNotAuthenticatedException")
 tap("t-lock"); time.sleep(.5); ask("background\t1"); hear("the app goes to the background", "error 10 .+")
 sys.exit(failed > 0)

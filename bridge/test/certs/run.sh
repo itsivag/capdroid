@@ -2,15 +2,18 @@
 # Who trusts an authority that the user added: an app that accepts those, one that does not, and the phone's browser.
 set -euo pipefail
 cd "$(dirname "$0")"
+. ../engine.sh
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 APKBOX="$PWD/../../../capdroid"; LIBRARY="$PWD/../../bridge.dylib"; KEY="$PWD/../../../launcher/debug.keystore"
-B="$(mktemp -d "${TMPDIR:-/tmp}/apkbox-certs.XXXXXX")"
+B="$(mktemp -d /tmp/apkbox-certs.XXXXXX)"  # a short path: sockets allow 103 characters
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 clean() {
   for i in accepts plain browser before; do
-    android apksim -- reset "certtest-$i" >/dev/null 2>&1 || true
-    rm -f ~/.apksim/run/certtest-$i/.lock; rmdir ~/.apksim/run/certtest-$i 2>/dev/null || true
+    "$CAPDROID_ENGINE" reset "certtest-$i" >/dev/null 2>&1 || true
+    rm -f "$DROIDSIM_ROOT"/run/certtest-$i/.lock; rmdir "$DROIDSIM_ROOT"/run/certtest-$i 2>/dev/null || true
   done
   rm -rf "$B"
 }
@@ -38,7 +41,7 @@ for n in 1 2 3; do "$APKBOX" cert add ca$n.pem >/dev/null; done
 run() { # name app, and what the phone sets
   local name=$1 app=$2; shift 2
   env APKBOX_BUS="$B/bus-$name" APKBOX_INSTANCE="certtest-$name" DYLD_INSERT_LIBRARIES="$LIBRARY" "$@" \
-    android apksim -- run "$B/$app.apk" --instance "certtest-$name" --fresh --headless --timeout 8 -- --es site "$B/site.pem" > "$name.log" 2>&1 || true
+    "$CAPDROID_ENGINE" run "$B/$app.apk" --instance "certtest-$name" --fresh --headless --timeout 8 -- --es site "$B/site.pem" > "$name.log" 2>&1 || true
 }
 C="APKBOX_CERTS=$B/home/certs"
 run accepts accepts "$C" & run plain plain "$C" & run browser plain "$C" "APKBOX_ALL_CERTS=$B/all" & run before accepts A=1 & wait

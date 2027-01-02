@@ -3,10 +3,13 @@
 # made from the same code. Three phones run at the same time, each with a part: run.sh first,second,third
 set -uo pipefail
 cd "$(dirname "$0")"
+. ../engine.sh
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 B="$(mktemp -d /tmp/apkbox-tasks.XXXXXX)"  # a short path: sockets allow 103 characters
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 javac -nowarn -Xlint:-options --release 17 -cp "$JAR" -d "$B/c" src/*.java || exit 1
 "$BT/d8" --min-api 34 --lib "$JAR" --output "$B" $(find "$B/c" -name '*.class') || exit 1
 for app in one two; do
@@ -24,7 +27,7 @@ done
 for each in "${all[@]}"; do
   wait "${each%%:*}" || code=1
   cat "$B/${each#*:}.txt"
-  for app in one two; do n="$app-${each#*:}-$$"; android apksim -- reset "$n" >/dev/null 2>&1; rm -f ~/.apksim/run/"$n"/.lock; rmdir ~/.apksim/run/"$n" 2>/dev/null; done
+  for app in one two; do n="$app-${each#*:}-$$"; "$CAPDROID_ENGINE" reset "$n" >/dev/null 2>&1; rm -f "$DROIDSIM_ROOT"/run/"$n"/.lock; rmdir "$DROIDSIM_ROOT"/run/"$n" 2>/dev/null; done
 done
 if [ $code = 0 ]; then rm -rf "${B:?}"; else echo "logs: $B"; fi
 exit $code

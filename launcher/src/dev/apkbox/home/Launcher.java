@@ -1,6 +1,7 @@
 package dev.apkbox.home;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -361,7 +362,19 @@ final class Launcher extends FrameLayout {
       RectF r = boundsOf(from);
       request("FROM", app.id, Math.round(r.left) + " " + Math.round(r.top) + " " + Math.round(r.width()));
     }
-    request("OPEN", app.id, app.label());
+    if (app.managedActivity != null) {
+      // A managed service already has its own instance and account data.
+      // Starting its exported settings through the bridge reuses that instance.
+      String pkg = app.id.substring(app.id.indexOf('/') + 1);
+      new Thread(() -> {
+        try {
+          activity.startActivity(new Intent(Intent.ACTION_MAIN).setClassName(pkg, app.managedActivity));
+        } catch (RuntimeException e) {
+          Log.w(HomeActivity.TAG, "Cannot open managed settings: " + e);
+          post(() -> say("Could not open " + app.label()));
+        }
+      }, "managed-settings").start();
+    } else request("OPEN", app.id, app.label());
     popup.close();
     if (desk) { closePanels(); return; }
     splash.start();
@@ -402,7 +415,7 @@ final class Launcher extends FrameLayout {
     if (touching) { held = app; heldIcon = icon; }
     popup.begin();
     boolean shortcut = app.shortcut != null;
-    if (!shortcut) for (App each : Shortcuts.of(activity, app, (height - bars.top - bars.bottom) / look.dp(52) - 6)) {
+    if (!shortcut && app.managedActivity == null) for (App each : Shortcuts.of(activity, app, (height - bars.top - bars.bottom) / look.dp(52) - 6)) {
       popup.add(new android.graphics.drawable.BitmapDrawable(getResources(), each.info.icon), each.label(), () -> openShortcut(each, icon))
           .setOnLongClickListener(v -> { held = Shortcuts.badged(each); heldIcon = null; return true; }); // it can be dragged out
     }
@@ -414,7 +427,7 @@ final class Launcher extends FrameLayout {
     if (!home && places.homeHasRoom()) popup.add(Glyph.HOME, desk ? "Add to desktop" : dock ? "Move to home screen" : "Add to home screen", () -> { places.addToHome(app.id); placed(); });
     if (!dock && places.dockHasRoom()) popup.add(Glyph.DOCK, desk ? "Pin to taskbar" : home ? "Move to dock" : "Add to dock", () -> { places.addToDock(app.id); placed(); });
     if (home || dock) popup.add(Glyph.REMOVE, desk ? dock ? "Unpin from taskbar" : "Remove from desktop" : dock ? "Remove from dock" : "Remove from home screen", () -> { remove(app); placed(); });
-    if (!shortcut) popup.add(Glyph.BIN, "Uninstall", () -> { activity.requested(); request("UNINSTALL", app.id, app.label()); });
+    if (!shortcut && app.managedActivity == null) popup.add(Glyph.BIN, "Uninstall", () -> { activity.requested(); request("UNINSTALL", app.id, app.label()); });
     showPopup(boundsOf(icon));
   }
 
@@ -492,6 +505,10 @@ final class Launcher extends FrameLayout {
     if (drawer.field.length() > 0) drawer.field.setText("");
     drawer.list.setSelection(0);
     typer.requestFocus();
+    // Typer is a hidden editor for the Mac keyboard. It must not keep the
+    // on-screen IME open after the visible search field has been dismissed.
+    android.view.WindowInsetsController controller = getWindowInsetsController();
+    if (controller != null) controller.hide(WindowInsets.Type.ime());
   }
 
   private void drawerTo(float p) {

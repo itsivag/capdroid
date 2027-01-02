@@ -3,7 +3,6 @@
 # (jdwp.py). Needs CapDroid.app and the built library. Exits 1 if a check fails.
 set -euo pipefail
 cd "$(dirname "$0")"
-export ANDROID_CLI_APKSIM=1
 B="$(mktemp -d /tmp/apkbox-dbg.XXXXXX)"  # a short path: sockets allow 103 characters
 # With KEEP=1, the folder with the phone's logs stays.
 trap 'rm -f "${B:?}"/home/.android; if [ -n "${KEEP:-}" ]; then echo "logs: $B"; else rm -rf "${B:?}"; fi' EXIT

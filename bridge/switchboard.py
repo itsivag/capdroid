@@ -6,6 +6,7 @@ Apps ask at the Unix socket apkbox.sock in the bus folder. Every connection carr
     {"open": ID, "for": INSTANCE}       start an app without a screen, unless it runs; answers once other apps can reach it
     {"show": INSTANCE, "for": INSTANCE} show an app that was just asked to open an activity
     {"side": PROCESS, "for": INSTANCE} start a process for an isolated service of this app
+    {"process": NAME, "for": INSTANCE} start another process of this app, for a service whose android:process is NAME
     {"back": INSTANCE, "for": INSTANCE} the app in "for" finished what this one had asked it: show this one again
     {"home": true, "for": INSTANCE}     show the home screen
     {"browse": URL, "for": INSTANCE}    open an http or https link in the Mac's browser
@@ -76,6 +77,7 @@ class Switchboard:
         self.installer, self.key_for, self.up = installer, key_for, up
         self.change = None      # change({name: value}): choose something for the whole phone
         self.side = lambda instance, name: None     # starts a process for an isolated service: see sides.py
+        self.process = lambda instance, name: None  # starts another process of this app: see sides.py
         self.settle, self.shortcut = settle, shortcut
         self.server = None
         self.written = None
@@ -168,7 +170,7 @@ class Switchboard:
                 return self.installer.remove(wish["remove"])
             except Exception as e:  # it was running elsewhere, for example
                 raise Refused(str(e))
-        if wish.keys() & {"permit", "settings", "set", "fingerprint", "stop", "clear", "sizes"}:   # see settings.py
+        if wish.keys() & {"permit", "settings", "set", "fingerprint", "gboard", "stop", "clear", "sizes"}:   # see settings.py
             try:
                 return self.settle(wish)
             except Exception as e:
@@ -180,6 +182,11 @@ class Switchboard:
             number = self.side(asking, wish["side"])
             if not number:
                 raise Refused(f"{wish['side']} did not start")
+            return {"number": number}
+        if "process" in wish:
+            number = self.process(asking, wish["process"])
+            if not number:
+                raise Refused(f"{wish['process']} did not start")
             return {"number": number}
         front = self.look()
         home = front is None and asking not in {app["instance"] for app in self.apps().values()}
@@ -203,6 +210,9 @@ class Switchboard:
         elif front != asking and not (home and "show" in wish) and time.monotonic() - self.recent.get(asking, float("-inf")) > self.GRACE:
             raise Refused(f"{asking} is in the background")
         if "install" in wish or "uninstall" in wish:
+            until = time.monotonic() + 1.5
+            while self.look() != asking and time.monotonic() < until:   # it has just been opened, and is not in front yet
+                time.sleep(0.05)
             job = self.installer.offer(files(wish["install"]), asking) if "install" in wish \
                 else self.installer.offer_removal(self.key_for(wish["uninstall"]) or wish["uninstall"], asking)
             (job.closed if wish.get("closed") else job.over).wait()

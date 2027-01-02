@@ -13,7 +13,7 @@ from switchboard import Switchboard  # noqa: E402
 
 folder, instance = Path(sys.argv[1]), sys.argv[2]
 bus, log, failures = folder / "b", folder / "app.log", 0
-installed = Path.home() / ".apksim/run" / instance / "data/app"
+installed = Path(os.environ["DROIDSIM_ROOT"]) / "run" / instance / "data/app"
 apk = next(installed.glob("*/base.apk"))
 app = {"instance": instance, "package": "dev.apkbox.sides", "apk": apk}
 library = {"APKBOX_BUS": str(bus), "DYLD_INSERT_LIBRARIES": str(HERE.parent.parent / "bridge.dylib"), "APKBOX_CAMERA": "off"}
@@ -21,7 +21,7 @@ library = {"APKBOX_BUS": str(bus), "DYLD_INSERT_LIBRARIES": str(HERE.parent.pare
 
 def launch(args, log, settings):
     with open(log, "ab") as out:
-        return subprocess.Popen(["android", "apksim", "--", *args], env={**os.environ, **settings}, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
+        return subprocess.Popen([os.environ["CAPDROID_ENGINE"], *args], env={**os.environ, **settings}, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
 
 
 def check(what, good, seen=""):
@@ -41,7 +41,8 @@ sides = Sides(folder / "s", bus, launch, lambda instance: library)
 board = Switchboard(bus, lambda: {f"{instance}/{app['package']}": app}, lambda id: None, lambda i: None, lambda url: None, lambda: instance)
 board.side = lambda asking, name: sides.start(asking, app["package"], installed, name)
 board.start()
-before = sorted(str(p) for p in installed.rglob("*"))
+own = lambda: {str(p.relative_to(installed)): p.stat().st_size for p in apk.parent.rglob("*")}   # the engine adds its WebView beside it
+before = own()
 process = launch(["run", app["package"], "--instance", instance, "--headless", "--timeout", "55"], log, library)
 measured = []
 
@@ -61,10 +62,10 @@ for line in re.findall(r"SIDES *: (.*)", text()):
 print("memory of a side process:", int(measured[0]) // 1024 if measured and measured[0] else "?", "MB")
 check("the test ended", re.search(r"SIDES *: done", text()))
 check("a side process runs", len(sides.running) == 1, sides.running)
-process.kill() if "kill" in sys.argv else subprocess.run(["android", "apksim", "--", "ctl", instance, "quit"], capture_output=True)
+process.kill() if "kill" in sys.argv else subprocess.run([os.environ["CAPDROID_ENGINE"], "ctl", instance, "quit"], capture_output=True)
 check("it ends with its app", until(lambda: not sides.running, 10), sides.running)
 check("nothing of it is left", not list((folder / "s/run").iterdir()) and not list(bus.glob("99*")), list(bus.iterdir()))
-check("the app's files are as before", before == sorted(str(p) for p in installed.rglob("*")))
+check("the app's files are as before", before == own(), (before, own()))
 process.wait(10)
 sides.end()
 board.stop()

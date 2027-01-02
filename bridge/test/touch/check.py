@@ -2,6 +2,7 @@
 import array
 import mmap
 import os
+from pathlib import Path
 import re
 import socket
 import struct
@@ -61,7 +62,7 @@ class Line:
 
 def ctl(command):
     s = socket.socket(socket.AF_UNIX)
-    s.connect(os.path.expanduser(f"~/.apksim/run/{instance}/control.sock"))
+    s.connect(str(Path(os.environ["DROIDSIM_ROOT"]) / "run" / instance / "control.sock"))
     s.sendall((command + "\n").encode())
     reply = s.makefile("rb")
     words = reply.readline().split()

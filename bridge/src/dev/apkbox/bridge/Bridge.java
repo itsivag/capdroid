@@ -19,6 +19,7 @@ public final class Bridge {
         desk.ended(link);
         if (Side.NAME != null) return;
         Side.ended(link);
+        Elsewhere.ended(link);
         Activities.ended(link);
     }
 
@@ -33,7 +34,13 @@ public final class Bridge {
             boolean first = zone == null;
             zone = file.substring(at + 10);
             Hidden.run(Hidden.type("android.os.SystemProperties"), "set", "persist.sys.timezone", zone);
-            if (first) Hidden.run(Hidden.type("dalvik.system.RuntimeHooks"), "setTimeZoneIdSupplier", (java.util.function.Supplier<String>) () -> zone); // takes only one
+            if (first) {
+                try {
+                    Hidden.run(Hidden.type("dalvik.system.RuntimeHooks"), "setTimeZoneIdSupplier", (java.util.function.Supplier<String>) () -> zone);
+                } catch (UnsupportedOperationException e) {
+                    // It takes only one: our own engine has given it Android's, which reads the property
+                }
+            }
             java.util.TimeZone.setDefault(null);    // in case that something has asked already
         } catch (Exception | LinkageError e) {
             log("the time zone is not the Mac's", e);
@@ -89,6 +96,10 @@ public final class Bridge {
             Side.start(folder);
             return;
         }
+        if (System.getenv("CAPDROID_PROCESS") != null) {
+            Elsewhere.start(folder);
+            return;
+        }
         if (!alone) {
             bus = new Bus(folder);
             instance = (String) Hidden.run(Hidden.type("com.droidsim.am.AppRunner"), "instanceName");
@@ -102,6 +113,22 @@ public final class Bridge {
         }
         Life.install(folder, tray);
         Video.start();
+        if (tray != null) {     // the app may look for its notifications, alarms and jobs at once
+            Notes.watch(folder, tray);
+            try {
+                Later.watch(new java.io.File(folder), tray);
+            } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
+                log("alarms and jobs end with the app", e);
+            }
+        }
+        // An app may ask for these two at once, and only what asks after they are loaded gets them
+        try {
+            // An empty Vulkan, which apksim has not even the name of. Whatever asks for libvulkan.so later gets the one that is loaded.
+            load(folder, "libvulkan.so");
+        } catch (LinkageError | RuntimeException | java.io.IOException e) {
+            log("there is no empty Vulkan", e);
+        }
+        Camera.withoutNdk(folder); // apksim's own library for that crashes apps
         Sockets.ready(); // up to here the app has waited; it can do without the rest for a moment
         if (tray != null || !alone) {
             try {
@@ -153,22 +180,7 @@ public final class Bridge {
         } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
             log("there is no text-to-speech", e);
         }
-        try {
-            // An empty Vulkan, which apksim has not even the name of. Whatever asks for libvulkan.so later gets the one that is loaded.
-            load(folder, "libvulkan.so");
-        } catch (LinkageError | RuntimeException | java.io.IOException e) {
-            log("there is no empty Vulkan", e);
-        }
-        Camera.withoutNdk(folder); // apksim's own library for that crashes apps
         if (tray != null || !alone) Screen.watch(folder, tray != null ? tray : instance);
-        if (tray != null) {
-            Notes.watch(folder, tray);
-            try {
-                Later.watch(new java.io.File(folder), tray);
-            } catch (LinkageError | RuntimeException e) { // a new version of apksim, perhaps: go on without
-                log("alarms and jobs end with the app", e);
-            }
-        }
         if (alone) return;
         String self;
         while ((self = Hidden.self()) == null) Thread.sleep(1);
@@ -198,7 +210,11 @@ public final class Bridge {
         Class<?> thread = Hidden.type("android.app.ActivityThread");
         Object bound = Hidden.get(thread, "mBoundApplication", Hidden.run(thread, "currentActivityThread"));
         java.util.List<android.content.pm.ProviderInfo> all = (java.util.List) Hidden.get(bound.getClass(), "providers", bound);
-        if (all != null) all.sort((a, b) -> Integer.compare(b.initOrder, a.initOrder));
+        if (all != null) {
+            all = new java.util.ArrayList<>(all);
+            all.sort((a, b) -> Integer.compare(b.initOrder, a.initOrder));
+            Hidden.set(bound.getClass(), "providers", bound, all);
+        }
         Debugger.await();
     }
 }

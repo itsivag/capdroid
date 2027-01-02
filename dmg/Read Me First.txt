@@ -1,13 +1,11 @@
 CapDroid
-A tiny Android phone that lives in your Mac.
+An Android simulator for your Mac.
 
 
 BEFORE YOU START
 
 You need:
   - a Mac with Apple silicon (M1 or newer) and macOS 14 or newer
-  - Google's Android CLI, which runs the apps. It is free:
-    https://developer.android.com/tools/agents/android-cli/download
   - Apple's command line tools, for Python. macOS offers to install
     them when CapDroid first needs them.
 
@@ -30,9 +28,8 @@ yourself. Do it only if you got CapDroid from the project's own
 GitHub page.
 
 A cap appears in the menu bar and the phone opens. The first time
-takes a few minutes: CapDroid downloads apksim from Google, microG
-from GitHub, and a browser, a camera and a gallery from F-Droid
-(about 160 MB, plus apksim).
+takes a few minutes: CapDroid downloads microG from GitHub, and a
+browser, a camera and a gallery from F-Droid (about 160 MB).
 
 
 UPDATE
@@ -50,6 +47,5 @@ hidden folders .apkbox and .apksim in your home folder. Delete those
 too if you no longer need them.
 
 
-CapDroid is not made, endorsed or supported by Google. It relies on a
-hidden, experimental feature of the Android CLI and can stop working
-with any update. Android is a trademark of Google LLC.
+CapDroid is not made, endorsed or supported by Google. It is
+experimental. Android is a trademark of Google LLC.

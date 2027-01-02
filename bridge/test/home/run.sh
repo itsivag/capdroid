@@ -7,8 +7,11 @@ cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
 export APKBOX_WIDGET_PERIOD=8000
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 B="$(mktemp -d /tmp/apkbox-hs-XXXXXX)"  # a short path: sockets allow 103 characters
+. ../engine.sh
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 KEYS=../../../launcher/debug.keystore
 javac -nowarn -Xlint:-options --release 17 -cp "$JAR" -d "$B/c" app/*.java || exit 1
 find "$B/c" -name '*.class' -print0 | xargs -0 "$BT/d8" --min-api 34 --lib "$JAR" --output "$B" || exit 1
@@ -18,7 +21,7 @@ pack() ( # NAME VERSION, sed script
   zip -qj "$D/u.apk" "$B/classes.dex"; "$BT/zipalign" -f 4 "$D/u.apk" "$D/a.apk"
   "$BT/apksigner" sign --v4-signing-enabled false --ks "$KEYS" --ks-pass pass:android --out "$F/$1.apk" "$D/a.apk"
 )
-clean() { android apksim -- reset $1 >/dev/null 2>&1; rm -f ~/.apksim/run/$1/.lock; rmdir ~/.apksim/run/$1 2>/dev/null; }
+clean() { ../../../capdroid raw -- reset $1 >/dev/null 2>&1; rm -f "$DROIDSIM_ROOT/run/$1/.lock"; rmdir "$DROIDSIM_ROOT/run/$1" 2>/dev/null; }
 phone() ( # NUMBER PART
   ROOT="dev.apkbox.guest$1"; F="$B/$1"; mkdir -p "$F/home"
   clean $ROOT    # left by a run that was stopped

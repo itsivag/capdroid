@@ -270,7 +270,7 @@ class Installer:
     changed(job or None): what view() says has changed; the job is one that has just come up, or whose turn has ended.
     may_ask(instance): whether an app may still put its question on the screen.
     news(what, package): tell the other apps; what is "removing", "removed", "added" or "replaced".
-    own: packages that belong to the phone itself.
+    own: packages that belong to the phone itself, and so can be neither removed nor replaced.
     """
     Problem = Problem
     WAIT = 180  # seconds that opening an app waits for it to be replaced
@@ -305,9 +305,10 @@ class Installer:
     def offer_removal(self, id, asker=None):
         job = self.new("uninstall", asker)
         app = self.installed().get(id)
-        job.apps = [{"id": id, "package": app["package"], "apk": app["apk"]}] if app else [{"package": id.split("/")[-1], "problem": Problem("This app is not installed.")}]
-        if app and app["package"] in self.own():
-            job.apps[0]["problem"] = Problem("This app belongs to the phone itself.")
+        package = app["package"] if app else id.split("/")[-1]
+        job.apps = [{"id": id, "package": package, "apk": app["apk"]}] if app else [{"package": package, "problem": Problem("This app is not installed.")}]
+        if package in self.own():
+            job.apps[0]["problem"] = Problem("This app belongs to the phone itself.", "DELETE_FAILED_INTERNAL_ERROR")
         job.state = "failed" if "problem" in job.apps[0] else "asked"
         if job.state == "failed":
             job.over.set()

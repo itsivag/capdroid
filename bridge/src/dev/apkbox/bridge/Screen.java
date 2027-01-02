@@ -37,12 +37,19 @@ final class Screen {
 
     private final int fd;
     private final Class<?> flinger = Hidden.type("com.droidsim.ui.SurfaceFlinger");
+    private static Class<?> called;             // the engine's SurfaceFlinger, if its wait can be ended early
     private boolean open = true, next = true;
     private int users = 2;                      // of the socket; the last one closes it
     private volatile long touched;
     private final Bars.Heard heard = (stream, now, most, show) -> note(0, stream << 16 | now, show ? most : -most, 0);
 
     private Screen(int fd) { this.fd = fd; }
+
+    /** The bars may be different now. Without this, the window would learn it with the next picture, or up to a second later. */
+    static void look() {
+        Class<?> flinger = called;
+        if (flinger != null) Hidden.run(flinger, "nudge");
+    }
 
     private void start() {
         run("apkbox-touches", this::touches);
@@ -67,6 +74,7 @@ final class Screen {
             synchronized (this) {
                 open = false;
                 notifyAll();
+                look();
                 Sockets.shut(fd);
                 if (--users == 0) { Bars.heard.remove(heard); Sockets.close(fd); }
             }
@@ -108,6 +116,16 @@ final class Screen {
         return from < 0 || to < from ? all : all.substring(from, to);
     }
 
+    /**
+     * Until the display shows something else than `shown`, or look() is called. Not for long at first: what the bars show can change a moment
+     * after the last picture. `still` is for how long nothing has happened.
+     */
+    private void rest(Object shown, long still, boolean secret) throws InterruptedException {
+        boolean quiet = still >= 500_000_000;
+        if (shown == null) Thread.sleep(quiet ? 8 : 1);     // an engine that cannot say
+        else Hidden.run(flinger, "waitShown", shown, !quiet ? 16 : still < QUIET || called == null ? 50 : secret ? 500 : 1000);
+    }
+
     private void pictures() {
         Hidden.run(flinger, "configure");
         Class<?> device = Hidden.type("com.droidsim.am.DeviceConfiguration");
@@ -118,6 +136,11 @@ final class Screen {
         String last = "";
         java.util.List<android.graphics.Rect> kept = java.util.List.of();
         long looked = 0, changed = 0, asked = 0;
+        boolean waits = false;
+        for (java.lang.reflect.Method each : flinger.getDeclaredMethods()) {
+            waits |= each.getName().equals("waitShown");
+            if (each.getName().equals("nudge")) called = flinger;
+        }
         boolean sign = true, secret = false; // secret: once something was drawn without a sign
         try {
             while (true) {
@@ -125,6 +148,7 @@ final class Screen {
                     while (open && !next) wait();
                     if (!open) return;
                 }
+                Object shown = waits ? Hidden.run(flinger, "shown") : null;
                 String now = drawn(); // before the picture, so that nothing drawn meanwhile is missed
                 long time = System.nanoTime();
                 if (!now.equals(last) || time - asked > 16_000_000) {
@@ -134,7 +158,7 @@ final class Screen {
                     if (!areas.equals(kept)) keep(kept = areas);
                 }
                 if (now.equals(last) && look == bars && time - looked < (secret || time - Math.max(changed, touched) < QUIET ? LOOK : LOOK_QUIET)) {
-                    Thread.sleep(time - Math.max(changed, touched) < 500_000_000 ? 1 : 8);
+                    rest(shown, time - Math.max(changed, touched), secret);
                     continue;
                 }
                 sign = !now.equals(last) || look != bars || time - changed < QUIET;

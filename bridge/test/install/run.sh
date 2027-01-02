@@ -7,8 +7,11 @@ set -uo pipefail
 cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 B="$(mktemp -d /tmp/apkbox-inst-XXXXXX)"  # a short path: sockets allow 103 characters
+. ../engine.sh
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 keytool -genkeypair -keystore "$B/other.keystore" -storepass android -keypass android -alias other -keyalg RSA -dname CN=Other >/dev/null 2>&1
 code() ( # SOURCES
   javac -nowarn -Xlint:-options --release 17 -cp "$JAR" -d "$B/$1/c" "$1"/*.java || exit 1
@@ -36,7 +39,7 @@ phone() (  # NUMBER PART, with apps of its own
   echo '{"microg": false, "browser": false, "camera": "off", "gallery": false, "dark": false, "volume": 0}' > "$F/home/config.json"
   APKBOX_HOME="$F/home" APKBOX_HOME_INSTANCE="apkbox-inst$N-$$" /usr/bin/python3 -B user.py "$F" $ROOT $N $2; code=$?
   for each in $ROOT.{asker,plain,target} apkbox-inst$N-$$; do
-    android apksim -- reset $each >/dev/null 2>&1; rm -f ~/.apksim/run/$each/.lock; rmdir ~/.apksim/run/$each 2>/dev/null
+    ../../../capdroid raw -- reset $each >/dev/null 2>&1; rm -f "$DROIDSIM_ROOT/run/$each/.lock"; rmdir "$DROIDSIM_ROOT/run/$each" 2>/dev/null
   done
   exit $code
 )

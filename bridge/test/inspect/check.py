@@ -174,7 +174,7 @@ try:
     capdroid("key", "-i", APP, "BACK")
 
     # A turned phone
-    apksim("ctl", APP, "rotate", "90")
+    engine("ctl", APP, "rotate", "90")
     until(lambda: (lambda d: d["size"] == [1600, 720] and not d["moving"])(now(server)), 20)
     time.sleep(1)
     data = now(server)
@@ -182,7 +182,7 @@ try:
     check("turned: the picture is wide", data["size"], [1600, 720])
     check("turned: outlines match the picture", [pixel(data, *middle(n)) for n in (view(data, "outside"), *parts) if n.get("seen", [0, 0, 0, 0])[2]],
           ["#CC6633", "#2255CC", "#992299"][:1 + sum(1 for p in parts if p["seen"][2])])
-    apksim("ctl", APP, "rotate", "0")
+    engine("ctl", APP, "rotate", "0")
 
     # Ctrl-C ends it, and so does the app
     second = serve("-i", APP)

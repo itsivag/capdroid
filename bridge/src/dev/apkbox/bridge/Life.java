@@ -151,11 +151,7 @@ final class Life {
     }
 
     private static Class<?> sim(String name) {
-        try {
-            return loader.loadClass("com.droidsim." + name);
-        } catch (ClassNotFoundException e) {
-            throw new AssertionError(e);
-        }
+        return Hidden.type("com.droidsim." + name);
     }
 
     private interface Front { Object handle(Method method, Object[] args, Object real) throws Throwable; }
@@ -466,7 +462,7 @@ final class Life {
             }
             MessageQueue queue = Looper.getMainLooper().getQueue();
             for (Object each : new ArrayList<>((List<?>) Hidden.get(MessageQueue.class, "mIdleHandlers", queue))) {
-                if (each.getClass().getName().startsWith("com.droidsim.am.AppProcess")) queue.removeIdleHandler((MessageQueue.IdleHandler) each);
+                if (Hidden.of(each, "com.droidsim.am.AppProcess")) queue.removeIdleHandler((MessageQueue.IdleHandler) each);
             }
             Hidden.set(tasksType, "mInBackground", tasks, true);
             back = true;

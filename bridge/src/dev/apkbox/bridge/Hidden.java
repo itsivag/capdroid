@@ -40,15 +40,26 @@ final class Hidden {
 
     static Class<?> type(String name) {
         try {
-            return Class.forName(name, true, name.startsWith("com.droidsim.") ? Sim.loader : Hidden.class.getClassLoader());
+            if (name.startsWith("com.droidsim.")) return Class.forName(Sim.own ? OWN + name.substring(name.lastIndexOf('.') + 1) : name, true, Sim.loader);
+            return Class.forName(name, true, Hidden.class.getClassLoader());
         } catch (ClassNotFoundException e) {
             throw new AssertionError(e);
         }
     }
 
-    /** apksim's own classes: they are next to Android's, which cannot see them. */
+    /** The package of CapDroid's own engine. Its classes have the names that apksim's have, all in one package. */
+    private static final String OWN = "capdroid.engine.";
+
+    /** The engine's own classes: they are next to Android's, which cannot see them. */
     private static final class Sim {
-        static final ClassLoader loader = call(type("android.os.ServiceManager"), "getService", null, new Class<?>[] {String.class}, "activity").getClass().getClassLoader();
+        static final Class<?> activity = call(type("android.os.ServiceManager"), "getService", null, new Class<?>[] {String.class}, "activity").getClass();
+        static final ClassLoader loader = activity.getClassLoader();
+        static final boolean own = activity.getName().startsWith(OWN);
+    }
+
+    /** Whether something is an object of this class of the engine, or of one inside it. */
+    static boolean of(Object it, String name) {
+        return it.getClass().getName().startsWith(Sim.own ? OWN + name.substring(name.lastIndexOf('.') + 1) : name);
     }
 
     static Field field(Class<?> of, String name) {

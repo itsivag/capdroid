@@ -49,7 +49,7 @@ h3 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.015em; }
 .bar a { color: inherit; text-decoration: none; font-weight: 600; }
 .bar .brand { display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; font-weight: 800; }
 .bar nav { display: flex; gap: 1.75rem; }
-.bar nav a { padding-block: .65rem; }
+.bar nav a { padding-block: .65rem; white-space: nowrap; }
 .bar nav a:hover { text-decoration: underline; }
 .open { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); }
 .say { padding-block: clamp(2rem, 6vw, 5.5rem) 5rem; }
@@ -60,9 +60,10 @@ h3 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.015em; }
 @media (prefers-color-scheme: dark) { .button:hover { background: var(--green); } }
 .quiet { color: inherit; font-size: 1.15rem; font-weight: 650; padding-block: .75rem; }
 .need { margin-top: 1.5rem; color: var(--field-soft); max-width: 30em; }
+.need a { color: inherit; }
 
 /* The tablet runs off the right edge. The phone in front of it wears the cap. */
-.wearer { position: relative; container-type: inline-size; aspect-ratio: 100 / 168; align-self: center; }
+.wearer { position: relative; container-type: inline-size; aspect-ratio: 100 / 168; align-self: center; margin-top: 3.5rem; }
 .wearer img { position: absolute; max-width: none; }
 .tablet { width: 185cqw; left: 12cqw; top: 10cqw; filter: drop-shadow(0 1.5rem 2rem rgb(4 24 40 / .3)); }
 .phone { width: 62cqw; left: -6cqw; top: 40cqw; filter: drop-shadow(0 1.2rem 1.6rem rgb(4 24 40 / .5)); }
@@ -129,6 +130,8 @@ tbody td:last-child { color: var(--ink); font-weight: 550; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(15.5rem, 28%), 1fr)); gap: 2.5rem 2.5rem; margin-top: 3rem; }
 dt { font-weight: 750; font-size: 1.25rem; letter-spacing: -.01em; }
 dd { margin-top: .4rem; color: var(--soft); }
+.figures { grid-template-columns: repeat(auto-fit, minmax(max(14rem, 21%), 1fr)); }
+.figures b { display: block; margin-bottom: .6rem; color: var(--ink); font-size: clamp(2rem, 1.5rem + 1.2vw, 2.6rem); font-weight: 850; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: 2rem clamp(2rem, 7vw, 7rem); align-items: center; margin-top: 5rem; }
 .split h3 { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.5rem); line-height: 1.1; font-weight: 800; letter-spacing: -.025em; }
 .split p { margin-top: 1.25rem; font-size: 1.15rem; }
@@ -155,9 +158,11 @@ footer p { max-width: 52em; }
   .wearer { width: min(27rem, 86%); }
   #adb .stack img { max-height: 36rem; }
 }
-@media (max-width: 40rem) {
-  .bar nav { gap: 1.15rem; }
+@media (max-width: 56rem) { .bar nav { gap: 1.15rem; } }
+@media (max-width: 48rem) {
   .bar nav a:not([href="#install"], [href^="https"]) { display: none; }
+}
+@media (max-width: 40rem) {
   .films, .layers { grid-template-columns: minmax(0, 1fr); }
   .tabs { display: flex; padding: .3rem; }
   .tabs label { flex: auto; padding: .65rem .2rem; font-size: clamp(.9rem, 4vw, 1rem); }

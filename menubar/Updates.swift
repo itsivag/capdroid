@@ -19,7 +19,7 @@ enum Updates {
     static let latest = URL(string: ProcessInfo.processInfo.environment["CAPDROID_TEST_RELEASE"]!)!
     static let files = latest.deletingLastPathComponent().absoluteString
     /// A test must never open the phone of the person at this Mac: the new app gets the same surroundings, or it does not start.
-    static let reopening = ["-n"] + ["HOME", "CFFIXED_USER_HOME", "CAPDROID_TEST_RELEASE", "ANDROID_ADB_SERVER_PORT", "APKBOX_ANDROID"].flatMap {
+    static let reopening = ["-n"] + ["HOME", "CFFIXED_USER_HOME", "CAPDROID_TEST_RELEASE", "ANDROID_ADB_SERVER_PORT", "CAPDROID_ENGINE"].flatMap {
         ["--env", "\($0)=\(ProcessInfo.processInfo.environment[$0] ?? "")"]
     }
 #else

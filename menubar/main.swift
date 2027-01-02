@@ -392,12 +392,6 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Asks to try again. `log` holds the details, if there are any.
     private func complain(_ title: String, _ text: String, log: URL? = nil, again: () -> Void) {
-        if text.contains("Android CLI (the android command) is not installed") {
-            return ask("CapDroid needs Google’s Android CLI.", "It is free and runs the apps. Install it from Google’s download page, then try again. "
-                + "If you are asked, choose the one for a Mac with Apple chip.", "Open Download Page", again: again) {
-                NSWorkspace.shared.open(URL(string: "https://developer.android.com/tools/agents/android-cli/download")!)
-            }
-        }
         if text.contains("macOS blocked a part of CapDroid") {
             return ask("macOS blocked a part of CapDroid.", "CapDroid is not registered with Apple. If you got it from the project’s own GitHub page and trust it, "
                 + "open Privacy & Security in System Settings, scroll down and click Open Anyway. Then try again.", "Open System Settings", again: again) {

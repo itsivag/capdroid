@@ -18,6 +18,8 @@ bridge/libcamera2ndk.so
 out/
 capdroid-report/
 testapp/build/
+engine/target/
+engine/crates/*/target/
 __pycache__/
 .DS_Store
 
@@ -31,3 +33,4 @@ demo/apks/
 skills-lock.json
 openscreen-demo-plan.md
 x-thread-draft.md
+engine/build/

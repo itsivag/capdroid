@@ -2,6 +2,7 @@
 import array
 import mmap
 import os
+from pathlib import Path
 import re
 import socket
 import struct
@@ -56,7 +57,7 @@ def ask(path, message, size=100):
 
 
 def control(command):
-    ask(os.path.expanduser(f"~/.apksim/run/{instance}/control.sock"), (command + "\n").encode())
+    ask(str(Path(os.environ["DROIDSIM_ROOT"]) / "run" / instance / "control.sock"), (command + "\n").encode())
 
 
 def step(letter):

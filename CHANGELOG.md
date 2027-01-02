@@ -1,5 +1,24 @@
 # Changelog
 
+## 2 January 2027
+
+On the `main` branch, not in a release yet.
+
+**New**
+
+- **CapDroid has its own engine** and no longer uses Google's apksim. It is a host written in Rust with Android 17's own runtime and framework,
+  built from the Android Open Source Project. Google's Android CLI is not needed any more. The engine is experimental, and many apps do not work
+  on it yet. See [The engine](README.md#the-engine).
+- Chromium's WebView is part of the engine.
+- `engine/benchmarks/run.sh` measures start, touch, scrolling, screenshots and idle apps. The README has the
+  [results from one Mac](README.md#measurements).
+
+**Changed**
+
+- Apps share Android's prepared code instead of each having a copy, and give back the memory for drawing while nothing moves.
+- Building CapDroid from source now includes building the engine, which needs more tools and disk space. See
+  [the engine's README](engine/README.md#building).
+
 ## 26 December 2026
 
 CapDroid.app 1.22, its window still 1.19.

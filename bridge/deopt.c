@@ -48,5 +48,5 @@ static void added(const struct mach_header *header, intptr_t slide) {
 }
 
 __attribute__((constructor)) static void loaded(void) {
-    if (getenv("APKBOX_BUS") && !strcmp(getprogname(), "apksim_engine")) _dyld_register_func_for_add_image(added);
+    if (getenv("APKBOX_BUS") && (!strcmp(getprogname(), "apksim_engine") || !strcmp(getprogname(), "dalvikvm"))) _dyld_register_func_for_add_image(added);
 }

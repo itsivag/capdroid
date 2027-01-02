@@ -14,6 +14,7 @@ import java.util.List;
 /**
  * A SurfaceView whose surface has another size than the view. Android scales the picture. apksim puts it on the screen as it
  * is and cuts it off, so whoever draws it makes it as large as it is shown. The app still finds the size that it asked for.
+ * CapDroid's own engine scales as Android does, and there the surface is left as it is.
  */
 final class Shown {
     private final SurfaceView view;
@@ -63,8 +64,11 @@ final class Shown {
         return null;
     }
 
+    private static final boolean SCALED = Hidden.run(Hidden.type("android.os.ServiceManager"), "getService", "activity").getClass().getName().startsWith("capdroid.");
+
     /** Before a picture is drawn: gives the surface the size that it has on the screen. */
     void fit() {
+        if (SCALED) return;
         Rect place = (Rect) Hidden.get(SurfaceView.class, "mRTLastReportedPosition", view);
         if (place.isEmpty()) place = (Rect) Hidden.get(SurfaceView.class, "mScreenRect", view);
         SurfaceControl layer = view.getSurfaceControl();

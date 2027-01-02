@@ -3,6 +3,7 @@ import array
 import json
 import mmap
 import os
+from pathlib import Path
 import re
 import socket
 import struct
@@ -23,7 +24,7 @@ def check(what, good, now=""):
 def control(command):
     with socket.socket(socket.AF_UNIX) as s:
         s.settimeout(8)
-        s.connect(os.path.expanduser(f"~/.apksim/run/{instance}/control.sock"))
+        s.connect(str(Path(os.environ["DROIDSIM_ROOT"]) / "run" / instance / "control.sock"))
         s.sendall((command + "\n").encode())
         return s.recv(4000).decode(errors="replace")
 

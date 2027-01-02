@@ -1,0 +1,10 @@
+[package]
+name = "capdroid-paths"
+version = "0.1.0"
+edition = "2021"
+description = "Android's fixed paths, such as /system and /sdcard, on a Mac"
+license = "MIT"
+
+[lib]
+name = "paths"
+crate-type = ["cdylib"]

@@ -23,18 +23,22 @@ ONE, TWO, THREE = APPS
 bus = folder / f"b{number}"
 opened, failures, processes = [], 0, {}
 front = None
+sys.path.insert(0, str(HERE.parent))
+from engine import engine as engine_bin  # noqa: E402
+ENGINE = [engine_bin()]
 
 
 def sim(*args, **more):
-    return subprocess.run(["android", "apksim", "--", *map(str, args)], capture_output=True, text=True, timeout=30, **more)
+    return subprocess.run([*ENGINE, *map(str, args)], capture_output=True, text=True, timeout=30, **more)
 
 
 def start(id, *args, **env):
     app = APPS[id]
     log = open(folder / f"{app['instance']}.log", "a")
-    settings = dict(os.environ, ANDROID_CLI_APKSIM="1", APKBOX_BUS=str(bus), DYLD_INSERT_LIBRARIES=str(HERE.parent.parent / "bridge.dylib"),
+    settings = dict(os.environ, APKBOX_BUS=str(bus), DYLD_INSERT_LIBRARIES=str(HERE.parent.parent / "bridge.dylib"),
                     APKBOX_REST="2", APKBOX_DOWNLOADS=str(folder / "saved"), DROIDSIM_URL_OPENER="/usr/bin/false", **env)
-    processes[id] = subprocess.Popen(["android", "apksim", "--", "run", app["package"], "--instance", app["instance"], "--headless", "--timeout", "55", *args],
+    settings.pop("ANDROID_CLI_APKSIM", None)
+    processes[id] = subprocess.Popen([*ENGINE, "run", app["package"], "--instance", app["instance"], "--headless", "--timeout", "55", *args],
                                      stdout=log, stderr=subprocess.STDOUT, env=settings)
 
 
@@ -184,7 +188,7 @@ while not done and running(ONE):
         words = said[1].split(" ")
         if words[0] == "phone":
             script(words[1:])
-            there = Path.home() / ".apksim/run" / APPS[ONE]["instance"] / "data/data/dev.apkbox.apps.one/files" / words[1]
+            there = Path(os.environ.get("DROIDSIM_ROOT", Path.home() / ".apksim")) / "run" / APPS[ONE]["instance"] / "data/data/dev.apkbox.apps.one/files" / words[1]
             if words[1] in ("opened", "stays", "rested"):  # the app waits for this
                 there.touch()
         elif words[0] == "done":

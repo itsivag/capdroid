@@ -28,7 +28,7 @@ failures, processes, front = 0, {}, None
 
 
 def sim(*args):
-    return subprocess.run(["android", "apksim", "--", *map(str, args)], capture_output=True, text=True, timeout=30)
+    return subprocess.run([os.environ["CAPDROID_ENGINE"], *map(str, args)], capture_output=True, text=True, timeout=30)
 
 
 def start(id, *args, **env):
@@ -36,7 +36,7 @@ def start(id, *args, **env):
     settings = dict(os.environ, APKBOX_BUS=str(bus), DYLD_INSERT_LIBRARIES=str(HERE.parent.parent / "bridge.dylib"), APKBOX_FILES=str(files),
                     APKBOX_PHOTOS=str(folder / "photos"), DROIDSIM_URL_OPENER="/usr/bin/false", **env)
     with open(folder / f"{app['instance']}.log", "a") as log:
-        processes[id] = subprocess.Popen(["android", "apksim", "--", "run", app["package"], "--instance", app["instance"], "--headless", "--timeout", "150", *args],
+        processes[id] = subprocess.Popen([os.environ["CAPDROID_ENGINE"], "run", app["package"], "--instance", app["instance"], "--headless", "--timeout", "150", *args],
                                          stdout=log, stderr=subprocess.STDOUT, env=settings)
 
 
@@ -203,7 +203,7 @@ for path, what in {"Download/notes.txt": "hello", "Download/other.txt": "other",
 picture(files / "Download/photo.png")
 (files / "Documents/Work/link").symlink_to("/etc")
 (files / "Documents/Work/file").symlink_to(folder / "secret.txt")
-own = Path.home() / ".apksim/run" / APPS[THREE]["instance"] / "sdcard/Download"
+own = Path(os.environ["DROIDSIM_ROOT"]) / "run" / APPS[THREE]["instance"] / "sdcard/Download"
 own.mkdir(parents=True)
 (own / "mine.txt").write_text("mine")
 

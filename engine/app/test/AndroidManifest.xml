@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.capdroid.test.first" android:versionCode="1" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
+    <application android:label="First">
+        <activity android:name=".First" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".Second" />
+        <activity android:name=".Media" android:exported="true" />
+        <activity android:name=".Spinner" android:exported="true" android:theme="@android:style/Theme.Material.Light" />
+        <activity android:name=".Storage" android:exported="true" />
+    </application>
+</manifest>

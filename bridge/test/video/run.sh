@@ -3,16 +3,19 @@
 # run.sh [GROUP...]: only some of Codec, Store, Play, Exo, Speed
 set -euo pipefail
 cd "$(dirname "$0")"
+. ../engine.sh
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 LIBRARY="$PWD/../../bridge.dylib"; KEY="$PWD/../../../launcher/debug.keystore"; HERE="$PWD"
 B="$(mktemp -d /tmp/apkbox-video.XXXXXX)"; ALL="${*:-Codec Store Play Exo Speed}"; SERVER=
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 clean() {
     [ -z "$SERVER" ] || kill "$SERVER" 2>/dev/null || true
     for each in Codec Store Play Exo Speed; do
-        android apksim -- reset "video$each$$" >/dev/null 2>&1 || true
-        rm -f ~/.apksim/run/"video$each$$"/.lock; rmdir ~/.apksim/run/"video$each$$" 2>/dev/null || true
+        "$CAPDROID_ENGINE" reset "video$each$$" >/dev/null 2>&1 || true
+        rm -f "$DROIDSIM_ROOT"/run/"video$each$$"/.lock; rmdir "$DROIDSIM_ROOT"/run/"video$each$$" 2>/dev/null || true
     done
 }
 trap 'clean; rm -rf "${B:?}"' EXIT
@@ -49,7 +52,7 @@ python3 files.py "$V" serve > "$B/port" & SERVER=$!; disown
 for i in $(seq 50); do [ -s "$B/port" ] && break; sleep 0.1; done
 group() {
     mkdir -p "$B/bus$1"; : > "$B/log$1"
-    APKBOX_BUS="$B/bus$1" APKBOX_INSTANCE="video$1$$" DYLD_INSERT_LIBRARIES="$LIBRARY" android apksim -- run "$B/app.apk" --instance "video$1$$" --audio null --headless --timeout "${2:-75}" \
+    APKBOX_BUS="$B/bus$1" APKBOX_INSTANCE="video$1$$" DYLD_INSERT_LIBRARIES="$LIBRARY" "$CAPDROID_ENGINE" run "$B/app.apk" --instance "video$1$$" --audio null --headless --timeout "${2:-75}" \
         -- --es what "$1" --es dir "$V" --es server "http://127.0.0.1:$(cat "$B/port")/" > "$B/log$1" 2>&1 &
     local pid=$!
     while kill -0 $pid 2>/dev/null && ! grep -q "VIDEOTEST.*done $1" "$B/log$1"; do

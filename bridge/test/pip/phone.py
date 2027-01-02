@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory(dir="/tmp") as folder:
     home.tell = lambda **message: told.append(message)
     home.children = {one: object(), two: object()}
     home.front = one
+    threading.Thread(target=home.pace.watch, daemon=True).start()
     threading.Thread(target=home.follow_life, daemon=True).start()
     threading.Thread(target=home.listen_to_screen, daemon=True).start()
 
@@ -53,7 +54,7 @@ with tempfile.TemporaryDirectory(dir="/tmp") as folder:
         return (where(one), where(two)) == (first, second)
 
     def key(instance, letter):
-        os.system(f"android apksim -- ctl {instance} input key {letter} >/dev/null")
+        os.system(f"{os.environ['CAPDROID_ENGINE']} ctl {instance} input key {letter} >/dev/null")
 
     for instance in (one, two):
         check("the feature is there from the start", re.search("PIP *: Early true", (logs / f"{instance}.log").read_text(errors="replace")))

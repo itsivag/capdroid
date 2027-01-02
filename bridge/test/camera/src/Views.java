@@ -74,10 +74,11 @@ final class Views implements SurfaceHolder.Callback {
         check("  and no further", right == Color.WHITE && below == Color.WHITE, true);
     }
 
-    /** What apksim's compositor shows. */
+    /** What the engine's compositor shows. */
     private Bitmap display() throws Exception {
         IBinder any = (IBinder) Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "activity");
-        Class<?> flinger = any.getClass().getClassLoader().loadClass("com.droidsim.ui.SurfaceFlinger");
+        boolean own = any.getClass().getName().startsWith("capdroid."); // the engine's classes, all in one package
+        Class<?> flinger = any.getClass().getClassLoader().loadClass(own ? "capdroid.engine.SurfaceFlinger" : "com.droidsim.ui.SurfaceFlinger");
         Rect size = app.getWindowManager().getCurrentWindowMetrics().getBounds();
         ByteBuffer pixels = ByteBuffer.allocateDirect(size.width() * size.height() * 4);
         java.lang.reflect.Method configure = flinger.getDeclaredMethod("configure"), capture = flinger.getDeclaredMethod("nativeCapture", ByteBuffer.class);

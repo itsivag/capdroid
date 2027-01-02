@@ -4,7 +4,6 @@
 # Needs CapDroid.app and the built library. Exits 1 if a check fails.
 set -euo pipefail
 cd "$(dirname "$0")"
-export ANDROID_CLI_APKSIM=1
 for app in "${STUDIO:-}" /Applications/Android\ Studio*.app "$HOME"/Applications/Android\ Studio*.app; do
   PARTS="$app/Contents/plugins/android/resources"
   [ -f "$PARTS/perfa.jar" ] && break

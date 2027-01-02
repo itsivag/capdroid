@@ -18,7 +18,7 @@ loader = importlib.machinery.SourceFileLoader("capdroid", str(TOOL))
 box = importlib.util.module_from_spec(importlib.util.spec_from_loader("capdroid", loader))
 loader.exec_module(box)
 HOME = os.environ["APKBOX_HOME_INSTANCE"]
-BOX = Path.home() / ".apksim/run" / APP
+BOX = Path(os.environ["DROIDSIM_ROOT"]) / "run" / APP
 START = time.monotonic()
 failures, at = 0, 0
 

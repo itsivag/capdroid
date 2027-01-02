@@ -47,11 +47,14 @@ final class Cases {
 
     static Acts.Logged act(String name) { return (Acts.Logged) Trace.find(name); }
 
-    /** A method of an object of apksim's. */
+    /** A method of an object of the engine's: apksim's, or our own, which has all its classes in one package. */
     private static Object sim(String type, String method, Object... args) throws Exception {
         Object known = Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "activity");
-        Class<?> c = known.getClass().getClassLoader().loadClass("com.droidsim." + type);
-        Object it = c.getMethod("get").invoke(null);
+        boolean own = known.getClass().getName().startsWith("capdroid.");
+        Class<?> c = known.getClass().getClassLoader().loadClass(own ? "capdroid.engine." + type.substring(type.indexOf('.') + 1) : "com.droidsim." + type);
+        Method get = c.getDeclaredMethod("get");
+        get.setAccessible(true);
+        Object it = get.invoke(null);
         for (Method m : c.getDeclaredMethods()) {
             if (m.getName().equals(method) && m.getParameterCount() == args.length) { m.setAccessible(true); return m.invoke(it, args); }
         }

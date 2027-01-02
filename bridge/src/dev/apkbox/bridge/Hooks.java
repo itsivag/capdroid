@@ -241,12 +241,15 @@ final class Hooks {
             case "bindServiceInstance": {
                 Intent intent = (Intent) args[2];
                 if (Side.bind(method, activities, args)) return 1;
+                if (Elsewhere.bind(method, activities, args)) return 1;
                 Apps.App app = target(intent);
+                if (app != null && MicroG.sleeps(app.name, args)) return 0;
                 if (app != null) return bind(app, new Intent(intent), (String) args[3], args[4], ((Long) args[5]).intValue());
                 break;
             }
             case "unbindService": {
                 if (Side.unbind(method, activities, args)) return true;
+                if (Elsewhere.unbind(method, activities, args)) return true;
                 Connection it;
                 synchronized (connections) {
                     it = connections.remove(((IInterface) args[0]).asBinder());
@@ -262,6 +265,7 @@ final class Hooks {
             }
             case "startService":
                 if (target((Intent) args[1]) == null) break;
+                if (MicroG.sleeps(target((Intent) args[1]).name, args)) return null;
                 return startService((Intent) args[1], (Boolean) args[3]);
             case "stopService": {
                 if (target((Intent) args[1]) == null) break;
@@ -311,7 +315,7 @@ final class Hooks {
                 Object own = Hidden.invoke(method, activities, args);
                 if (own != null) return own;
                 Access.ready();
-                return provider((String) args[2]);
+                return provider((String) args[2], args);
             }
             case "checkPermission":
             case "checkPermissionForDevice": {
@@ -417,9 +421,9 @@ final class Hooks {
         }
     }
 
-    private static Object provider(String authority) throws RemoteException {
+    private static Object provider(String authority, Object[] args) throws RemoteException {
         ProviderInfo info = (ProviderInfo) Hidden.run(Apps.view(false), "providerForAuthority", authority, Apps.MATCH);
-        return info == null || info.packageName.equals(Hidden.self()) ? null : Phone.ask(Apps.get(info.packageName), Desk.PROVIDER, data -> data.writeString(authority), reply -> {
+        return info == null || info.packageName.equals(Hidden.self()) || MicroG.sleeps(info.packageName, args) ? null : Phone.ask(Apps.get(info.packageName), Desk.PROVIDER, data -> data.writeString(authority), reply -> {
             IBinder binder = reply.readStrongBinder();
             return binder == null ? null : Hidden.holder(info, binder);
         });

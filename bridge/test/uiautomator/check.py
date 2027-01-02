@@ -1,21 +1,27 @@
 """adb shell uiautomator dump and screencap against a phone without a window: check.py FOLDER ROOT"""
-import json, os, re, shutil, socket, struct, subprocess, sys, time, zlib
+import json, os, re, socket, struct, subprocess, sys, time, zlib
 from pathlib import Path
 from xml.etree import ElementTree
 
 B, ROOT = Path(sys.argv[1]), Path(sys.argv[2]).resolve()
 APP = "dev.apkbox.uitest"
+NATIVE = os.environ.get("CAPDROID_ENGINE") or str(ROOT / "engine/build/out/home/bin/capdroid-engine")
 home = B / "home"
 (home / ".apkbox").mkdir(parents=True)
-(home / ".android").symlink_to(Path.home() / ".android")
+(home / ".android").mkdir(parents=True)  # adb keys of this phone only; never the Mac's ~/.android
 (home / ".apkbox/config.json").write_text(json.dumps({"microg": False, "browser": False, "gallery": False, "camera": "off", "volume": 0}))
 with socket.socket() as probe:  # an adb server of its own: the Mac's is left alone
     probe.bind(("127.0.0.1", 0))
     port = probe.getsockname()[1]
-sdk = Path(os.environ.get("ANDROID_HOME") or Path.home() / "Library/Android/sdk")
+sdk = Path(os.environ.get("ANDROID_HOME") or "/Users/itsivag/Library/Android/sdk")
 env = {k: v for k, v in os.environ.items() if not k.startswith(("APKBOX_", "DROIDSIM_", "ANDROID_SERIAL"))}
-env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), ANDROID_ADB_SERVER_PORT=str(port))
-env["APKBOX_ANDROID"] = os.environ.get("APKBOX_ANDROID") or shutil.which("android")
+env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), ANDROID_USER_HOME=str(home), ANDROID_ADB_SERVER_PORT=str(port),
+           ADB_USB="0", ADB_MDNS="0", ADB_LOCAL_TRANSPORT_MAX_PORT="0")
+env.pop("DYLD_INSERT_LIBRARIES", None)
+env["CAPDROID_ENGINE"] = NATIVE
+env["CAPDROID_ENGINE_HOME"] = os.environ.get("CAPDROID_ENGINE_HOME") or str(ROOT / "engine/build/out/home")
+env["DROIDSIM_ROOT"] = str(B / "phone")
+env["APKBOX_HOME"] = str(home / ".apkbox")
 ADB = str(sdk / "platform-tools/adb")
 serial = None
 failed = 0
@@ -93,6 +99,12 @@ def picture(data):
 
 def shot():
     return adb("exec-out", "screencap", "-p", raw=True)[1]
+
+
+def turn(to):
+    """Rotate the test app."""
+    degrees = {"left": "90", "0": "0"}.get(to, to)
+    subprocess.run([NATIVE, "ctl", APP, "rotate", degrees], env=env, capture_output=True, timeout=30)
 
 
 def checks():
@@ -178,14 +190,14 @@ def checks():
     code, out, err = adb("shell", "uiautomator", "dump", "/system/x.xml")
     check(code == 1 and "cannot write" in err, "a file that a phone would not take", (code, out, err))
 
-    subprocess.run([env["APKBOX_ANDROID"], "apksim", "--", "rotate", APP, "left"], env=env, capture_output=True, timeout=30)
+    turn("left")
     tree, good = until(lambda t: t.get("rotation") != "0" and box(one(t, "title"))[2] > 1000 and one(t, "title").get("text") != "confirmed")
     check(good and tree.get("rotation") in ("1", "3"), "turned: the rotation and the wider bounds", ElementTree.tostring(tree)[:300])
     tap(one(tree, "go"))
     check(until(lambda t: one(t, "title").get("text") == "tapped 1")[1], "  a tap in the middle of the bounds hits")
     seen = picture(shot())
     check(seen and seen[:2] == (1600, 720), "  the picture is turned too", seen and seen[:2])
-    subprocess.run([env["APKBOX_ANDROID"], "apksim", "--", "rotate", APP, "0"], env=env, capture_output=True, timeout=30)
+    turn("0")
 
     adb("shell", "am", "start", "-n", f"{APP}/.Other", "--es", "kind", "noise")
     until(lambda t: nodes(t, content_desc="whole screen"))
@@ -200,6 +212,22 @@ def checks():
     time.sleep(1)
     seen = picture(shot())
     check(seen and seen[:2] == (720, 1600) and not any(seen[2]), "a secure window gives a black picture", seen and seen[2][:40])
+
+    # The app goes on without a window, and was started after the home screen: commands are for the one on screen.
+    adb("shell", "input", "keyevent", "HOME")
+    tree, good = until(lambda t: nodes(t, package="dev.apkbox.home") and nodes(t, content_desc="UI test") + nodes(t, text="UI test"))
+    check(good, "with an app in the background, the home screen is dumped", ElementTree.tostring(tree)[:300])
+    running = subprocess.run([NATIVE, "ctl", APP, "ping"], env=env, capture_output=True, text=True, timeout=30).stdout.strip()
+    check(running == "pong", "  while that app still runs", running)
+    time.sleep(1)
+    seen = picture(shot())
+    check(seen and any(seen[2]), "  and the picture is not black")
+    check("dev.apkbox.home" in adb("shell", "dumpsys", "window")[1], "  and dumpsys tells of its window")
+    code, out, err = adb("exec-out", "screencap -p; true", raw=True)   # the engine's own shell answers what has shell syntax
+    check(picture(out) and any(picture(out)[2]), "  also for a picture from the engine's own shell", (code, err))
+    icon = (nodes(tree, content_desc="UI test") + nodes(tree, text="UI test") + [ElementTree.Element("node", bounds="[0,0][0,0]")])[0]
+    tap(icon)
+    check(until(lambda t: nodes(t, package=APP))[1], "  and a tap on its icon opens the app")
 
     adb("shell", "am", "force-stop", APP)
     check(until(lambda t: nodes(t, package="dev.apkbox.home"))[1], "after the app has ended, the home screen is dumped")

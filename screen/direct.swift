@@ -20,6 +20,7 @@ struct Touch {
 final class Direct {
     private let fd: Int32
     private var memory: UnsafeMutableRawPointer?, size = 0
+    private let surfaces = Surfaces()
     /// The volume changed: which stream, how loud, of how much, and whether to show it.
     var heard: (Int, Int, Int, Bool) -> Void = { _, _, _, _ in }
 
@@ -86,15 +87,8 @@ final class Direct {
             memory = at
         }
         guard let memory, width > 0, height > 0, start >= 0, start + bytes <= size else { return nil }
-        let data = Data(bytes: memory + start, count: bytes)
+        let image = surfaces.picture(width, height, rgba: flags & 2 != 0, from: memory + start)
         write(100) // copied, so the next one may come
-        let order: CGBitmapInfo = flags & 2 != 0 ? .byteOrder32Big : .byteOrder32Little
-        let alpha: CGImageAlphaInfo = flags & 2 != 0 ? .noneSkipLast : .noneSkipFirst
-        let image = CGDataProvider(data: data as CFData).flatMap {
-            CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: [order, CGBitmapInfo(rawValue: alpha.rawValue)],
-                    provider: $0, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-        }
         image?.look = BarLook(flags)
         return image
     }
@@ -115,6 +109,70 @@ final class Direct {
                 }
             }
         }
+    }
+}
+
+/// Pictures in memory that the window server shows as it is. Any other picture is copied for it first, and that took most of the time.
+private final class Surfaces {
+    private let lock = NSLock()
+    private var free: [IOSurface] = [], shape = (0, 0, false)
+
+    /// What holds a picture's memory for as long as the picture is there.
+    private final class Loan {
+        let surface: IOSurface, home: Surfaces
+        init(_ surface: IOSurface, _ home: Surfaces) { (self.surface, self.home) = (surface, home) }
+        deinit { home.back(surface) }
+    }
+
+    private func back(_ surface: IOSurface) {
+        lock.withLock { if (surface.width, surface.height, surface.pixelFormat == Self.rgba) == shape { free.append(surface) } }
+    }
+
+    private static let rgba: OSType = 0x52474241, bgra: OSType = 0x42475241
+    private static let space = CGColorSpace(name: CGColorSpace.sRGB)!
+
+    /// One that nobody shows any more. The last two to come back wait, as it takes a moment until the window server says that it uses one.
+    private func take(_ width: Int, _ height: Int, rgba: Bool) -> IOSurface? {
+        let old: IOSurface? = lock.withLock {
+            if shape != (width, height, rgba) { shape = (width, height, rgba); free = [] }
+            return free.dropLast(2).firstIndex { !$0.isInUse }.map { free.remove(at: $0) }
+        }
+        if let old { return old }
+        let new = IOSurface(properties: [.width: width, .height: height, .bytesPerElement: 4, .pixelFormat: rgba ? Self.rgba : Self.bgra])
+        if let new, let list = Self.space.copyPropertyList() { IOSurfaceSetValue(new, "IOSurfaceColorSpace" as CFString, list) }
+        return new
+    }
+
+    func picture(_ width: Int, _ height: Int, rgba: Bool, from memory: UnsafeRawPointer) -> CGImage? {
+        guard let surface = take(width, height, rgba: rgba) else { return nil }
+        let row = surface.bytesPerRow, to = surface.baseAddress
+        surface.lock(options: [], seed: nil)
+        for y in 0..<height { // the fourth byte means nothing to an image, but a layer would be seen through
+            let from = (memory + y * width * 4).assumingMemoryBound(to: UInt32.self), to = (to + y * row).assumingMemoryBound(to: UInt32.self)
+            for x in 0..<width { to[x] = from[x] | 0xff000000 }
+        }
+        surface.unlock(options: [], seed: nil)
+        let order: CGBitmapInfo = rgba ? .byteOrder32Big : .byteOrder32Little
+        let alpha: CGImageAlphaInfo = rgba ? .noneSkipLast : .noneSkipFirst
+        let loan = Unmanaged.passRetained(Loan(surface, self))
+        guard let provider = CGDataProvider(dataInfo: loan.toOpaque(), data: to, size: row * height, releaseData: { loan, _, _ in
+            Unmanaged<Loan>.fromOpaque(loan!).release()
+        }) else { loan.release(); return nil }
+        let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: Self.space,
+                            bitmapInfo: [order, CGBitmapInfo(rawValue: alpha.rawValue)], provider: provider, decode: nil,
+                            shouldInterpolate: true, intent: .defaultIntent)
+        image?.surface = surface
+        return image
+    }
+}
+
+private var surfaceKey = 0
+
+extension CGImage {
+    /// The same picture for a layer, which shows it sooner than the image itself. Nil if it is no app's display.
+    fileprivate(set) var surface: IOSurface? {
+        get { objc_getAssociatedObject(self, &surfaceKey) as? IOSurface }
+        set { objc_setAssociatedObject(self, &surfaceKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
     }
 }
 

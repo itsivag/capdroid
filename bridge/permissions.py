@@ -31,7 +31,7 @@ class Permissions:
         if not self.folder.exists():
             self.folder.parent.mkdir(parents=True, exist_ok=True)
             made = Path(tempfile.mkdtemp(prefix="permissions-", dir=self.folder.parent))
-            for apk in self.sandboxes.glob("*/data/app/*/base.apk"):
+            for apk in self.sandboxes.glob("*/data/app/[!.]*/base.apk"):
                 self.keep(f"{apk.relative_to(self.sandboxes).parts[0]}/{apk.parent.name.split('-', 1)[0]}", {"*": "granted"}, made)
             os.replace(made, self.folder)
         for file in self.folder.glob("*.json"):

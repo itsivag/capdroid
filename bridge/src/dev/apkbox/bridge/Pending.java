@@ -2,6 +2,8 @@ package dev.apkbox.bridge;
 
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.ComponentName;
+import android.credentials.CredentialOption;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IInterface;
@@ -22,11 +24,20 @@ final class Pending {
 
     /** As ActivityManager.sendIntentSender, with an activity that gets the result, if one waits for it. */
     static int send(Object sender, int code, Intent fill, String type, Object finished, IBinder source, String who, int request, int mask, int flags, Bundle options) {
-        if (remote(sender)) return sendRemote((Remote) ((IInterface) sender).asBinder(), code, fill, type, finished);
+        if (remote(sender)) {
+            Remote remote = (Remote) ((IInterface) sender).asBinder();
+            if (source != null && request >= 0) return Activities.remotePending(remote, code, fill, type, source, who, request, mask, flags);
+            return sendRemote(remote, code, fill, type, finished);
+        }
+        return sendLocal(sender, code, fill, type, finished, source, who, request, mask, flags, options, null, null, null, 0, null);
+    }
+
+    private static int sendLocal(Object sender, int code, Intent fill, String type, Object finished, IBinder source, String who, int request, int mask, int flags, Bundle options,
+                                 Link resultCaller, ComponentName asking, IBinder result, int task, CredentialOption selected) {
         Object record = record(sender), key = record == null ? null : Hidden.get(record.getClass(), "key", record);
         Intent own = key == null ? null : (Intent) Hidden.get(key.getClass(), "requestIntent", key);
         int kind = key == null ? 0 : (Integer) Hidden.get(key.getClass(), "type", key), made = key == null ? 0 : (Integer) Hidden.get(key.getClass(), "flags", key);
-        if (own == null || (Boolean) Hidden.get(record.getClass(), "canceled", record)) return apksim(sender, code, fill, type, finished, source, who, request, mask, flags, options);
+        if (own == null || (Boolean) Hidden.get(record.getClass(), "canceled", record)) return resultCaller != null ? CANCELED : apksim(sender, code, fill, type, finished, source, who, request, mask, flags, options);
         Intent intent = new Intent(own);
         String resolved = (String) Hidden.get(key.getClass(), "requestResolvedType", key);
         if ((made & PendingIntent.FLAG_IMMUTABLE) == 0) {
@@ -35,6 +46,22 @@ final class Pending {
             intent.setFlags(intent.getFlags() & ~mask | flags & mask);
         }
         Intent[] intents = (Intent[]) Hidden.get(key.getClass(), "allIntents", key);
+        if (resultCaller != null) {
+            if (kind != ACTIVITY || intents == null || intents.length != 1) return CANCELED;
+            synchronized (all) {
+                if ((Boolean) Hidden.get(record.getClass(), "canceled", record)) return CANCELED;
+                if ((made & PendingIntent.FLAG_ONE_SHOT) != 0) Hidden.run(all, "cancel", sender);
+            }
+            // Only the broker can pass a selected option. Change the launch copy
+            // after fillIn, which otherwise keeps the creator's cached extras.
+            if (selected != null && intent.getComponent() != null) {
+                ComponentName target = intent.getComponent();
+                GoogleIdLaunch.apply(target.getPackageName(), target.getClassName(), resultCaller.peer,
+                        selected.getCredentialRetrievalData()::getString, selected.getCandidateQueryData()::getString,
+                        intent::putExtra);
+            }
+            return Activities.openPending(resultCaller, intent, resolved, asking, result, task);
+        }
         if (!leaves(kind, intent, resolved) && (intents == null || intents.length == 1 || kind != ACTIVITY)) return apksim(sender, code, fill, type, finished, source, who, request, mask, flags, options);
         if ((made & PendingIntent.FLAG_ONE_SHOT) != 0) Hidden.run(all, "cancel", sender);
         String from = Hidden.self();
@@ -101,6 +128,28 @@ final class Pending {
         String type = data.readString();
         IBinder finished = data.readStrongBinder();
         return send(sender, code, fill, type, finished == null ? null : stub("android.content.IIntentReceiver", finished), null, null, -1, 0, 0, null);
+    }
+
+    /** A credential broker consumes a provider's own PendingIntent only after selection. */
+    static int sendCredential(PendingIntent token, Intent fill, Link caller, ComponentName asking, IBinder result, int task, CredentialOption selected) {
+        Object sender = Hidden.run(token, "getTarget");
+        if (sender == null || remote(sender) || token.isImmutable()) return CANCELED;
+        return sendLocal(sender, 0, fill, null, null, null, null, -1, 0, 0, null, caller, asking, result, task, selected);
+    }
+
+    /** Resolve and consume the creator's token here, not in the untrusted holder's process. */
+    static int sendResult(Link caller, Parcel data) {
+        IBinder token = data.readStrongBinder();
+        if (token == null || token instanceof Remote) return CANCELED;
+        Object sender = stub("android.content.IIntentSender", token);
+        int code = data.readInt();
+        Intent fill = data.readTypedObject(Intent.CREATOR);
+        String type = data.readString();
+        int mask = data.readInt(), flags = data.readInt();
+        ComponentName asking = data.readTypedObject(ComponentName.CREATOR);
+        IBinder result = data.readStrongBinder();
+        int task = data.readInt();
+        return sendLocal(sender, code, fill, type, null, null, null, -1, mask, flags, null, caller, asking, result, task, null);
     }
 
     static Object stub(String type, IBinder binder) { return Hidden.call(Hidden.type(type + "$Stub"), "asInterface", null, new Class<?>[] {IBinder.class}, binder); }

@@ -25,7 +25,7 @@ NEW, MULTIPLE, CLEAR_TASK, CLEAR_TOP, DOCUMENT, REORDER = "10000000", "18000000"
 def run(name, *more):
     log = open(folder / f"{name}.log", "ab")
     settings = dict(os.environ, APKBOX_BUS=str(bus), APKBOX_INSTANCE=APPS[name]["instance"], DYLD_INSERT_LIBRARIES=str(HERE.parent.parent / "bridge.dylib"), APKBOX_CAMERA="off")
-    processes[name] = subprocess.Popen(["android", "apksim", "--", "run", str(APPS[name]["apk"]), "--instance", APPS[name]["instance"], "--headless", "--timeout", "110", *more],
+    processes[name] = subprocess.Popen([os.environ["CAPDROID_ENGINE"], "run", str(APPS[name]["apk"]), "--instance", APPS[name]["instance"], "--headless", "--timeout", "110", *more],
                                        stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, env=settings)
 
 
@@ -224,7 +224,7 @@ def second():
     same("  with their numbers", before[1], one("task", "Own"))
     go("one")
     end("one")
-    kept = next(Path.home().glob(f".apksim/run/{APPS['one']['instance']}/**/.apkbox-stack"))
+    kept = next((Path(os.environ["DROIDSIM_ROOT"]) / "run" / APPS["one"]["instance"]).glob("**/.apkbox-stack"))
     kept.write_bytes(kept.read_bytes().split(b"task")[0])  # where the part about tasks begins
     run("one")
     until(lambda: (bus / "one.cmd").exists())
@@ -258,7 +258,7 @@ def third():
     expect("  which goes on below it", gone("two.B", back("two.C")), lambda: two("finish", "B"), "two")
     two("finish", "C")
     happened()
-    expect("Back at its root returns to the app that opened it", to("two.A", back("one.A")), lambda: subprocess.run(["android", "apksim", "--", "input", "--instance", APPS["two"]["instance"], "key", "BACK"], capture_output=True), "one")
+    expect("Back at its root returns to the app that opened it", to("two.A", back("one.A")), lambda: subprocess.run([os.environ["CAPDROID_ENGINE"], "input", "--instance", APPS["two"]["instance"], "key", "BACK"], capture_output=True), "one")
     expect("singleTask of another app", to("one.A", up("two.Own")), lambda: one("start", "A", "two.Own", "0"), "two")
     expect("  returns to the caller, not to its app's other task", gone("two.Own", back("one.A")), lambda: two("finish", "Own"), "one")
     expect("startActivities in another app, in the caller's task", to("one.A", up("two.C")), lambda: one("several", "A", "0", "two.B", "two.C"), "two")
@@ -281,7 +281,7 @@ def until(test, seconds=15):
 def finish():
     for name, process in processes.items():
         if process.poll() is None:
-            subprocess.run(["android", "apksim", "--", "ctl", APPS[name]["instance"], "quit"], capture_output=True)
+            subprocess.run([os.environ["CAPDROID_ENGINE"], "ctl", APPS[name]["instance"], "quit"], capture_output=True)
     for process in processes.values():
         try:
             process.wait(10)

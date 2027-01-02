@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.capdroid.parsed" android:versionCode="1" android:versionName="one">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <permission android:name="dev.capdroid.parsed.ASK" android:protectionLevel="signature" android:label="Ask"/>
+    <queries><intent><action android:name="android.intent.action.SEND"/><data android:mimeType="image/*"/></intent><package android:name="org.example"/></queries>
+    <application android:label="Parsed" android:hasCode="true" android:largeHeap="true">
+        <meta-data android:name="word" android:value="äöü"/>
+        <meta-data android:name="number" android:value="42"/>
+        <property android:name="dev.capdroid.PROPERTY" android:value="true"/>
+        <activity android:name="parsed.Main" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+            <intent-filter android:priority="7">
+                <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="https" android:host="example.org" android:pathPattern="/a.*"/><data android:mimeType="text/plain"/>
+            </intent-filter>
+            <meta-data android:name="its" android:value="own"/>
+        </activity>
+        <service android:name="parsed.Work" android:exported="false" android:process=":work" android:foregroundServiceType="dataSync"/>
+        <receiver android:name="parsed.Hear" android:exported="true" android:permission="dev.capdroid.parsed.ASK" android:enabled="false"><intent-filter><action android:name="dev.capdroid.HEAR"/></intent-filter></receiver>
+        <provider android:name="parsed.Give" android:authorities="dev.capdroid.give;dev.capdroid.more" android:exported="false" android:grantUriPermissions="true" android:initOrder="3"/>
+    </application>
+</manifest>

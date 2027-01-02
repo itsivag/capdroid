@@ -1,5 +1,5 @@
 """Inspects apps in a phone the way Android Studio's Layout Inspector does: check.py FOLDER ROOT STUDIO_PARTS"""
-import json, os, queue, re, shutil, signal, socket, struct, subprocess, sys, threading, time
+import json, os, queue, re, signal, socket, struct, subprocess, sys, threading, time
 from pathlib import Path
 
 from jdwp import Debugger
@@ -214,7 +214,6 @@ home = B / "home"
 (home / ".apkbox/config.json").write_text(json.dumps({"microg": False, "browser": False, "gallery": False, "camera": "off", "volume": 0}))
 env = {k: v for k, v in os.environ.items() if not k.startswith(("APKBOX_", "DROIDSIM_", "PYTHONPATH"))}
 env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), ANDROID_ADB_SERVER_PORT=str(free_port()))   # an adb server of its own
-env["APKBOX_ANDROID"] = os.environ.get("APKBOX_ANDROID") or shutil.which("android")
 subprocess.run([ADB, "start-server"], env=env, capture_output=True, timeout=30)
 out = open(B / "phone.log", "w")
 phone = subprocess.Popen([sys.executable, "-B", str(ROOT / "capdroid"), "home", "--headless"], env=env, stdin=subprocess.DEVNULL,

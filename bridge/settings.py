@@ -5,6 +5,7 @@ It asks at apkbox.sock like all apps (see switchboard.py). Every request has "fo
     {"settings": true}                  how everything is now: see state()
     {"set": ACTION, "id": …, "more": …} what the launcher logs for the same: SET_DARK, SET_SIZE, SET_VOLUME, SET_LANGUAGE, SET_TEXT_SIZE, SET_LOCATION
     {"fingerprint": true or false}      whether the phone has a sensor, from the next start of each app on
+    {"gboard": true or false}           whether Gboard is the on-screen keyboard, from the next start of each app on
     {"permit": ID, "permission": NAME, "state": STATE}  a permission, as permissions.py keeps it, or another choice: see Permits.java
     {"stop": ID}                        force stop
     {"clear": ID, "what": "data" or "cache"}    what the app has stored
@@ -49,6 +50,8 @@ class Settings:
             return self.home.from_tray(wish["set"], str(wish["id"]), str(wish.get("more", "-")))
         if "fingerprint" in wish:
             return self.save_config({**self.read_config(), "fingerprint": "on" if wish["fingerprint"] else "off"})
+        if "gboard" in wish:
+            return self.save_config({**self.read_config(), "gboard": "on" if wish["gboard"] else "off"})
         key = next(wish[k] for k in ("permit", "stop", "clear", "sizes") if k in wish)
         if key not in self.installed():
             raise ValueError(f"{key} is not installed")
@@ -66,7 +69,7 @@ class Settings:
         config, home = self.read_config(), self.home
         place = {"on": True, "latitude": 37.422, "longitude": -122.0841, **config.get("location", {})}
         out = {**home.quick(), "language": config.get("language", "en-US"), "fontScale": config.get("fontScale", 1.0), "location": place,
-               "microg": bool(home.uses_microg), "fingerprint": config.get("fingerprint") != "off", "running": [k for k in (*home.children, *home.quiet) if home.is_running(k) or home.is_running(k, home.quiet)],
+               "microg": bool(home.uses_microg), "fingerprint": config.get("fingerprint") != "off", "gboard": config.get("gboard") != "off", "running": [k for k in (*home.children, *home.quiet) if home.is_running(k) or home.is_running(k, home.quiet)],
                "adb": getattr(home.adb, "serial", "") if home.adb else ""}
         return out
 
@@ -77,7 +80,7 @@ class Settings:
         instance, package = key.split("/")
         root = self.sandboxes / instance
         inside = [root / "data/data" / package, root / "data/user_de/0" / package, root / "sdcard/Android/data" / package]
-        return [f / c for f in inside for c in ("cache", "code_cache")] if cache else inside + [root / "sdcard/Android/media" / package]
+        return [f / c for f in inside for c in ("cache", "code_cache")] if cache else inside + [root / "sdcard/Android/media" / package, root / "data/system/keystore" / package]
 
     def sizes(self, key):
         cache = sum(map(size, set(map(real, self.places(key, True)))))

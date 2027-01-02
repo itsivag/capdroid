@@ -2,15 +2,18 @@
 # The photos that all apps share: one app adds some, another changes them, a third has no permission, and a fourth is given one.
 set -euo pipefail
 cd "$(dirname "$0")"
+. ../engine.sh
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 LIBRARY="$PWD/../../bridge.dylib"; KEY="$PWD/../../../launcher/debug.keystore"
 B="$(mktemp -d "${TMPDIR:-/tmp}/apkbox-photos.XXXXXX")"
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 clean() {
   for i in writer reader other late; do
-    android apksim -- reset "phototest-$i" >/dev/null 2>&1 || true
-    rm -f ~/.apksim/run/phototest-$i/.lock; rmdir ~/.apksim/run/phototest-$i 2>/dev/null || true
+    "$CAPDROID_ENGINE" reset "phototest-$i" >/dev/null 2>&1 || true
+    rm -f "$DROIDSIM_ROOT"/run/phototest-$i/.lock; rmdir "$DROIDSIM_ROOT"/run/phototest-$i 2>/dev/null || true
   done
 }
 trap 'clean; rm -rf "${B:?}"' EXIT
@@ -42,9 +45,9 @@ open(sys.argv[1], 'wb').write(jpg[:2] + b'\xff\xe1' + struct.pack('>H', len(exif
 subprocess.run(['rm', '-f', png])
 P
 sips -z 100 100 "$P/DCIM/Trip/drop.jpg" -s format png --out finder.png >/dev/null
-mkdir -p ~/.apksim/run/phototest-other/sdcard/Movies; echo mine > ~/.apksim/run/phototest-other/sdcard/Movies/mine.txt
+mkdir -p "$DROIDSIM_ROOT"/run/phototest-other/sdcard/Movies; echo mine > "$DROIDSIM_ROOT"/run/phototest-other/sdcard/Movies/mine.txt
 run() { env APKBOX_BUS="$B/bus" APKBOX_PHOTOS="$P" APKBOX_INSTANCE="phototest-$1" DYLD_INSERT_LIBRARIES="$LIBRARY" \
-  android apksim -- run "$B/$1.apk" --instance "phototest-$1" --headless --timeout 20 -- --es turns "$B/turns" > "$1.log" 2>&1 || true; }
+  "$CAPDROID_ENGINE" run "$B/$1.apk" --instance "phototest-$1" --headless --timeout 20 -- --es turns "$B/turns" > "$1.log" 2>&1 || true; }
 run writer & run reader & run other & run late &
 for i in $(seq 200); do [ -e turns/"other done" ] && break; sleep 0.1; done
 cp finder.png "$P/Pictures/"; touch turns/dropped

@@ -45,6 +45,7 @@ final class Answers {
             return DONE;
         });
         with("credential", "android.credentials.ICredentialManager", Answers::credential);
+        Accounts.install();
         with("vibrator_manager", "android.os.IVibratorManagerService", Answers::vibrator);
     }
 
@@ -86,6 +87,10 @@ final class Answers {
         Object to = args == null || args.length < 2 ? null : args[1];
         if (to == null || !(to instanceof IInterface)) return null;
         if (name.equals("clearCredentialState")) return tell(to, "onSuccess");
+        if (name.equals("executeGetCredential") && args[0] instanceof android.credentials.GetCredentialRequest && args.length >= 3) {
+            Object operation = Credentials.get((android.credentials.GetCredentialRequest) args[0], to, (String) args[2]);
+            if (operation != null) return operation;
+        }
         boolean create = name.equals("executeCreateCredential");
         if (!create && !name.equals("executeGetCredential") && !name.equals("executePrepareGetCredential") && !name.equals("getCandidateCredentials")) return null;
         return tell(to, "onError", create ? android.credentials.CreateCredentialException.TYPE_NO_CREATE_OPTIONS : android.credentials.GetCredentialException.TYPE_NO_CREDENTIAL,

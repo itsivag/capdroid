@@ -40,7 +40,6 @@ def try_out(number, name):
     (home / ".apkbox/config.json").write_text(json.dumps({"microg": False, "browser": False, "gallery": False, "camera": "off", "volume": 0}))
     env = {k: v for k, v in os.environ.items() if not k.startswith(("APKBOX_", "DROIDSIM_"))}
     env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), ANDROID_ADB_SERVER_PORT="1")    # nobody is there: it must not come up in the Mac's adb
-    env.setdefault("APKBOX_ANDROID", subprocess.run(["which", "android"], capture_output=True, text=True).stdout.strip())
     # A shell may have told what it starts in the background to ignore Ctrl-C
     set_anew = "import os, signal, sys; [signal.signal(n, signal.SIG_DFL) for n in (1, 2, 15)]; os.execv(sys.argv[1], sys.argv[1:])"
     out = open(home / "out", "w")

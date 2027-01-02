@@ -1,5 +1,5 @@
 """Attaches to apps in a phone the way a debugger does, through adb: check.py FOLDER ROOT"""
-import json, os, re, shutil, signal, socket, subprocess, sys, time
+import json, os, re, signal, socket, subprocess, sys, time
 from pathlib import Path
 
 from jdwp import Debugger, Gone
@@ -37,7 +37,6 @@ home = B / "home"
 env = {k: v for k, v in os.environ.items() if not k.startswith(("APKBOX_", "DROIDSIM_"))}
 server = str(free_port())     # not the adb server that the Mac's other programs use
 env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), ANDROID_ADB_SERVER_PORT=server)
-env["APKBOX_ANDROID"] = os.environ.get("APKBOX_ANDROID") or shutil.which("android")
 
 
 def adb(*args, timeout=60):

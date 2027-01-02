@@ -5,7 +5,7 @@ import java.util.List;
 /** Ends a process that the phone started only because another app needed it, once nothing uses it any more. */
 final class Rest {
     private static final long QUIET = seconds() * 1000;
-    private static volatile long used = System.currentTimeMillis();
+    private static volatile long used;   // no one has called yet
 
     private static long seconds() {
         String set = System.getenv("APKBOX_REST");
@@ -24,6 +24,7 @@ final class Rest {
     static void used() { used = System.currentTimeMillis(); }
 
     static void watch() {
+        used();
         Thread thread = new Thread(() -> {
             while (true) {
                 try {

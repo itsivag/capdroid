@@ -3,10 +3,13 @@
 #   run.sh         with the bridge      run.sh plain   only apksim, to see what it does by itself
 set -uo pipefail
 cd "$(dirname "$0")"
+. ../engine.sh
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; BT="$SDK/build-tools/36.0.0"; JAR="$SDK/platforms/android-36/android.jar"
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home")}"
-export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH" ANDROID_CLI_APKSIM=1
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 B="$(mktemp -d /tmp/apkbox-life.XXXXXX)"  # a short path: sockets allow 103 characters
+export DROIDSIM_ROOT="${DROIDSIM_ROOT:-$B/runs}"
+mkdir -p "$DROIDSIM_ROOT/run"
 N="life-t$$"
 # The androidx part needs these libraries, and is left out unless Gradle has them already.
 LIBS=(); for lib in activity/1.5.1 fragment/1.5.4 lifecycle-{runtime,common,viewmodel,viewmodel-savedstate,livedata-core}/2.5.1 lifecycle-process/2.4.0 savedstate/1.2.0 startup-runtime/1.1.1 \
@@ -35,15 +38,15 @@ javac -nowarn --release 17 -cp "$CP" -d "$B/c" src/*.java ${X[@]+"${X[@]}"} $(fi
 (cd "$B" && zip -q u.apk classes*.dex)
 "$BT/zipalign" -f 4 "$B/u.apk" "$B/a.apk"
 "$BT/apksigner" sign --v4-signing-enabled false --ks ../../../launcher/debug.keystore --ks-pass pass:android --out "$B/life.apk" "$B/a.apk" || exit 1
-app() { android apksim -- run "$B/life.apk" --instance "$N" --headless --timeout 55 "${@:2}" >"$B/$1.log" 2>&1; }
-ctl() { android apksim -- ctl "$N" "$@"; }
+app() { "$CAPDROID_ENGINE" run "$B/life.apk" --instance "$N" --headless --timeout 55 "${@:2}" >"$B/$1.log" 2>&1; }
+ctl() { "$CAPDROID_ENGINE" ctl "$N" "$@"; }
 ask() { python3 -c 'import socket,struct,sys
 s=socket.socket(socket.AF_UNIX); s.settimeout(15); s.connect(sys.argv[1]); t=sys.argv[2].encode().decode("unicode_escape").encode()
 s.sendall(struct.pack(">I",len(t))+t); s.recv(1)' "$APKBOX_BUS/$N.tray" "$1"; }
 until_done() { for _ in $(seq 500); do grep -q "LIFETEST.*: done" "$B/$1.log" 2>/dev/null && return; kill -0 "$APP" 2>/dev/null || break; sleep .1; done; echo "FAIL $1 did not end"; }
 check() { if [ "$2" = "$3" ]; then echo "pass $1"; else echo "FAIL $1 | expected $2 | got $3"; fi; }
 show() { grep -A2 -h LIFETEST "$B/$1.log" | grep -E "LIFETEST|^    (expected|got)" | sed 's/.*LIFETEST *: //' | grep -v '^done$'; }
-clean() { ctl quit >/dev/null 2>&1; wait; android apksim -- reset "$N" >/dev/null 2>&1; rm -f ~/.apksim/run/"$N"/.lock; rmdir ~/.apksim/run/"$N" 2>/dev/null; }
+clean() { ctl quit >/dev/null 2>&1; wait; "$CAPDROID_ENGINE" reset "$N" >/dev/null 2>&1; rm -f "$DROIDSIM_ROOT"/run/"$N"/.lock; rmdir "$DROIDSIM_ROOT"/run/"$N" 2>/dev/null; }
 trap clean EXIT
 
 everything() {
@@ -56,16 +59,16 @@ everything() {
     app before --fresh -- --es mode die & wait $!
     app after & APP=$!
     until_done after; show after
-    android apksim -- screenshot "$N" "$B/1.png" >/dev/null; ask 'background\t1'
+    "$CAPDROID_ENGINE" screenshot "$N" "$B/1.png" >/dev/null; ask 'background\t1'
     check "in the background it answers" pong "$(ctl ping | tr -d '[:space:]')"
-    android apksim -- screenshot "$N" "$B/2.png" >/dev/null; check "  and shows its last picture" "$(md5 -q "$B/1.png")" "$(md5 -q "$B/2.png")"
-    ask foreground; android apksim -- screenshot "$N" "$B/3.png" >/dev/null; check "  and the same in front again" "$(md5 -q "$B/1.png")" "$(md5 -q "$B/3.png")"
+    "$CAPDROID_ENGINE" screenshot "$N" "$B/2.png" >/dev/null; check "  and shows its last picture" "$(md5 -q "$B/1.png")" "$(md5 -q "$B/2.png")"
+    ask foreground; "$CAPDROID_ENGINE" screenshot "$N" "$B/3.png" >/dev/null; check "  and the same in front again" "$(md5 -q "$B/1.png")" "$(md5 -q "$B/3.png")"
     pid=$(awk '/process identity/ {print $3; exit}' "$B/after.log"); files() { lsof -p "$pid" 2>/dev/null | wc -l; }
     before=$(files); for _ in $(seq 20); do ask 'background\t1'; ask foreground; done; now=$(files)
     check "20 times leave no files open ($before, $now)" 1 $((now <= before + 4))
-    ask 'background\t1'; check "  its activities are kept" 1 "$(find ~/.apksim/run/"$N" -name .apkbox-stack | wc -l | tr -d ' ')"
+    ask 'background\t1'; check "  its activities are kept" 1 "$(find "$DROIDSIM_ROOT"/run/"$N" -name .apkbox-stack | wc -l | tr -d ' ')"
     ctl quit >/dev/null; wait $APP; check "quit in the background" 0 $?
-    check "  forgets the activities" "" "$(find ~/.apksim/run/"$N" -name .apkbox-stack)"
+    check "  forgets the activities" "" "$(find "$DROIDSIM_ROOT"/run/"$N" -name .apkbox-stack)"
 
     rm -f "$APKBOX_BUS/$N.tray"
     app early --fresh & APP=$!

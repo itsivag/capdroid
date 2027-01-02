@@ -3,6 +3,6 @@ import os, socket, sys
 
 with socket.socket(socket.AF_UNIX) as s:
     s.settimeout(5)
-    s.connect(os.path.expanduser(f"~/.apksim/run/{sys.argv[1]}/control.sock"))
+    s.connect(str(__import__("pathlib").Path(os.environ["DROIDSIM_ROOT"]) / "run" / sys.argv[1] / "control.sock"))
     s.sendall((sys.argv[2] + "\n").encode())
     s.recv(99)

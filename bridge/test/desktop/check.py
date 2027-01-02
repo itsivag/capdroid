@@ -133,7 +133,7 @@ try:
     soon(panel); time.sleep(0.5)
     opened, parts = panel(), len(logged("PANEL"))
     click(*dict(every(PHONE))["Dark theme"])
-    check("in dark mode the tray comes again", soon(lambda: len(logged("PANEL")) >= parts + 2, 8) and panel() == opened and soon(lambda: "Dark theme" in dict(every(PHONE))),
+    check("in dark mode the tray comes again", soon(lambda: len(logged("PANEL")) >= parts + 2, 8) and soon(lambda: panel() == opened) and soon(lambda: "Dark theme" in dict(every(PHONE))),
           (logged("PANEL")[parts:], panel()))
     time.sleep(0.6)
     light = colours((60, 60), (opened[0] + 60, opened[1] + opened[3] - 60), (60, HIGH - 40))

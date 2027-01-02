@@ -53,6 +53,7 @@ public class Main extends Activity {
                 String parts = getIntent().getStringExtra("parts");
                 if (parts.contains("apps")) apps();
                 if (parts.contains("screens")) screens();
+                if (parts.contains("screens") || parts.contains("pending")) pending();
                 if (parts.contains("links")) links();
                 if (parts.contains("broadcasts")) broadcasts();
                 if (parts.contains("background")) background();
@@ -165,6 +166,42 @@ public class Main extends Activity {
         });
         check("an app that ends cancels", "5: 0 null", () -> { startActivityForResult(to(TWO, "Show").putExtra("die", true), 5); wait(said); return wait(results); });
         check("starts it again after that", "created Show.*", () -> { startActivity(to(TWO, "Show").putExtra("back", true)); return wait(said); });
+    }
+
+    private void pending() throws Exception {
+        IBinder[] service = new IBinder[1];
+        CountDownLatch connected = new CountDownLatch(1);
+        ServiceConnection connection = new ServiceConnection() {
+            @Override public void onServiceConnected(ComponentName name, IBinder binder) { service[0] = binder; connected.countDown(); }
+            @Override public void onServiceDisconnected(ComponentName name) {}
+        };
+        check("remote pending provider connects", "true", () -> bindService(to(TWO, "Echo"), connection, BIND_AUTO_CREATE) && connected.await(12, TimeUnit.SECONDS));
+        if (service[0] == null) return;
+        try {
+            check("remote mutable pending intent returns result from private activity", "41: 42 apkbox:answer dev.apkbox.apps.one .Main null", () -> {
+                PendingIntent token = remotePending(service[0], false);
+                startIntentSenderForResult(token.getIntentSender(), 41, new Intent().putExtra("answer", 42), 0, 0, 0);
+                return wait(results);
+            });
+            PendingIntent immutable = remotePending(service[0], true);
+            check("remote immutable pending intent ignores fill and returns result", "42: 43 apkbox:answer dev.apkbox.apps.one .Main null", () -> {
+                startIntentSenderForResult(immutable.getIntentSender(), 42, new Intent().putExtra("answer", 99), 0, 0, 0);
+                return wait(results);
+            });
+            check("remote one-shot pending intent cannot be reused", "SendIntentException.*", () -> {
+                startIntentSenderForResult(immutable.getIntentSender(), 43, null, 0, 0, 0);
+                return "started";
+            });
+        } finally { unbindService(connection); }
+    }
+
+    private PendingIntent remotePending(IBinder service, boolean immutable) throws Exception {
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        try {
+            data.writeInt(immutable ? 1 : 0);
+            if (!service.transact(2, data, reply, 0)) throw new IllegalStateException("no pending intent");
+            return PendingIntent.CREATOR.createFromParcel(reply);
+        } finally { data.recycle(); reply.recycle(); }
     }
 
     private boolean front() throws InterruptedException {

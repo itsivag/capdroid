@@ -211,6 +211,101 @@ final class Activities {
         return STARTED;
     }
 
+    /** The holder of a remote activity PendingIntent gets its result, but the owner decides what to launch. */
+    static int remotePending(Remote sender, int code, Intent fill, String type, IBinder source, String who, int requestCode, int mask, int flags) {
+        Request request = waiting(new Intent(), source, who, requestCode);
+        if (request.record == null) return Pending.CANCELED;
+        request.app = Apps.get(sender.link.peer);
+        if (request.app == null) return Pending.CANCELED;
+        request.link = sender.link;
+        ComponentName asking = (ComponentName) Hidden.get(record, "component", request.record);
+        int task = task(source);
+        open.add(request);
+        int how;
+        try {
+            how = Hooks.ask(sender.link, Desk.SEND_RESULT, data -> {
+                data.writeStrongBinder(sender);
+                data.writeInt(code);
+                data.writeTypedObject(fill, 0);
+                data.writeString(type);
+                data.writeInt(mask);
+                data.writeInt(flags);
+                data.writeTypedObject(asking, 0);
+                data.writeStrongBinder(request);
+                data.writeInt(task);
+            }, Parcel::readInt);
+        } catch (RemoteException | RuntimeException e) {
+            open.remove(request);
+            return Pending.CANCELED;
+        }
+        if (how < 0) open.remove(request);
+        else starting.execute(request::show);
+        return how;
+    }
+
+    /** Use the same activity-result plumbing for a system credential selector, not the public app callback. */
+    static int credentialPending(Link link, IBinder source, Hooks.Fill selection, java.util.function.BiConsumer<Integer, Intent> result) {
+        Request request = waiting(new Intent(), source, null, 0);
+        if (request.record == null) return Pending.CANCELED;
+        request.app = Apps.get(link.peer);
+        if (request.app == null) return Pending.CANCELED;
+        request.link = link;
+        request.resultHandler = result;
+        ComponentName asking = (ComponentName) Hidden.get(record, "component", request.record);
+        int task = task(source);
+        open.add(request);
+        int how;
+        try {
+            how = Hooks.ask(link, Desk.CREDENTIAL_SELECT, data -> {
+                data.writeTypedObject(asking, 0);
+                data.writeStrongBinder(request);
+                data.writeInt(task);
+                selection.in(data);
+            }, Parcel::readInt);
+        } catch (RemoteException | RuntimeException e) {
+            open.remove(request);
+            return Pending.CANCELED;
+        }
+        if (how < 0) open.remove(request);
+        else starting.execute(request::show);
+        return how;
+    }
+
+    /** A PendingIntent is permission to start only the activity chosen by its creator, even if not exported.
+     *  The remote holder cannot provide an arbitrary intent or claim to be another caller. */
+    static int openPending(Link caller, Intent intent, String type, ComponentName asking, IBinder request, int task) {
+        if (asking == null || !caller.peer.equals(asking.getPackageName()) || request == null
+                || intent.hasFileDescriptors() || (intent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+            return Pending.CANCELED;
+        ActivityInfo info;
+        if (intent.getComponent() != null) {
+            info = (ActivityInfo) Apps.component(Apps.ACTIVITY, intent.getComponent());
+        } else {
+            ResolveInfo found = Hidden.app().getPackageManager().resolveActivity(intent, (int) Apps.DEFAULT);
+            info = found == null ? null : found.activityInfo;
+        }
+        if (info == null || !Hidden.self().equals(info.packageName)) return Pending.CANCELED;
+        intent.setComponent(name(info));
+        java.util.concurrent.atomic.AtomicInteger result = new java.util.concurrent.atomic.AtomicInteger(Pending.CANCELED);
+        onMain(() -> {
+            stay();
+            synchronized (tasks) {
+                Object[] out = (Object[]) Array.newInstance(record, 1);
+                int how = Tasks.start(intent, new ActivityInfo(info), android.os.Process.myUid(), Hidden.self(), null, null, -1, null, caller.peer, task, task != 0, false, out);
+                if (how == DELIVERED) {
+                    // A reused activity cannot acquire a second result recipient.
+                    result.set(Pending.CANCELED);
+                    return;
+                }
+                if (how < 0 || out[0] == null) return;
+                Hidden.set(record, "resultTo", out[0], stand(caller, asking, request));
+                Hidden.set(record, "requestCode", out[0], 0);
+                result.set(how);
+            }
+        });
+        return result.get();
+    }
+
     /** Which activity gets the result of an intent that something outside this app answers. */
     static Request waiting(Intent intent, IBinder source, String who, int code) {
         Request request = new Request();
@@ -349,6 +444,7 @@ final class Activities {
         String who;
         int code;
         List<Grants.Grant> grants;
+        java.util.function.BiConsumer<Integer, Intent> resultHandler;
         private boolean shown, finished;
 
         /** Shows the other app, unless its activity has already finished. */
@@ -377,6 +473,12 @@ final class Activities {
         void answer(int result, Intent data) {
             synchronized (tasks) {
                 if (record == null || (Boolean) Hidden.run(record, "finishing")) return;
+                if (resultHandler != null) {
+                    java.util.function.BiConsumer<Integer, Intent> handler = resultHandler;
+                    record = null;
+                    Hidden.app().getMainExecutor().execute(() -> handler.accept(result, data));
+                    return;
+                }
                 Object info = Hidden.make(Hidden.type("android.app.ResultInfo"), who, code, result, data, new Binder());
                 @SuppressWarnings("unchecked") List<Object> results = (List<Object>) Hidden.get(Activities.record, "results", record);
                 results.add(info);
@@ -423,7 +525,7 @@ final class Activities {
     private static void stay() {
         MessageQueue queue = Looper.getMainLooper().getQueue();
         for (Object each : new ArrayList<>((List<?>) Hidden.get(MessageQueue.class, "mIdleHandlers", queue))) {
-            if (each.getClass().getName().startsWith("com.droidsim.am.AppProcess")) queue.removeIdleHandler((MessageQueue.IdleHandler) each);
+            if (Hidden.of(each, "com.droidsim.am.AppProcess")) queue.removeIdleHandler((MessageQueue.IdleHandler) each);
         }
     }
 

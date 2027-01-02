@@ -50,7 +50,7 @@ is the same in all apps and is kept. An app can take the keys for itself.
 **Picture-in-picture.** Drag the small picture, click it to open the app, or point at it for its buttons. There is one at a time, and
 screenshots leave it out.
 
-**Typing and copying.** Type on your keyboard. Cut and Copy put the text selected in an app on the Mac's clipboard (not
+**Typing and copying.** Type on your keyboard. When Gboard is on, a text field also brings up the on-screen keyboard; Settings can turn Gboard off. Cut and Copy put the text selected in an app on the Mac's clipboard (not
 from password fields), and Paste types it.
 
 **Notifications** are in a tray, also over an app. Click one to open it, swipe it away, or use its buttons and reply.
@@ -175,7 +175,7 @@ With `uiautomator dump` and `screencap`, scripts and AI agents can see the scree
 - `screencap -p [FILE]`: PNG only. A window that an app keeps out of screenshots comes out black (`capdroid shot` still shows it).
 
 `uiautomator events` and `runtest`, test tools that install a UiAutomator server on the phone, and pipes in `adb shell` do not work,
-because apksim's adb support does not have them.
+because the engine's adb support does not have them.
 
 ### Debuggers
 
@@ -244,11 +244,11 @@ Layout Inspector**, and choose **Tools > Layout Inspector**.
 
 ## microG
 
-Many apps need Google Play services, which apksim does not have. [microG](https://microg.org) is a free replacement, and is on by default.
+Many apps need Google Play services, which CapDroid's engine does not have. [microG](https://microg.org) is a free replacement, and is on by default.
 
 The first time the phone opens, it downloads microG (113 MB, from the microG project's releases on GitHub) and checks it.
 You can use the phone meanwhile; apps that need Play services work once that is done. microG starts with the first app that
-uses Play services and ends 2 minutes after the last one. With push messages on, it runs all the time. While it runs, it takes about 400 MB of memory.
+uses Play services and ends 2 minutes after the last one. With push messages on, it runs all the time.
 
 ```bash
 capdroid microg off    # do without it; before the first start, this also avoids the download
@@ -278,7 +278,6 @@ capdroid browser on
 - Before a page without encryption (`http`), it asks whether to try `https`. You can turn that off in its settings.
 - Downloads go to the browser's own Download folder: `~/.apksim/run/de.baumann.browser/sdcard/Download`.
 - "Choose file" on a page offers the gallery, the camera and the file picker.
-- Pages that need WebGL do not work, because apksim turns it off.
 
 ## Camera
 
@@ -396,7 +395,8 @@ only one you trust. Apps that are open notice a change the next time they start.
 
 ## Memory
 
-The phone uses about 300 to 420 MB on the home screen.
+The phone has no fixed amount of memory: each open app is a Mac process and uses its own. On one Mac, the home screen took 58 MB and the
+window 47 MB right after opening ([how it was measured](../README.md#measurements)). Helper processes and open apps come on top.
 
 ```bash
 capdroid memory         # what each part of the open phone uses
@@ -408,7 +408,6 @@ capdroid background 6   # keep up to 6 apps in the background (4 at first); 0 fo
   picture-in-picture or in a window of the desktop keep running.
 - An app's unpacked program code is kept in `~/.apkbox/code`, so that macOS can drop it from memory and read it again. A large app
   takes a few hundred MB there. Files that were not used for two weeks are removed.
-- Each change of the screen size leaves some memory behind in apksim until the phone is reopened, 30 to 50 MB.
 
 ## Updates
 
@@ -426,7 +425,7 @@ new app in the place of the old one and opens it. If anything is wrong, the old 
 ## Commands
 
 ```bash
-capdroid run app.apk                 # open one app in apksim's own window
+capdroid run app.apk                 # open one app by itself
 capdroid start app.apk -p tablet     # run one in the background, then:
 capdroid tree                        #   what is on screen
 capdroid tap "Sign in"               #   by text, description, id, or X,Y
@@ -438,7 +437,7 @@ capdroid log MyTag:I '*:S'
 capdroid stop
 capdroid ps                          # what is running
 capdroid smoke a.apk b.apk -p phone,foldable,tv -o report
-capdroid raw -- --help               # everything apksim can do
+capdroid raw -- --help               # everything the engine can do
 ```
 
 `smoke` starts every APK with empty data on every device type you list (default: phone and tablet), saves a screenshot, a log and `report.json`, and exits 1 if
@@ -449,11 +448,11 @@ are in `~/.apkbox`. `capdroid COMMAND --help` lists the options of a command.
 
 ## Compared with apksim
 
-This compares CapDroid with the `apksim` command in Google's Android CLI, which CapDroid is built on. The open source project
-[aglose/apksim](https://github.com/aglose/apksim) is a separate program with the same name, and is not part of this comparison. Everywhere
-else in this guide, "apksim" means Google's.
+CapDroid up to version 1.22.7 ran apps with the `apksim` command in Google's Android CLI. It now has [its own engine](../README.md#the-engine)
+and does not use apksim any more. This compares CapDroid with apksim as it was in Android CLI 1.1.17205650, the last one that CapDroid was tested with. The open
+source project [aglose/apksim](https://github.com/aglose/apksim) is a separate program with the same name, and is not part of this comparison.
 
-Google's apksim describes itself as "No home screen, no system UI: just the app". CapDroid adds the rest:
+Google's apksim describes itself as "No home screen, no system UI: just the app". CapDroid has the rest:
 
 | | Google's apksim | CapDroid |
 |---|---|---|
@@ -497,20 +496,15 @@ Google's apksim describes itself as "No home screen, no system UI: just the app"
 | **Smoothness** | Draws straight to its window | The phone window shows each picture the app draws, up to 120 a second if the Mac's display does |
 | **Java debugger** | `--debug` | [Over adb](#debuggers), for debuggable apps in the phone; `--debug` with `capdroid run` |
 
-**Use Google's apksim, or `capdroid run`,** for one app by itself, or for games.
+**Use `capdroid run`** for one app by itself.
 **Use the phone** when it matters how an app behaves among others: sharing, links, notifications, being sent to the
 background, or work it does while closed.
 
-Everything apksim can do is still there: `capdroid raw -- …` passes a command straight to it, and options after `--` in
-`run` and `start` go to it too.
-
-Both use the same Android runtime, so an app that fails in apksim because something is missing there usually fails in CapDroid as
-well. An app that needs Vulkan and cannot do with OpenGL is one example.
+`capdroid raw -- …` passes a command straight to the engine, and options after `--` in `run` and `start` go to it too.
 
 ## Limits
 
-- apksim is experimental and hidden, so an update of the Android CLI can change or remove it. CapDroid was tested on macOS
-  with Android CLI 1.1.17205650. The bridge depends on apksim's internals the most.
+- CapDroid's engine is experimental, and apps that need parts of Android it does not have yet do not work.
 - `BOOT_COMPLETED` starts only apps that you have opened before. `adb shell date` is always in UTC.
 - Recent apps shows one card for each app, also for one with several tasks.
 - In picture-in-picture, an app that opens another of its screens ends the small picture.

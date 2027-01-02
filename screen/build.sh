@@ -2,7 +2,7 @@
 # Build CapDroid.app, the emulator window (needs Xcode or its command line tools). capdroid starts it.
 set -euo pipefail
 cd "$(dirname "$0")"
-APP=../CapDroid.app
+APP="${CAPDROID_SCREEN_APP:-../CapDroid.app}"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 rm -f "$APP/Contents/MacOS/capdroid-screen"  # macOS stops a signed program whose file changed in place
 cp ../icon/built/{AppIcon.icns,Assets.car} "$APP/Contents/Resources/"
@@ -28,9 +28,9 @@ cat > "$APP/Contents/Info.plist" <<'P'
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 P
-swiftc -O -swift-version 5 -target arm64-apple-macos14 *.swift -o "$APP/Contents/MacOS/capdroid-screen"
-swiftc -O -swift-version 5 -target arm64-apple-macos14 ../dial/main.swift -o "$APP/Contents/MacOS/capdroid-dial.new"
-swiftc -O -swift-version 5 -target arm64-apple-macos14 mirror/main.swift direct.swift link.swift look.swift -o "$APP/Contents/MacOS/capdroid-mirror.new"
+swiftc -O -swift-version 5 -target arm64-apple-macos14 ${SWIFT_FLAGS:-} *.swift -o "$APP/Contents/MacOS/capdroid-screen"
+swiftc -O -swift-version 5 -target arm64-apple-macos14 ${SWIFT_FLAGS:-} ../dial/main.swift -o "$APP/Contents/MacOS/capdroid-dial.new"
+swiftc -O -swift-version 5 -target arm64-apple-macos14 ${SWIFT_FLAGS:-} mirror/main.swift direct.swift link.swift look.swift -o "$APP/Contents/MacOS/capdroid-mirror.new"
 mv -f "$APP/Contents/MacOS/capdroid-dial.new" "$APP/Contents/MacOS/capdroid-dial"
 mv -f "$APP/Contents/MacOS/capdroid-mirror.new" "$APP/Contents/MacOS/capdroid-mirror"
 codesign --force --sign - "$APP/Contents/MacOS/capdroid-dial" 2>/dev/null

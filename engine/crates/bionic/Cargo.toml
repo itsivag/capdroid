@@ -1,0 +1,17 @@
+[package]
+name = "capdroid-bionic"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+name = "bionic"
+crate-type = ["cdylib", "rlib"]
+
+[workspace]
+
+[profile.release]
+debug = 1
+
+[dependencies]
+capdroid-linux = { path = "../linux" }

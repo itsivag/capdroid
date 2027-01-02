@@ -33,8 +33,8 @@ def sh(*words, code=None):
     return done.stdout + done.stderr
 
 
-def apksim(*words): return sh("android", "apksim", "--", *words)
 def capdroid(*words): return sh(sys.executable, ROOT / "capdroid", *words)
+def engine(*words): return capdroid("raw", "--", *words)
 
 
 def until(what, seconds=15):
@@ -53,6 +53,10 @@ def up():
 
 def open_phone():
     global phone
+    choices = HOME / ".apkbox/config.json"
+    if not choices.exists():    # nothing here needs what a phone would download first
+        choices.parent.mkdir(parents=True, exist_ok=True)
+        choices.write_text('{"microg": false, "browser": false, "gallery": false}')
     log = open(B / "phone.log", "a")
     (HOME / ".apkbox/home/launcher.log").unlink(missing_ok=True)
     # Python ignores Ctrl+C in what a shell starts in the background, so set it anew.
@@ -75,7 +79,7 @@ def start(app, *words):
 
 
 def said(app, tag, how, seconds=15):
-    match = until(lambda: re.search(rf"{tag} *: {how}", apksim("logcat", "--instance", app, "-d")), seconds)
+    match = until(lambda: re.search(rf"{tag} *: {how}", engine("logcat", "--instance", app, "-d")), seconds)
     return match.group(1) if match else None
 
 
@@ -106,7 +110,7 @@ def tap(*words, app):
         until(lambda: views(app).get(each) != at, 1)
 
 
-def runs(app): return app in [line.split()[0] for line in apksim("instances").splitlines() if "running" in line]
+def runs(app): return app in [line.split()[0] for line in engine("instances").splitlines() if "running" in line]
 
 
 def adb(command):
