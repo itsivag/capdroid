@@ -73,8 +73,8 @@ def crash(kind):
 
 LATE = "Typeface"
 KINDS = [("SIGABRT", "parsed_options"), ("SIGABRT", "heap.cc"), ("SIGABRT", LATE), ("SIGSEGV", LATE)]
-# A signal from outside can come anywhere: in Java code too, where the runtime takes a bad address for its own mistake
-WHERE = r" in \S+ \((lib\w+\.\w+|dalvikvm)\)$| in Java code$|Check failed: "
+# A signal from outside can come anywhere: while macOS loads a library (dyld), and in Java code too, where the runtime takes a bad address for its own mistake
+WHERE = r" in \S+ \((lib[\w.+]+|dalvikvm|dyld)\)$| in Java code$|Check failed: "
 with ThreadPoolExecutor(len(KINDS)) as pool:
     for (name, words), said in pool.map(crash, KINDS):
         last = said.strip().splitlines()[-1] if said.strip() else ""
