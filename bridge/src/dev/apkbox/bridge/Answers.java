@@ -1,12 +1,17 @@
 package dev.apkbox.bridge;
 
+import android.content.res.Resources;
+import android.media.MediaRoute2Info;
+import android.media.RoutingSessionInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IInterface;
 import android.os.Looper;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -45,6 +50,9 @@ final class Answers {
             return DONE;
         });
         with("credential", "android.credentials.ICredentialManager", Answers::credential);
+        with("media_router", "android.media.IMediaRouterService", Answers::route);
+        // The user has unlocked the phone. StrictMode asks when an app opens a file.
+        with("mount", "android.os.storage.IStorageManager", (method, args) -> method.getName().equals("isCeStorageUnlocked") ? true : null);
         Accounts.install();
         with("vibrator_manager", "android.os.IVibratorManagerService", Answers::vibrator);
     }
@@ -95,6 +103,28 @@ final class Answers {
         if (!create && !name.equals("executeGetCredential") && !name.equals("executePrepareGetCredential") && !name.equals("getCandidateCredentials")) return null;
         return tell(to, "onError", create ? android.credentials.CreateCredentialException.TYPE_NO_CREATE_OPTIONS : android.credentials.GetCredentialException.TYPE_NO_CREDENTIAL,
                 create ? "No create options available." : "No credentials available");
+    }
+
+    /** Where sound goes: always to the phone's own speaker. MediaRouter2 throws if there is nothing at all. */
+    private static Object route(Method method, Object[] args) {
+        String speaker = "DEFAULT_ROUTE";   // MediaRoute2Info.ROUTE_ID_DEFAULT
+        switch (method.getName()) {
+            case "getSystemRoutes": {
+                Resources android = Resources.getSystem();
+                MediaRoute2Info.Builder it = new MediaRoute2Info.Builder(speaker, android.getText(android.getIdentifier("default_audio_route_name", "string", "android")))
+                        .addFeature(MediaRoute2Info.FEATURE_LIVE_AUDIO).addFeature("android.media.route.feature.LOCAL_PLAYBACK").setConnectionState(MediaRoute2Info.CONNECTION_STATE_CONNECTED);
+                Hidden.run(it, "setType", MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
+                Hidden.run(it, "setSystemRoute", true);
+                return new ArrayList<>(List.of(it.build()));
+            }
+            case "getSystemSessionInfo":
+            case "getSystemSessionInfoForPackage": {
+                RoutingSessionInfo.Builder it = new RoutingSessionInfo.Builder("SYSTEM_SESSION", "").addSelectedRoute(speaker);
+                Hidden.run(it, "setSystemSession", true);
+                return it.build();
+            }
+            default: return null;
+        }
     }
 
     // The vibrator. A Mac has none, but a phone does: some apps ask no further if there is one, and nobody feels the difference.

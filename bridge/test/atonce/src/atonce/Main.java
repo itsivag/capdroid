@@ -1,10 +1,15 @@
 package atonce;
 
 import android.app.Activity;
+import android.content.pm.ShortcutManager;
 import android.credentials.*;
 import android.location.Geocoder;
+import android.media.MediaRoute2Info;
+import android.media.MediaRouter;
+import android.media.MediaRouter2;
 import android.os.*;
 import android.os.health.SystemHealthManager;
+import android.os.strictmode.CredentialProtectedWhileLockedViolation;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.autofill.AutofillManager;
@@ -67,9 +72,28 @@ public class Main extends Activity {
             all.cancel();
             return null;
         });
+        int icon = (int) (96 * getResources().getDisplayMetrics().density);
+        ShortcutManager shortcuts = getSystemService(ShortcutManager.class);
+        check("the size of a shortcut's icon", icon + " " + icon, () -> shortcuts.getIconMaxWidth() + " " + shortcuts.getIconMaxHeight());
+        check("where sound goes", true, () -> getSystemService(MediaRouter.class).getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO) != null);   // asks for wireless displays, too
+        check("where sound goes, in the newer way", "1 true", () -> {
+            java.util.List<MediaRoute2Info> routes = MediaRouter2.getInstance(this).getSystemController().getSelectedRoutes();
+            return routes.size() + " " + routes.get(0).isSystemRoute();
+        });
     }
 
     private void worker() {
+        check("the storage is unlocked", null, () -> {
+            BlockingQueue<Object> heard = new LinkedBlockingQueue<>();
+            StrictMode.VmPolicy before = StrictMode.getVmPolicy();
+            StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder().detectCredentialProtectedWhileLocked().penaltyListener(Runnable::run, it -> { if (it instanceof CredentialProtectedWhileLockedViolation) heard.add(it); }).build());
+            try {
+                new java.io.FileOutputStream(new java.io.File(getExternalFilesDir(null), "kept")).close();
+                return heard.poll(200, TimeUnit.MILLISECONDS);
+            } finally {
+                StrictMode.setVmPolicy(before);
+            }
+        });
         check("vibrating is told", "false true false", () -> {
             Vibrator it = getSystemService(Vibrator.class);
             BlockingQueue<Boolean> heard = new LinkedBlockingQueue<>();

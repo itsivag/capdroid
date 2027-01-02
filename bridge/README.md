@@ -30,7 +30,7 @@ bridge/test/video/run.sh    # H.264, H.265, extractor, player and Media3, 68 che
 bridge/test/tasks/run.sh    # tasks, launch modes and guests, 77 checks
 bridge/test/sides/run.sh    # isolated services, 27 checks
 bridge/test/finger/run.sh   # fingerprint prompt, screen lock and keys, 43 checks
-bridge/test/atonce/run.sh   # services that apksim lets apps wait for, 24 checks
+bridge/test/atonce/run.sh   # services that apps wait for or expect an answer from, 30 checks
 bridge/test/nearby/run.sh   # NSD between apps, 19 checks
 bridge/test/speech/run.sh   # text to speech, 34 checks
 bridge/test/files/run.sh    # file picker, downloads and documents, 96 checks
